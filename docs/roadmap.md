@@ -20,6 +20,18 @@ information panel; tonotopy overlay; tests; CI; Pages deployment.
    spiral, using literature profiles.
 5. **Left and right chirality** with a clear UI indicator.
 
+## M2b: Visual detail
+
+More anatomical detail and a more impressive render for the cochlea scene. Spec:
+[cochlea-visual-detail](./specs/cochlea-visual-detail.md).
+
+1. Look prototype: materials, lighting and post-processing on the current structures.
+2. Otic capsule.
+3. Lateral wall (spiral ligament, stria vascularis) and spiral limbus.
+4. Spiral ganglion and cochlear nerve.
+5. Organ of Corti, tectorial membrane and the "Section close-up" view.
+6. Polish and performance budget (meshopt compression brought forward from item 10).
+
 ## M3: Explorer UX polish
 
 6. Mobile layout: collapsible bottom sheet for panels on narrow screens.
