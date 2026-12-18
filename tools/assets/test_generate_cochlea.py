@@ -1,0 +1,129 @@
+"""Tests for the cochlea asset generator. Run: npm run assets:test"""
+
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import generate_cochlea as gen  # noqa: E402
+from glb import read_accessor, read_glb  # noqa: E402
+
+EXPECTED = {
+    "scala-tympani",
+    "scala-vestibuli",
+    "scala-media",
+    "basilar-membrane",
+    "osseous-spiral-lamina",
+    "modiolus",
+    "helicotrema",
+    "round-window",
+}
+
+
+class BuildFixture(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = Path(cls.tmp.name)
+        cls.glb_path, cls.manifest_path = root / "c.glb", root / "m.json"
+        cls.manifest = gen.build(cls.glb_path, cls.manifest_path)
+        cls.doc, cls.bin = read_glb(cls.glb_path.read_bytes())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+
+class SpiralModelTest(unittest.TestCase):
+    def test_fit_reproduces_basal_turn_diameter_and_apex_radius(self):
+        theta_max = math.radians(929)
+        s = gen.Spiral.fit(9.23, theta_max, 1.0)
+        self.assertAlmostEqual(s.lateral_radius(0) + s.lateral_radius(math.pi), 9.23, places=6)
+        self.assertAlmostEqual(float(s.lateral_radius(theta_max)), 1.0, places=6)
+
+    def test_canal_never_crosses_modiolar_axis(self):
+        s = gen.Spiral.fit(9.23, math.radians(929), 1.0)
+        ts = np.linspace(0, s.theta_max, 500)
+        self.assertTrue(np.all(s.center_radius(ts) - s.half_width(ts) > 0))
+
+    def test_every_parameter_declares_provenance(self):
+        for name, param in gen.PARAMETERS.items():
+            self.assertIn(param.status, {"sourced", "qualitative", "illustrative"}, name)
+            self.assertTrue(param.note, name)
+
+    def test_frame_conversion_is_a_proper_rotation(self):
+        m = gen.ocf_to_gltf(np.eye(3))
+        self.assertAlmostEqual(float(np.linalg.det(m)), 1.0)
+        # modiolar axis (+z) becomes glTF up (+y)
+        np.testing.assert_allclose(gen.ocf_to_gltf(np.array([0, 0, 1.0]))[0], [0, 1, 0])
+
+
+class GlbOutputTest(BuildFixture):
+    def test_glb_contains_one_named_mesh_per_structure(self):
+        self.assertEqual({n["name"] for n in self.doc["nodes"]}, EXPECTED)
+        self.assertEqual({s["id"] for s in self.manifest["structures"]}, EXPECTED)
+
+    def test_accessors_are_consistent(self):
+        for mesh in self.doc["meshes"]:
+            prim = mesh["primitives"][0]
+            pos = read_accessor(self.doc, self.bin, prim["attributes"]["POSITION"])
+            nrm = read_accessor(self.doc, self.bin, prim["attributes"]["NORMAL"])
+            uv = read_accessor(self.doc, self.bin, prim["attributes"]["TEXCOORD_0"])
+            idx = read_accessor(self.doc, self.bin, prim["indices"])
+            self.assertEqual(len(pos), len(nrm), mesh["name"])
+            self.assertEqual(len(pos), len(uv), mesh["name"])
+            self.assertEqual(len(idx) % 3, 0)
+            self.assertLess(int(idx.max()), len(pos))
+            self.assertTrue(np.all(np.isfinite(pos)))
+            np.testing.assert_allclose(np.linalg.norm(nrm, axis=1), 1.0, atol=1e-3)
+            self.assertGreaterEqual(float(uv.min()), -1e-6)
+            self.assertLessEqual(float(uv.max()), 1 + 1e-6)
+
+    def test_closed_tubes_have_positive_volume(self):
+        # Outward winding gives a positive signed volume for closed surfaces.
+        for mesh in self.doc["meshes"]:
+            prim = mesh["primitives"][0]
+            pos = read_accessor(self.doc, self.bin, prim["attributes"]["POSITION"]).astype(float)
+            tri = read_accessor(self.doc, self.bin, prim["indices"]).reshape(-1, 3)
+            vol = np.einsum("ij,ij->i", pos[tri[:, 0]], np.cross(pos[tri[:, 1]], pos[tri[:, 2]])).sum() / 6
+            self.assertGreater(vol, 0, mesh["name"])
+
+    def test_overall_dimensions_are_anatomically_plausible(self):
+        d = self.manifest["derived"]
+        self.assertAlmostEqual(d["basalTurnDiameterModel_mm"], 9.23, places=2)
+        self.assertTrue(3.0 < d["modelHeight_mm"] < 6.0)
+        self.assertTrue(25 < d["basilarMembraneLength_mm"] < 45)
+
+    def test_anchors_lie_near_their_structure(self):
+        for s in self.manifest["structures"]:
+            lo, hi = np.array(s["bounds"]["min"]), np.array(s["bounds"]["max"])
+            a = np.array(s["anchor"])
+            self.assertTrue(np.all(a >= lo - 0.5) and np.all(a <= hi + 0.5), s["id"])
+
+    def test_output_is_deterministic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            again = gen.build(Path(tmp) / "c.glb", Path(tmp) / "m.json")
+        self.assertEqual(again["asset"]["sha256"], self.manifest["asset"]["sha256"])
+
+
+class CommittedAssetTest(unittest.TestCase):
+    def test_committed_asset_matches_generator(self):
+        root = Path(__file__).resolve().parents[2]
+        committed = root / "public/models/cochlea.glb"
+        with tempfile.TemporaryDirectory() as tmp:
+            fresh = gen.build(Path(tmp) / "c.glb", Path(tmp) / "m.json")
+        import hashlib
+
+        self.assertEqual(
+            hashlib.sha256(committed.read_bytes()).hexdigest(),
+            fresh["asset"]["sha256"],
+            "public/models/cochlea.glb is stale: run `npm run assets`",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

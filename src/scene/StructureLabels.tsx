@@ -1,0 +1,55 @@
+import { Html } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
+import { useEffect } from 'react'
+import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
+import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES } from '../content/cochleaStructures'
+import { manifestStructure } from '../content/manifest'
+
+export function StructureLabels() {
+  const { display, selected, hovered, showLabels } = useExplorer()
+  const dispatch = useExplorerDispatch()
+  const invalidate = useThree((s) => s.invalidate)
+  // Html labels are positioned during a frame; render one after they change.
+  useEffect(() => invalidate(), [display, showLabels, invalidate])
+  if (!showLabels) return null
+
+  return (
+    <>
+      {COCHLEA_STRUCTURE_IDS.filter((id) => display[id].visible).map((id) => {
+        const active = id === selected || id === hovered
+        return (
+          <Html key={id} position={manifestStructure(id).anchor} zIndexRange={[20, 0]}>
+            <button
+              type="button"
+              onClick={(e) => {
+                // Keep the click from reaching the canvas, which would deselect.
+                e.stopPropagation()
+                dispatch({ type: 'select', id })
+              }}
+              onPointerEnter={() => dispatch({ type: 'hover', id })}
+              onPointerLeave={() => dispatch({ type: 'hover', id: null })}
+              aria-label={`Select ${COCHLEA_STRUCTURES[id].name}`}
+              className={`group flex -translate-x-[5px] -translate-y-[5px] items-center gap-1.5 text-left whitespace-nowrap transition-opacity ${
+                selected && !active ? 'opacity-45' : 'opacity-100'
+              }`}
+            >
+              <span
+                className="size-2.5 shrink-0 rounded-full ring-2 ring-white/80"
+                style={{ background: COCHLEA_STRUCTURES[id].color }}
+              />
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-medium tracking-wide shadow-sm backdrop-blur-md transition-colors ${
+                  active
+                    ? 'bg-white text-ink-950'
+                    : 'bg-ink-950/55 text-white/90 group-hover:bg-ink-950/80'
+                }`}
+              >
+                {COCHLEA_STRUCTURES[id].name.replace(/ \(.*\)$/, '')}
+              </span>
+            </button>
+          </Html>
+        )
+      })}
+    </>
+  )
+}

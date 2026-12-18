@@ -1,0 +1,202 @@
+import type { StructureDisplay } from '../domain/viewerState'
+import type { ReferenceId } from './references'
+
+/**
+ * Educational content for each structure in the cochlea scene. Ids must match
+ * mesh names in the generated model (enforced by content.test.ts).
+ */
+export const COCHLEA_STRUCTURE_IDS = [
+  'scala-vestibuli',
+  'scala-media',
+  'scala-tympani',
+  'basilar-membrane',
+  'osseous-spiral-lamina',
+  'helicotrema',
+  'modiolus',
+  'round-window',
+] as const
+
+export type CochleaStructureId = (typeof COCHLEA_STRUCTURE_IDS)[number]
+
+export type GeometryStatus = 'research-informed' | 'illustrative'
+
+export interface StructureContent {
+  id: CochleaStructureId
+  name: string
+  group: 'Fluid spaces' | 'Cochlear partition' | 'Bone & openings'
+  color: string
+  fluid?: 'perilymph' | 'endolymph'
+  summary: string
+  details: string[]
+  clinical?: string
+  geometry: { status: GeometryStatus; note: string }
+  references: ReferenceId[]
+  defaultDisplay: StructureDisplay
+}
+
+export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = {
+  'scala-vestibuli': {
+    id: 'scala-vestibuli',
+    name: 'Scala vestibuli',
+    group: 'Fluid spaces',
+    color: '#e6a873',
+    fluid: 'perilymph',
+    summary:
+      'The upper perilymphatic chamber of the cochlear canal, continuous with the vestibule at the base.',
+    details: [
+      'Vibrations of the stapes footplate in the oval window set the perilymph of the vestibule and scala vestibuli in motion.',
+      "It is separated from the scala media by Reissner's membrane and communicates with the scala tympani at the helicotrema.",
+    ],
+    geometry: {
+      status: 'illustrative',
+      note: "Elliptical canal section split at the partition; Reissner's membrane is a straight line. Real scalar cross-sections vary in shape and size along the spiral and between individuals.",
+    },
+    references: ['wysocki1999', 'avci2014'],
+    defaultDisplay: { visible: true, opacity: 0.28 },
+  },
+  'scala-media': {
+    id: 'scala-media',
+    name: 'Scala media (cochlear duct)',
+    group: 'Fluid spaces',
+    color: '#5cc7b3',
+    fluid: 'endolymph',
+    summary:
+      'The endolymph-filled membranous duct that houses the organ of Corti, the sensory epithelium of hearing.',
+    details: [
+      "Bounded by Reissner's membrane above, the basilar membrane below and the stria vascularis on the lateral wall.",
+      'Endolymph is rich in potassium; the stria vascularis maintains a positive endocochlear potential that drives sensory transduction.',
+      'The duct ends blindly near the apex, just short of the helicotrema.',
+    ],
+    geometry: {
+      status: 'illustrative',
+      note: 'Simplified triangular section. The organ of Corti, tectorial membrane and stria vascularis are not modelled individually.',
+    },
+    references: [],
+    defaultDisplay: { visible: true, opacity: 0.85 },
+  },
+  'scala-tympani': {
+    id: 'scala-tympani',
+    name: 'Scala tympani',
+    group: 'Fluid spaces',
+    color: '#6b9edb',
+    fluid: 'perilymph',
+    summary:
+      'The lower perilymphatic chamber, running from the round window membrane at the base to the helicotrema at the apex.',
+    details: [
+      'Pressure waves travelling through the cochlea are released into the middle ear through the compliant round window membrane.',
+      'Its size and shape vary considerably between individuals and along the spiral.',
+    ],
+    clinical:
+      'The scala tympani is the usual target compartment for cochlear implant electrode arrays, inserted through the round window or a cochleostomy.',
+    geometry: {
+      status: 'illustrative',
+      note: 'Lower half of an elliptical canal section. The basal "hook" region is not modelled.',
+    },
+    references: ['wysocki1999', 'avci2014'],
+    defaultDisplay: { visible: true, opacity: 0.28 },
+  },
+  'basilar-membrane': {
+    id: 'basilar-membrane',
+    name: 'Basilar membrane',
+    group: 'Cochlear partition',
+    color: '#ec6b73',
+    summary:
+      'The flexible partition supporting the organ of Corti. Its mechanics sort sound by frequency along the spiral (tonotopy).',
+    details: [
+      'Narrow and stiff near the base, wider and more compliant towards the apex: high frequencies peak basally, low frequencies apically.',
+      'Turn on Tonotopy to colour the membrane with the Greenwood frequency-position function and hover it to read the characteristic frequency.',
+    ],
+    geometry: {
+      status: 'research-informed',
+      note: 'Widens from base to apex (qualitative trend). Frequencies use the Greenwood (1990) human function applied by relative length along the modelled membrane.',
+    },
+    references: ['greenwood1990', 'stakhovskaya2007'],
+    defaultDisplay: { visible: true, opacity: 1 },
+  },
+  'osseous-spiral-lamina': {
+    id: 'osseous-spiral-lamina',
+    name: 'Osseous spiral lamina',
+    group: 'Cochlear partition',
+    color: '#ede3cc',
+    summary:
+      'A thin, double-layered shelf of bone projecting from the modiolus that forms the inner part of the cochlear partition.',
+    details: [
+      'Peripheral processes of spiral ganglion neurons run between its two plates to reach the hair cells of the organ of Corti.',
+      'It spans a larger share of the canal width at the base than at the apex.',
+    ],
+    geometry: {
+      status: 'illustrative',
+      note: 'Flat plate of constant rendering thickness; the spiral limbus is not modelled.',
+    },
+    references: [],
+    defaultDisplay: { visible: true, opacity: 1 },
+  },
+  helicotrema: {
+    id: 'helicotrema',
+    name: 'Helicotrema',
+    group: 'Fluid spaces',
+    color: '#b39ae6',
+    fluid: 'perilymph',
+    summary:
+      'The opening at the apex where the cochlear partition ends and scala vestibuli and scala tympani communicate.',
+    details: [
+      'It allows very slow pressure changes to equalise between the two perilymphatic scalae.',
+    ],
+    geometry: {
+      status: 'illustrative',
+      note: 'Represented as the last 25° of the canal without a partition.',
+    },
+    references: [],
+    defaultDisplay: { visible: true, opacity: 0.45 },
+  },
+  modiolus: {
+    id: 'modiolus',
+    name: 'Modiolus',
+    group: 'Bone & openings',
+    color: '#dcd1bd',
+    summary:
+      'The conical bony core around which the cochlear canal winds. It carries the cochlear nerve and the spiral ganglion.',
+    details: [
+      "The spiral ganglion lies in Rosenthal's canal at the periphery of the modiolus; its central processes form the cochlear nerve.",
+      'Its axis defines the z-axis of the consensus cochlear coordinate system.',
+    ],
+    clinical:
+      'Perimodiolar electrode arrays are designed to sit close to the modiolus, nearer to the spiral ganglion neurons.',
+    geometry: {
+      status: 'illustrative',
+      note: 'A tapered solid of revolution sized to clear the canal; internal canals are not modelled.',
+    },
+    references: ['verbist2010'],
+    defaultDisplay: { visible: true, opacity: 1 },
+  },
+  'round-window': {
+    id: 'round-window',
+    name: 'Round window',
+    group: 'Bone & openings',
+    color: '#bf80d9',
+    summary:
+      'A membrane-covered opening of the scala tympani into the middle ear, at the basal end of the cochlea.',
+    details: [
+      'Its membrane bulges outward as the stapes pushes inward, allowing the incompressible cochlear fluids to move.',
+      'Angular insertion depth in the consensus coordinate system is measured from the round window.',
+    ],
+    clinical:
+      'Round window insertion is a common, minimally traumatic route for cochlear implant electrodes.',
+    geometry: {
+      status: 'illustrative',
+      note: 'Shown as a membrane closing the basal end of the scala tympani. Its real orientation relative to the canal is not modelled.',
+    },
+    references: ['verbist2010', 'escude2006'],
+    defaultDisplay: { visible: true, opacity: 0.9 },
+  },
+}
+
+export const STRUCTURE_GROUPS = ['Fluid spaces', 'Cochlear partition', 'Bone & openings'] as const
+
+export const DEFAULT_DISPLAY = Object.fromEntries(
+  COCHLEA_STRUCTURE_IDS.map((id) => [id, COCHLEA_STRUCTURES[id].defaultDisplay]),
+) as Record<CochleaStructureId, StructureDisplay>
+
+export function isCochleaStructureId(value: string): value is CochleaStructureId {
+  return (COCHLEA_STRUCTURE_IDS as readonly string[]).includes(value)
+}

@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --color-ink-950: #0b0f17;
+  --color-ink-900: #111723;
+  --color-ink-800: #1a2232;
+  --color-ink-700: #263044;
+  --color-ink-400: #8a94a8;
+  --color-ink-300: #aab3c5;
+  --color-accent: #ec6b73;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-ink-950 font-sans text-white antialiased;
+    overscroll-behavior: none;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@utility panel {
+  @apply rounded-2xl border border-white/10 bg-ink-900/70 shadow-2xl shadow-black/40 backdrop-blur-xl;
+}
+
+@utility chip {
+  @apply inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-300 transition-colors hover:bg-white/10 hover:text-white;
+}
+
+input[type='range'] {
+  @apply h-1 w-full cursor-pointer appearance-none rounded-full bg-white/15;
+  accent-color: var(--color-accent);
+}
+input[type='range']::-webkit-slider-thumb {
+  @apply size-3 appearance-none rounded-full bg-white shadow;
+}
+input[type='range']::-moz-range-thumb {
+  @apply size-3 rounded-full border-0 bg-white shadow;
+}

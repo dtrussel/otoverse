@@ -1,0 +1,50 @@
+import { TONOTOPY_ACTION, useExplorer, useExplorerDispatch } from '../app/explorerStore'
+import { greenwoodFrequency, formatFrequency } from '../domain/greenwood'
+import { TONOTOPY_GRADIENT } from '../scene/tonotopy'
+
+function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} className="chip" onClick={onClick}>
+      <span
+        className={`relative inline-block h-4 w-7 shrink-0 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-white/15'}`}
+      >
+        <span
+          className={`absolute top-0.5 left-0 size-3 rounded-full bg-white transition-transform ${on ? 'translate-x-3.5' : 'translate-x-0.5'}`}
+        />
+      </span>
+      {label}
+    </button>
+  )
+}
+
+export function Toolbar() {
+  const { showLabels, showTonotopy } = useExplorer()
+  const dispatch = useExplorerDispatch()
+  return (
+    <div className="panel pointer-events-auto flex items-center gap-1 p-1.5">
+      <Toggle label="Labels" on={showLabels} onClick={() => dispatch({ type: 'toggleLabels' })} />
+      <Toggle label="Tonotopy" on={showTonotopy} onClick={() => dispatch(TONOTOPY_ACTION)} />
+    </div>
+  )
+}
+
+export function TonotopyLegend() {
+  const { showTonotopy } = useExplorer()
+  if (!showTonotopy) return null
+  return (
+    <div className="panel pointer-events-auto w-72 p-3 xl:w-80" aria-label="Tonotopy legend">
+      <p className="text-[10px] font-semibold tracking-[0.16em] text-ink-400 uppercase">
+        Characteristic frequency
+      </p>
+      <div className="mt-2 h-2 rounded-full" style={{ background: TONOTOPY_GRADIENT }} />
+      <div className="mt-1 flex justify-between font-mono text-[10px] text-ink-300">
+        <span>{formatFrequency(greenwoodFrequency(0))} · apex</span>
+        <span>base · {formatFrequency(greenwoodFrequency(1))}</span>
+      </div>
+      <p className="mt-2 text-[11px] leading-relaxed text-ink-400">
+        Greenwood (1990) human function on the basilar membrane. The scala media is made
+        see-through; hover the membrane to read values.
+      </p>
+    </div>
+  )
+}

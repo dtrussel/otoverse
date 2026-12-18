@@ -1,0 +1,48 @@
+# Roadmap
+
+Prioritised. Each item becomes a GitHub issue (label `roadmap`); see the [backlog](./backlog.md). Milestone 1 is done.
+
+## M1: Cochlea Explorer prototype ✅
+
+Procedural cochlea; orbit/pan/zoom/reset; selection; visibility and opacity; labels; views;
+information panel; tonotopy overlay; tests; CI; Pages deployment.
+
+## M2: Scientific hardening (next)
+
+1. **Validate geometry against morphometric data.** Compare the model outputs (basilar membrane
+   length, lateral wall length, height, scala areas) with published ranges from full-text
+   sources, and record the results in `docs/science`.
+2. **Verify references in full text.** Confirm author lists and exact values, and replace
+   PubMed search links with DOIs.
+3. **Basal hook and round window orientation.** Model the hook region and a realistic window
+   orientation.
+4. **Variable cross-sections.** Vary the scala tympani and scala vestibuli sections along the
+   spiral, using literature profiles.
+5. **Left and right chirality** with a clear UI indicator.
+
+## M3: Explorer UX polish
+
+6. Mobile layout: collapsible bottom sheet for panels on narrow screens.
+7. Cross-section clipping plane ("mid-modiolar section" view).
+8. Deep links (URL state for view, selection, display).
+9. Accessibility audit (WCAG 2.1 AA), reduced-motion support, screen-reader descriptions of views.
+10. Performance budget: code-split three.js, Draco/meshopt compression, Lighthouse in CI.
+
+## M4: Cochlear implants
+
+11. Parametric electrode arrays (lateral wall and perimodiolar, illustrative), angular insertion
+    depth readout in OCF.
+12. Insertion animation along the scala tympani, with the electrode-to-frequency (Greenwood) map.
+
+## M5: Beyond the cochlea
+
+13. Head-level frame and transform into OCF; temporal bone context.
+14. Middle ear ossicles and windows; vestibular labyrinth.
+15. Surgical instruments and procedure walkthroughs (in the spirit of a surgical atlas).
+
+## Unresolved questions
+
+- Licensing of open µCT datasets for derived meshes (needed for M2.1 and M5).
+- Whether live, in-browser parameter changes (inter-individual variability) are a teaching
+  goal. If they are, see ADR-0001, Consequences.
+- Product licence for the repository (currently `UNLICENSED`, private project).

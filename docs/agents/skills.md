@@ -43,7 +43,7 @@ Not installed (not applicable here): writing/course-authoring skills, `ea`, `sof
 `/setup-matt-pocock-skills` was run with its recommended defaults:
 
 - **Issue tracker:** GitHub Issues on `dtrussel/otoverse` → [`issue-tracker.md`](./issue-tracker.md)
-- **Triage labels:** default vocabulary, created on GitHub → [`triage-labels.md`](./triage-labels.md)
+- **Triage labels:** default vocabulary → [`triage-labels.md`](./triage-labels.md). Created on GitHub, with the backlog, by `python3 tools/github/seed_issues.py`
 - **Domain docs:** single context: `GLOSSARY.md` + `docs/adr/` → [`domain.md`](./domain.md)
 
 ## Installation (fresh clone)

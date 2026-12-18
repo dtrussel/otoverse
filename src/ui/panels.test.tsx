@@ -1,0 +1,48 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { ExplorerProvider } from '../app/ExplorerContext'
+import { InfoPanel } from './InfoPanel'
+import { StructurePanel } from './StructurePanel'
+
+function renderPanels() {
+  return render(
+    <ExplorerProvider>
+      <StructurePanel />
+      <InfoPanel />
+    </ExplorerProvider>,
+  )
+}
+
+describe('structure list and information panel', () => {
+  it('shows model facts until a structure is selected', () => {
+    renderPanels()
+    expect(screen.getByRole('complementary', { name: 'About this model' })).toBeTruthy()
+    expect(screen.getByText('9.23 mm')).toBeTruthy()
+  })
+
+  it('opens the details of the structure chosen in the list', () => {
+    renderPanels()
+    fireEvent.click(screen.getByRole('button', { name: 'Scala tympani' }))
+    const details = screen.getByRole('complementary', { name: 'Scala tympani details' })
+    expect(within(details).getByText(/Clinical relevance/i)).toBeTruthy()
+    expect(within(details).getByText('Illustrative')).toBeTruthy()
+
+    fireEvent.click(within(details).getByRole('button', { name: 'Close details' }))
+    expect(screen.queryByRole('complementary', { name: 'Scala tympani details' })).toBeNull()
+  })
+
+  it('toggles visibility and hides the opacity slider of hidden structures', () => {
+    renderPanels()
+    expect(screen.getByLabelText('Opacity of Modiolus')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Modiolus' }))
+    expect(screen.queryByLabelText('Opacity of Modiolus')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Show Modiolus' })).toBeTruthy()
+  })
+
+  it('updates opacity from the slider', () => {
+    renderPanels()
+    const slider = screen.getByLabelText<HTMLInputElement>('Opacity of Scala tympani')
+    fireEvent.change(slider, { target: { value: '0.6' } })
+    expect(slider.value).toBe('0.6')
+  })
+})
