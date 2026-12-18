@@ -1,4 +1,6 @@
 import { Html } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
+import { useEffect } from 'react'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES } from '../content/cochleaStructures'
 import { manifestStructure } from '../content/manifest'
@@ -6,6 +8,9 @@ import { manifestStructure } from '../content/manifest'
 export function StructureLabels() {
   const { display, selected, hovered, showLabels } = useExplorer()
   const dispatch = useExplorerDispatch()
+  const invalidate = useThree((s) => s.invalidate)
+  // Html labels are positioned during a frame; render one after they change.
+  useEffect(() => invalidate(), [display, showLabels, invalidate])
   if (!showLabels) return null
 
   return (

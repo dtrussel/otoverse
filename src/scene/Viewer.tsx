@@ -50,6 +50,8 @@ export function Viewer() {
   return (
     <Canvas
       shadows
+      // Render only when something changes: a static scene must not keep the CPU/GPU busy.
+      frameloop="demand"
       dpr={[1, 2]}
       camera={{ fov: 35, near: 0.1, far: 500, position: [13, 11, 15] }}
       gl={{ antialias: true, preserveDrawingBuffer: false }}

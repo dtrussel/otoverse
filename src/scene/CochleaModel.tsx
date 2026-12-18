@@ -1,5 +1,5 @@
 import { useGLTF } from '@react-three/drei'
-import type { ThreeEvent } from '@react-three/fiber'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { BufferAttribute, Color, Mesh, MeshPhysicalMaterial, type Object3D } from 'three'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
@@ -70,6 +70,7 @@ export function CochleaModel() {
   const structures = useMemo(() => prepareMeshes(scene), [scene])
   const { display, selected, hovered, showTonotopy } = useExplorer()
   const dispatch = useExplorerDispatch()
+  const invalidate = useThree((s) => s.invalidate)
   const [probe, setProbe] = useState<{ point: [number, number, number]; text: string } | null>(null)
 
   useEffect(() => {
@@ -88,11 +89,14 @@ export function CochleaModel() {
       if (material.vertexColors !== tonotopic) material.needsUpdate = true
       material.vertexColors = tonotopic
       material.color.set(tonotopic ? '#ffffff' : COCHLEA_STRUCTURES[id].color)
-      const emphasis = id === selected ? 0.28 : id === hovered ? 0.12 : 0
+      // A white glow would wash out the frequency map, so the tonotopic membrane gets none.
+      const emphasis = tonotopic ? 0 : id === selected ? 0.28 : id === hovered ? 0.12 : 0
       material.emissive.copy(HIGHLIGHT)
       material.emissiveIntensity = emphasis
     }
-  }, [structures, display, selected, hovered, showTonotopy])
+    // Materials were mutated outside React: request a frame (frameloop="demand").
+    invalidate()
+  }, [structures, display, selected, hovered, showTonotopy, invalidate])
 
   /** Hit structure, or null for faint shells the pointer should pass through. */
   const idOf = (e: ThreeEvent<PointerEvent | MouseEvent>): CochleaStructureId | null => {
