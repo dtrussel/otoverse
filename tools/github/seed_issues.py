@@ -3,7 +3,8 @@
 
 Idempotent: issues whose title already exists are skipped.
 Usage: python3 tools/github/seed_issues.py [--dry-run]
-Requires an authenticated `gh` CLI with write access to the repository.
+Requires an authenticated `gh` CLI with write access to the repository
+(uses the REST API via `gh api`; the target repo is the `origin` remote).
 """
 
 import argparse
@@ -40,8 +41,33 @@ def parse(text: str) -> list[dict]:
     return issues
 
 
-def gh(*args: str) -> str:
-    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+def gh_api(path: str, *fields: str, method: str = "GET") -> list | dict:
+    args = ["gh", "api", "-X", method, path]
+    for field in fields:
+        args += ["-f", field]
+    out = subprocess.run(args, check=True, capture_output=True, text=True).stdout
+    return json.loads(out) if out.strip() else {}
+
+
+def repo_slug() -> str:
+    """owner/name of the `origin` remote."""
+    url = subprocess.run(
+        ["git", "remote", "get-url", "origin"], check=True, capture_output=True, text=True, cwd=ROOT
+    ).stdout.strip()
+    match = re.search(r"github\.com[:/]([^/]+/[^/.]+?)(?:\.git)?/?$", url)
+    if not match:
+        raise SystemExit(f"origin is not a GitHub remote: {url}")
+    return match.group(1)
+
+
+def paged(path: str) -> list:
+    items, page = [], 1
+    while True:
+        batch = gh_api(f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}")
+        items += batch
+        if len(batch) < 100:
+            return items
+        page += 1
 
 
 def main() -> None:
@@ -55,21 +81,22 @@ def main() -> None:
             print(f"- {i['title']}  [{', '.join(i['labels'])}]")
         return
 
-    existing_labels = {l["name"] for l in json.loads(gh("label", "list", "--limit", "200", "--json", "name"))}
+    repo = f"repos/{repo_slug()}"
+    existing_labels = {label["name"] for label in paged(f"{repo}/labels")}
     for name in sorted({l for i in issues for l in i["labels"]} | set(LABEL_COLORS)):
         if name not in existing_labels:
-            gh("label", "create", name, "--color", LABEL_COLORS.get(name, "cccccc"))
+            gh_api(f"{repo}/labels", f"name={name}", f"color={LABEL_COLORS.get(name, 'cccccc')}", method="POST")
             print(f"created label {name}")
 
-    titles = {i["title"] for i in json.loads(gh("issue", "list", "--state", "all", "--limit", "500", "--json", "title"))}
+    titles = {i["title"] for i in paged(f"{repo}/issues?state=all") if "pull_request" not in i}
     for issue in issues:
         if issue["title"] in titles:
             print(f"skip (exists): {issue['title']}")
             continue
-        cmd = ["issue", "create", "--title", issue["title"], "--body", issue["body"]]
-        for label in issue["labels"]:
-            cmd += ["--label", label]
-        print(gh(*cmd).strip())
+        fields = [f"title={issue['title']}", f"body={issue['body']}"]
+        fields += [f"labels[]={label}" for label in issue["labels"]]
+        created = gh_api(f"{repo}/issues", *fields, method="POST")
+        print(f"#{created['number']} {created['title']}")
 
 
 if __name__ == "__main__":
