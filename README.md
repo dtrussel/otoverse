@@ -4,6 +4,8 @@ An interactive, browser-based 3D educational atlas of otology. The first milesto
 **Cochlea Explorer**, a research-informed, procedurally generated human cochlea you can orbit,
 dissect layer by layer and annotate.
 
+**Live:** https://trussel.ch/otoverse/
+
 > For education and visualization only. The geometry is simplified and partly illustrative
 > (see [docs/science/cochlea-model.md](docs/science/cochlea-model.md)). Do not use it for
 > clinical decisions. Independent private project, not affiliated with any institution or vendor.
@@ -41,9 +43,17 @@ npm run dev           # http://localhost:5173
 
 ## Deployment (GitHub Pages)
 
-`.github/workflows/deploy.yml` builds on every push to `main` and publishes to Pages under
-`/<repo>/`. One-time setup: **Settings → Pages → Source: GitHub Actions**. To build for another
-sub-path locally: `BASE_PATH=/otoverse/ npm run build`.
+`.github/workflows/deploy.yml` builds on every push to `main` and publishes to GitHub Pages under
+`/<repo>/`. The site is live at **https://trussel.ch/otoverse/**: the account's Pages custom
+domain, to which `dtrussel.github.io/otoverse/` redirects.
+
+One-time setup:
+
+- **Settings → Pages → Source: GitHub Actions**
+- **Settings → Environments → github-pages → Deployment branches:** allow `main`. GitHub
+  creates this rule for whichever branch was the default when Pages was enabled.
+
+To build for another sub-path locally: `BASE_PATH=/otoverse/ npm run build`.
 
 ## Repository structure
 
