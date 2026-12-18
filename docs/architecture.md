@@ -1,0 +1,91 @@
+# Architecture
+
+Otoverse is a static single-page application. There is no backend: everything (code, models,
+content) ships as files that GitHub Pages can serve.
+
+```
+                 offline (Python)                         runtime (browser)
+ ┌────────────────────────────────────┐     ┌──────────────────────────────────────────┐
+ │ tools/assets/generate_cochlea.py   │     │ src/content   text, refs, views, manifest│
+ │  parameters (sourced/illustrative) │──┬─▶│ src/domain    pure logic (reducer, …)    │
+ │  → parametric meshes               │  │  │ src/scene     R3F: model, labels, camera │
+ └────────────────────────────────────┘  │  │ src/ui        panels, controls           │
+   public/models/cochlea.glb ◀───────────┤  │ src/app       composition + state        │
+   src/content/generated/*-manifest.json◀┘  └──────────────────────────────────────────┘
+```
+
+## Layers
+
+| Layer          | Knows about                       | Must not know about      |
+| -------------- | --------------------------------- | ------------------------ |
+| `tools/assets` | anatomy parameters, glTF          | the web app              |
+| `domain`       | plain data                        | React, three.js, content |
+| `content`      | structure ids, generated manifest | React, three.js          |
+| `scene`        | three.js / R3F, content, state    | panel layout             |
+| `ui`           | content, state                    | three.js                 |
+| `app`          | everything (composition root)     |                          |
+
+**Why offline generation?** (ADR-0001) Geometry is produced by a reproducible Python script and
+committed as GLB. The app treats it like any other asset, so a future segmented µCT-derived
+mesh can replace the procedural one without code changes, as long as mesh names stay the same.
+The manifest carries what the app needs beyond geometry: label anchors, bounds, model
+parameters with provenance, and derived metrics.
+
+**State** (ADR-0003) is one `useReducer` (`src/domain/viewerState.ts`) provided through React
+context. It is generic over structure ids so future scenes (middle ear, implant) can reuse it.
+Camera moves are expressed as _requests_ (`viewRequest`, `focusRequest` with a nonce) and
+executed by `scene/CameraRig.tsx`, which keeps imperative camera code out of the reducer.
+
+## Data flow for a structure
+
+1. Generator emits a mesh named `<id>` and a manifest entry `{ id, anchor, bounds }`.
+2. `content/cochleaStructures.ts` holds the educational entry for `<id>` (text, colour,
+   geometry status, references, default visibility/opacity).
+3. `scene/CochleaModel.tsx` finds meshes by name, assigns materials, applies display state,
+   and routes pointer events to the reducer.
+4. `scene/StructureLabels.tsx` places an HTML label at the manifest anchor.
+
+Adding a structure = steps 1–2. Tests fail if ids drift apart.
+
+## Coordinates
+
+All geometry uses the **Otoverse Cochlear Frame (OCF)**, modelled on the consensus cochlear
+coordinate system (Verbist et al. 2010: z-axis through the modiolus, angular depth from the
+round window):
+
+- units: **millimetres** (1 scene unit = 1 mm)
+- +z (OCF) / **+Y (glTF, three.js)**: modiolar axis, base → apex
+- origin: on the modiolar axis at the height of the basal-turn canal centre (our choice; the
+  consensus paper defines its own origin)
+- angle 0 / +X: basal end of the canal at the round window; angles increase counter-clockwise
+  seen from the apex
+- glTF export maps OCF (x, y, z) → (x, z, −y): a proper rotation, no mirroring
+
+Chirality is not tied to a specific ear yet; mirror across a plane containing the axis for the
+opposite side. Future scenes (temporal bone, middle ear) will need a head-level frame and a
+documented transform into OCF (see roadmap).
+
+## Rendering
+
+- `@react-three/drei` `CameraControls` for orbit/pan/zoom and animated view transitions.
+- Procedural `Environment` built from `Lightformer`s (no HDR download, works offline) plus one
+  shadow-casting directional light and `ContactShadows`.
+- Translucent shells (`scala-*`) use `depthWrite = false` and a fixed `renderOrder`
+  (inner opaque structures first). Only opaque meshes receive shadows to avoid acne.
+- Shells below 20 % opacity let the pointer through, so inner structures stay selectable.
+- Tonotopy colours are vertex colours computed once at load from `uv.x` (relative position
+  along the partition from the base, written by the generator).
+
+## Testing
+
+| What                        | Tool                                                 | Where                    |
+| --------------------------- | ---------------------------------------------------- | ------------------------ |
+| Generator geometry and GLB  | Python `unittest`                                    | `tools/assets/test_*.py` |
+| Domain logic, content links | Vitest                                               | `src/**/*.test.ts`       |
+| Panels (no WebGL)           | Vitest + Testing Library                             | `src/ui/*.test.tsx`      |
+| User flows, real WebGL      | Playwright (desktop + tablet viewports, SwiftShader) | `e2e/`                   |
+
+## Deployment
+
+`.github/workflows/deploy.yml` builds with `BASE_PATH=/<repo>/` and publishes `dist/` to GitHub
+Pages. Enable Pages with source "GitHub Actions" in the repository settings once.

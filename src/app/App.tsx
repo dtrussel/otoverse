@@ -1,0 +1,71 @@
+import { useEffect } from 'react'
+import { Viewer } from '../scene/Viewer'
+import { InfoPanel } from '../ui/InfoPanel'
+import { StructurePanel } from '../ui/StructurePanel'
+import { TonotopyLegend, Toolbar } from '../ui/Toolbar'
+import { ViewBar } from '../ui/ViewBar'
+import { ExplorerProvider } from './ExplorerContext'
+import { TONOTOPY_ACTION, useExplorerDispatch } from './explorerStore'
+
+function useKeyboardShortcuts() {
+  const dispatch = useExplorerDispatch()
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select') || e.metaKey || e.ctrlKey) return
+      if (e.key === 'Escape') dispatch({ type: 'select', id: null })
+      if (e.key === 'r' || e.key === 'R') dispatch({ type: 'requestView', view: 'overview' })
+      if (e.key === 'l' || e.key === 'L') dispatch({ type: 'toggleLabels' })
+      if (e.key === 't' || e.key === 'T') dispatch(TONOTOPY_ACTION)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [dispatch])
+}
+
+function Explorer() {
+  useKeyboardShortcuts()
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_35%,#1b2536_0%,#0b0f17_70%)]">
+      <div className="absolute inset-0">
+        <Viewer />
+      </div>
+
+      {/* z-40 keeps panels above the 3D labels, which use z-index up to 30. */}
+      <div className="pointer-events-none absolute inset-0 z-40 flex flex-col gap-3 p-3 sm:p-4">
+        <header className="flex items-start justify-between gap-3">
+          <div className="pointer-events-auto px-1">
+            <h1 className="text-sm font-semibold tracking-[0.3em]">OTOVERSE</h1>
+            <p className="text-xs text-ink-400">Cochlea Explorer · prototype</p>
+          </div>
+          <Toolbar />
+        </header>
+
+        <main className="flex min-h-0 flex-1 items-stretch justify-between gap-3">
+          <div className="flex min-h-0 flex-col justify-start">
+            <StructurePanel />
+          </div>
+          <div className="flex min-h-0 flex-col justify-start gap-3">
+            <TonotopyLegend />
+            <InfoPanel />
+          </div>
+        </main>
+
+        <footer className="flex flex-col items-center gap-2">
+          <ViewBar />
+          <p className="pointer-events-auto text-center text-[10px] text-ink-400">
+            For education and visualization only · simplified geometry, not for clinical use
+          </p>
+        </footer>
+      </div>
+    </div>
+  )
+}
+
+export function App() {
+  return (
+    <ExplorerProvider>
+      <Explorer />
+    </ExplorerProvider>
+  )
+}

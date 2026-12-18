@@ -1,0 +1,130 @@
+import { useState } from 'react'
+import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
+import {
+  COCHLEA_STRUCTURE_IDS,
+  COCHLEA_STRUCTURES,
+  STRUCTURE_GROUPS,
+} from '../content/cochleaStructures'
+import { EyeIcon, EyeOffIcon, LayersIcon } from './icons'
+
+export function StructurePanel() {
+  const { display, selected, hovered } = useExplorer()
+  const dispatch = useExplorerDispatch()
+  const [open, setOpen] = useState(true)
+
+  return (
+    <section
+      aria-labelledby="structures-heading"
+      className="panel pointer-events-auto flex max-h-full w-64 flex-col xl:w-72 overflow-hidden"
+    >
+      <header className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
+        <h2
+          id="structures-heading"
+          className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-ink-300 uppercase"
+        >
+          <LayersIcon /> Structures
+        </h2>
+        <button
+          type="button"
+          className="chip h-7 px-2"
+          aria-expanded={open}
+          aria-controls="structure-list"
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? 'Hide' : 'Show'}
+        </button>
+      </header>
+
+      {open && (
+        <div id="structure-list" className="min-h-0 overflow-y-auto px-2 pb-2">
+          {STRUCTURE_GROUPS.map((group) => (
+            <div key={group} className="mb-1">
+              <h3 className="px-2 pt-2 pb-1 text-[10px] font-semibold tracking-[0.16em] text-ink-400 uppercase">
+                {group}
+              </h3>
+              <ul>
+                {COCHLEA_STRUCTURE_IDS.filter((id) => COCHLEA_STRUCTURES[id].group === group).map(
+                  (id) => {
+                    const s = COCHLEA_STRUCTURES[id]
+                    const d = display[id]
+                    const isSelected = selected === id
+                    return (
+                      <li
+                        key={id}
+                        className={`rounded-xl px-2 py-1.5 transition-colors ${
+                          isSelected ? 'bg-white/10' : hovered === id ? 'bg-white/5' : ''
+                        }`}
+                        onPointerEnter={() => dispatch({ type: 'hover', id })}
+                        onPointerLeave={() => dispatch({ type: 'hover', id: null })}
+                      >
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            className={`flex min-w-0 flex-1 items-center gap-2 rounded-md text-left text-sm ${
+                              d.visible ? 'text-white' : 'text-ink-400'
+                            }`}
+                            aria-pressed={isSelected}
+                            onClick={() => dispatch({ type: 'select', id: isSelected ? null : id })}
+                          >
+                            <span
+                              className="size-2.5 shrink-0 rounded-full"
+                              style={{ background: s.color, opacity: d.visible ? 1 : 0.35 }}
+                            />
+                            <span className="truncate">{s.name}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="grid size-7 place-items-center rounded-full text-ink-300 hover:bg-white/10 hover:text-white"
+                            aria-label={`${d.visible ? 'Hide' : 'Show'} ${s.name}`}
+                            aria-pressed={d.visible}
+                            onClick={() => dispatch({ type: 'toggleVisible', id })}
+                          >
+                            {d.visible ? <EyeIcon /> : <EyeOffIcon />}
+                          </button>
+                        </div>
+                        {d.visible && (
+                          <label className="mt-1 flex items-center gap-2 pl-[18px] text-[10px] text-ink-400">
+                            <input
+                              type="range"
+                              aria-label={`Opacity of ${s.name}`}
+                              min={0.05}
+                              max={1}
+                              step={0.05}
+                              value={d.opacity}
+                              onChange={(e) =>
+                                dispatch({
+                                  type: 'setOpacity',
+                                  id,
+                                  opacity: Number(e.target.value),
+                                })
+                              }
+                            />
+                            <span className="w-8 text-right font-mono tabular-nums">
+                              {Math.round(d.opacity * 100)}%
+                            </span>
+                          </label>
+                        )}
+                      </li>
+                    )
+                  },
+                )}
+              </ul>
+            </div>
+          ))}
+          <div className="flex gap-1 border-t border-white/10 px-1 pt-2">
+            <button type="button" className="chip" onClick={() => dispatch({ type: 'showAll' })}>
+              Show all
+            </button>
+            <button
+              type="button"
+              className="chip"
+              onClick={() => dispatch({ type: 'resetDisplay' })}
+            >
+              Reset display
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

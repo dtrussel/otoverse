@@ -1,0 +1,66 @@
+# Otoverse
+
+An interactive, browser-based 3D educational atlas of otology. The first milestone is the
+**Cochlea Explorer**, a research-informed, procedurally generated human cochlea you can orbit,
+dissect layer by layer and annotate.
+
+> For education and visualization only. The geometry is simplified and partly illustrative
+> (see [docs/science/cochlea-model.md](docs/science/cochlea-model.md)). Do not use it for
+> clinical decisions. Independent private project, not affiliated with any institution or vendor.
+
+## Features (prototype)
+
+- Procedural cochlea (2.6 turns, basal turn diameter 9.23 mm) with scala vestibuli, scala media,
+  scala tympani, basilar membrane, osseous spiral lamina, helicotrema, modiolus and round window
+- Orbit / pan / zoom with smooth transitions; views: Overview, Apical, Basal, Profile, Round window
+- Select from the model, labels or list; per-structure visibility, opacity, isolate, focus
+- Information panel with clinical notes, geometry status (research-informed / illustrative)
+  and references
+- Tonotopy overlay (Greenwood 1990) with hover read-out of characteristic frequency
+- Keyboard: `Esc` deselect · `R` reset view · `L` labels · `T` tonotopy
+
+## Getting started
+
+Requirements: Node 22 (`.nvmrc`), and Python ≥ 3.12 with numpy if you regenerate assets.
+
+```sh
+npm ci
+npm run dev           # http://localhost:5173
+```
+
+| Command                             | Purpose                                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `npm run check`                     | typecheck, lint, format check, unit tests, asset tests                                   |
+| `npm test`                          | Vitest unit/component tests                                                              |
+| `npm run test:e2e`                  | Playwright end-to-end (desktop and tablet). First run: `npx playwright install chromium` |
+| `npm run assets`                    | regenerate `public/models/cochlea.glb` and its manifest                                  |
+| `npm run build` / `npm run preview` | production build and local preview                                                       |
+| `npm run format`                    | Prettier                                                                                 |
+
+## Deployment (GitHub Pages)
+
+`.github/workflows/deploy.yml` builds on every push to `main` and publishes to Pages under
+`/<repo>/`. One-time setup: **Settings → Pages → Source: GitHub Actions**. To build for another
+sub-path locally: `BASE_PATH=/otoverse/ npm run build`.
+
+## Repository structure
+
+```
+src/domain   pure logic        src/content  text, references, views, manifest
+src/scene    3D (R3F)          src/ui       panels and controls       src/app  composition
+tools/assets Python generators → public/models (GLB) + src/content/generated (manifest)
+e2e          Playwright        docs         architecture, science, ADRs, roadmap
+```
+
+## Documentation
+
+- [Architecture](docs/architecture.md) · [ADRs](docs/adr) · [Glossary](GLOSSARY.md)
+- [Cochlea model: assumptions and limitations](docs/science/cochlea-model.md)
+- [References and provenance](docs/science/references.md)
+- [Asset pipeline](docs/asset-pipeline.md) · [Roadmap](docs/roadmap.md)
+- AI-assisted development: [AGENTS.md](AGENTS.md), [agent skills](docs/agents/skills.md)
+
+## Tech stack
+
+TypeScript (strict) · React 19 · three.js via React Three Fiber and Drei · Vite · Tailwind CSS 4 ·
+Vitest · Playwright · Python + numpy for assets · GitHub Actions.

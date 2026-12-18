@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { createViewerState, viewerReducer } from './viewerState'
+
+type Id = 'a' | 'b'
+const initial = () =>
+  createViewerState<Id>({ a: { visible: true, opacity: 1 }, b: { visible: true, opacity: 0.4 } })
+
+describe('viewerReducer', () => {
+  it('selects and deselects structures', () => {
+    const s = viewerReducer(initial(), { type: 'select', id: 'a' })
+    expect(s.selected).toBe('a')
+    expect(viewerReducer(s, { type: 'select', id: null }).selected).toBeNull()
+  })
+
+  it('reveals a hidden structure when it is selected', () => {
+    const hidden = viewerReducer(initial(), { type: 'toggleVisible', id: 'b' })
+    expect(hidden.display.b.visible).toBe(false)
+    expect(viewerReducer(hidden, { type: 'select', id: 'b' }).display.b.visible).toBe(true)
+  })
+
+  it('clears the selection when the selected structure is hidden', () => {
+    const s = viewerReducer(initial(), { type: 'select', id: 'a' })
+    expect(viewerReducer(s, { type: 'toggleVisible', id: 'a' }).selected).toBeNull()
+  })
+
+  it('clamps opacity to [0, 1]', () => {
+    expect(
+      viewerReducer(initial(), { type: 'setOpacity', id: 'a', opacity: 3 }).display.a.opacity,
+    ).toBe(1)
+    expect(
+      viewerReducer(initial(), { type: 'setOpacity', id: 'a', opacity: -1 }).display.a.opacity,
+    ).toBe(0)
+  })
+
+  it('isolates a structure and can show all again', () => {
+    const iso = viewerReducer(initial(), { type: 'isolate', id: 'b' })
+    expect(iso.display.a.visible).toBe(false)
+    expect(iso.display.b.visible).toBe(true)
+    expect(iso.selected).toBe('b')
+    const all = viewerReducer(iso, { type: 'showAll' })
+    expect(all.display.a.visible).toBe(true)
+  })
+
+  it('resets display settings to the defaults without mutating them', () => {
+    let s = viewerReducer(initial(), { type: 'setOpacity', id: 'b', opacity: 0.9 })
+    s = viewerReducer(s, { type: 'toggleVisible', id: 'a' })
+    s = viewerReducer(s, { type: 'resetDisplay' })
+    expect(s.display).toEqual(initial().display)
+    expect(s.defaults.b.opacity).toBe(0.4)
+  })
+
+  it('issues a fresh request each time a view is chosen', () => {
+    const one = viewerReducer(initial(), { type: 'requestView', view: 'apical' })
+    const two = viewerReducer(one, { type: 'requestView', view: 'apical' })
+    expect(two.viewRequest.view).toBe('apical')
+    expect(two.viewRequest.nonce).toBeGreaterThan(one.viewRequest.nonce)
+  })
+
+  it('caps the opacity of a covering structure when tonotopy turns on', () => {
+    const reveal = { id: 'a' as const, maxOpacity: 0.2 }
+    const on = viewerReducer(initial(), { type: 'toggleTonotopy', reveal })
+    expect(on.showTonotopy).toBe(true)
+    expect(on.display.a.opacity).toBe(0.2)
+    const raised = viewerReducer(on, { type: 'setOpacity', id: 'a', opacity: 0.9 })
+    const off = viewerReducer(raised, { type: 'toggleTonotopy', reveal })
+    expect(off.showTonotopy).toBe(false)
+    expect(off.display.a.opacity).toBe(0.9)
+  })
+
+  it('returns the same object for a no-op hover', () => {
+    const s = initial()
+    expect(viewerReducer(s, { type: 'hover', id: null })).toBe(s)
+  })
+})

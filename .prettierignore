@@ -1,0 +1,8 @@
+dist
+node_modules
+public/models
+.claude
+skills-lock.json
+src/content/generated
+playwright-report
+test-results

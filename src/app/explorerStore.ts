@@ -1,0 +1,27 @@
+import { createContext, use, type Dispatch } from 'react'
+import type { CochleaStructureId } from '../content/cochleaStructures'
+import type { ViewerAction, ViewerState } from '../domain/viewerState'
+
+export type ExplorerState = ViewerState<CochleaStructureId>
+export type ExplorerAction = ViewerAction<CochleaStructureId>
+
+export const StateContext = createContext<ExplorerState | null>(null)
+export const DispatchContext = createContext<Dispatch<ExplorerAction> | null>(null)
+
+/** Turning tonotopy on makes the duct above the basilar membrane see-through. */
+export const TONOTOPY_ACTION: ExplorerAction = {
+  type: 'toggleTonotopy',
+  reveal: { id: 'scala-media', maxOpacity: 0.15 },
+}
+
+export function useExplorer(): ExplorerState {
+  const value = use(StateContext)
+  if (!value) throw new Error('useExplorer must be used inside <ExplorerProvider>')
+  return value
+}
+
+export function useExplorerDispatch(): Dispatch<ExplorerAction> {
+  const value = use(DispatchContext)
+  if (!value) throw new Error('useExplorerDispatch must be used inside <ExplorerProvider>')
+  return value
+}
