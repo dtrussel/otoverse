@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { emphasis, hasSectionCap, isDrawn } from './structureStyle'
+import { emphasis, isDrawn, isEmphasised, isProminent } from './structureStyle'
 
 describe('structure style', () => {
-  it('caps only cut faces of structures that are drawn and not faint', () => {
-    expect(hasSectionCap({ visible: true, opacity: 0.28 })).toBe(true)
+  it('treats only drawn, non-faint structures as prominent (cut face, outline)', () => {
+    expect(isProminent({ visible: true, opacity: 0.28 })).toBe(true)
     // Tonotopy makes the scala media see-through: its cut face must not hide the map.
-    expect(hasSectionCap({ visible: true, opacity: 0.15 })).toBe(false)
+    expect(isProminent({ visible: true, opacity: 0.15 })).toBe(false)
     expect(isDrawn({ visible: true, opacity: 0.15 })).toBe(true)
-    expect(hasSectionCap({ visible: false, opacity: 1 })).toBe(false)
+    expect(isProminent({ visible: false, opacity: 1 })).toBe(false)
+  })
+
+  it('emphasises a structure that is selected or hovered', () => {
+    expect(isEmphasised('a', { selected: 'a', hovered: null })).toBe(true)
+    expect(isEmphasised('a', { selected: 'b', hovered: 'a' })).toBe(true)
+    expect(isEmphasised('a', { selected: 'b', hovered: 'c' })).toBe(false)
   })
 
   it('emphasises the selection over the hover', () => {

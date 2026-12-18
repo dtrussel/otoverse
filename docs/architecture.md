@@ -45,7 +45,8 @@ first frame; later hash changes dispatch `restoreLink`.
 
 1. Generator emits a mesh named `<id>` and a manifest entry `{ id, anchor, bounds }`.
 2. `content/cochleaStructures.ts` holds the educational entry for `<id>` (text, colour,
-   geometry status, references, default visibility/opacity).
+   tissue, geometry status, references, default visibility/opacity). The tissue sets the
+   material in the scene.
 3. `scene/CochleaModel.tsx` finds meshes by name, assigns materials, applies display state,
    and routes pointer events to the reducer.
 4. `scene/StructureLabels.tsx` places an HTML label at the manifest anchor.

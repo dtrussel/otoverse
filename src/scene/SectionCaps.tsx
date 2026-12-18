@@ -20,7 +20,7 @@ import {
 import { useExplorer } from '../app/explorerStore'
 import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
 import { surfaceColor } from './structureLook'
-import { emphasis, hasSectionCap } from './structureStyle'
+import { emphasis, isEmphasised, isProminent } from './structureStyle'
 
 /** Drawn after every structure, two passes per structure: stencil, then cap. */
 const BASE_ORDER = 100
@@ -115,13 +115,11 @@ export function SectionCaps({
   useEffect(() => {
     for (const { id, stencil, cap } of caps) {
       const d = display[id]
-      const visible = hasSectionCap(d)
+      const visible = isProminent(d)
       for (const m of stencil) m.visible = visible
       cap.visible = visible
       const content = COCHLEA_STRUCTURES[id]
-      cap.material.color.set(
-        surfaceColor(content.color, content.tissue, id === selected || id === hovered),
-      )
+      cap.material.color.set(surfaceColor(content, isEmphasised(id, { selected, hovered })))
       cap.material.emissive.set(content.color)
       // Gentler than on the shells: an opaque, matte face saturates quickly.
       cap.material.emissiveIntensity = emphasis(

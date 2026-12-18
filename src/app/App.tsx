@@ -1,3 +1,4 @@
+import { BACKDROP_CSS } from '../scene/backdrop'
 import { useEffect } from 'react'
 import { Viewer } from '../scene/Viewer'
 import { InfoPanel } from '../ui/InfoPanel'
@@ -29,7 +30,7 @@ function Explorer() {
   useKeyboardShortcuts()
   useDeepLinkSync()
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_35%,#1b2536_0%,#0b0f17_70%)]">
+    <div className="relative h-full w-full overflow-hidden" style={{ background: BACKDROP_CSS }}>
       <div className="absolute inset-0">
         <Viewer />
       </div>

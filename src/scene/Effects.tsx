@@ -10,25 +10,47 @@ import {
 } from '@react-three/postprocessing'
 import { ToneMappingMode, type DepthOfFieldEffect } from 'postprocessing'
 import { useEffect, useMemo, useRef } from 'react'
-import { CanvasTexture, SRGBColorSpace, Vector3 } from 'three'
+import { CanvasTexture, Color, SRGBColorSpace, Vector3 } from 'three'
 import { useExplorer } from '../app/explorerStore'
 import { COCHLEA_STRUCTURES } from '../content/cochleaStructures'
+import { BACKDROP } from './backdrop'
+import { isProminent } from './structureStyle'
+import { beforeAcesFilmic } from './toneMapping'
+
+/** Colour stops of the in-canvas gradient: enough that it follows the CSS gradient closely. */
+const BACKDROP_STOPS = 8
 
 /**
- * The page's radial gradient (see App), drawn inside the canvas: the composer's output is
- * opaque, so the CSS background behind the canvas no longer shows through.
+ * The page's radial gradient, drawn inside the canvas: the composer's output is opaque, so the
+ * CSS background behind the canvas no longer shows through. The colours are those that the
+ * tone mapping pass maps onto the page's, so the background does not change when the effects
+ * are dropped.
  */
-function backdrop(): CanvasTexture {
+function backdropTexture(): CanvasTexture {
+  const size = 512
   const canvas = document.createElement('canvas')
-  canvas.width = 512
-  canvas.height = 512
+  canvas.width = size
+  canvas.height = size
   const ctx = canvas.getContext('2d')
   if (ctx) {
-    const g = ctx.createRadialGradient(256, 179, 0, 256, 179, 0.7 * 362)
-    g.addColorStop(0, '#1b2536')
-    g.addColorStop(1, '#0b0f17')
+    const cx = size / 2
+    const cy = BACKDROP.centerY * size
+    // Distance from the centre to the farthest corner, as CSS sizes a default radial gradient.
+    const farthestCorner = Math.hypot(cx, size - cy)
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, BACKDROP.extent * farthestCorner)
+    // CSS interpolates gradients between the sRGB-encoded values: so do the stops here.
+    const inner = new Color()
+    const outer = new Color()
+    new Color(BACKDROP.inner).getRGB(inner, SRGBColorSpace)
+    new Color(BACKDROP.outer).getRGB(outer, SRGBColorSpace)
+    for (let i = 0; i <= BACKDROP_STOPS; i++) {
+      const t = i / BACKDROP_STOPS
+      const encoded = new Color().lerpColors(inner, outer, t)
+      const target = new Color().setRGB(encoded.r, encoded.g, encoded.b, SRGBColorSpace)
+      g.addColorStop(t, `#${beforeAcesFilmic(target).getHexString()}`)
+    }
     ctx.fillStyle = g
-    ctx.fillRect(0, 0, 512, 512)
+    ctx.fillRect(0, 0, size, size)
   }
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
@@ -44,30 +66,30 @@ function backdrop(): CanvasTexture {
  * Distances are in scene units (millimetres).
  */
 export default function Effects() {
-  const { selected, showSection } = useExplorer()
+  const { selected, showSection, display } = useExplorer()
   const scene = useThree((s) => s.scene)
+  // CameraRig registers its CameraControls as the default controls (`makeDefault`).
   const controls = useThree((s) => s.controls) as CameraControls | null
   const dof = useRef<DepthOfFieldEffect>(null)
   const focus = useMemo(() => new Vector3(), [])
 
   useEffect(() => {
-    const texture = backdrop()
+    const texture = backdropTexture()
     scene.background = texture
-    // Filmic tone mapping darkens the dark gradient; brighten it back to the page's colours.
-    scene.backgroundIntensity = 1.7
     return () => {
       scene.background = null
-      scene.backgroundIntensity = 1
       texture.dispose()
     }
   }, [scene])
 
   // The outline pass ignores clipping planes: it would trace the half the section removes.
   // While the section is shown, the selected structure's cut face carries the emphasis instead.
+  // Hidden and faint structures get no outline either, as they get no cut face.
+  const outlined = selected && !showSection && isProminent(display[selected]) ? selected : null
   const selection = useMemo(() => {
-    const mesh = selected && !showSection ? scene.getObjectByName(selected) : undefined
+    const mesh = outlined ? scene.getObjectByName(outlined) : undefined
     return mesh ? [mesh] : []
-  }, [scene, selected, showSection])
+  }, [scene, outlined])
 
   // Keep the sharp zone on whatever the camera orbits around.
   useFrame(() => {

@@ -22,6 +22,12 @@ describe('cochlea content', () => {
     }
   })
 
+  it('names a fluid exactly for the fluid structures', () => {
+    for (const s of Object.values(COCHLEA_STRUCTURES)) {
+      expect(s.fluid !== undefined).toBe(s.tissue === 'fluid')
+    }
+  })
+
   it('uses millimetres and records provenance for every model parameter', () => {
     expect(cochleaManifest.frame.units).toBe('mm')
     for (const param of Object.values(cochleaManifest.parameters)) {

@@ -1,27 +1,40 @@
 import { Color } from 'three'
-import type { Tissue } from '../content/cochleaStructures'
+import type { StructureContent, Tissue } from '../content/cochleaStructures'
 
 /**
  * How a resting structure departs from its key colour: the hue is kept, so the model still
  * matches the colour dots in the structures panel, while saturation and lightness move toward
  * the look of the tissue (ivory bone, pale fluid, …).
  */
-const TINT: Record<Tissue, { saturation: number; lightness: number; toward: number }> = {
-  bone: { saturation: 0.95, lightness: 0.84, toward: 0.2 },
-  fluid: { saturation: 0.9, lightness: 0.72, toward: 0.15 },
-  membrane: { saturation: 1, lightness: 0.62, toward: 0.12 },
-  'soft-tissue': { saturation: 0.7, lightness: 0.62, toward: 0.25 },
+interface Tint {
+  /** Factor applied to the key colour's saturation. */
+  saturationScale: number
+  /** Lightness the tissue pulls toward (HSL, 0–1). */
+  targetLightness: number
+  /** How far the lightness moves from the key colour toward the target (0–1). */
+  lightnessBlend: number
+}
+
+const TINT: Record<Tissue, Tint> = {
+  bone: { saturationScale: 0.95, targetLightness: 0.84, lightnessBlend: 0.2 },
+  fluid: { saturationScale: 0.9, targetLightness: 0.72, lightnessBlend: 0.15 },
+  membrane: { saturationScale: 1, targetLightness: 0.62, lightnessBlend: 0.12 },
+  'soft-tissue': { saturationScale: 0.7, targetLightness: 0.62, lightnessBlend: 0.25 },
 }
 
 /**
  * The surface colour of a structure. Emphasised (selected or hovered) structures show their key
  * colour at full strength; resting ones are tinted toward their tissue.
  */
-export function surfaceColor(key: string, tissue: Tissue, emphasised: boolean): string {
-  if (emphasised) return key
-  const { saturation, lightness, toward } = TINT[tissue]
-  const { h, s, l } = new Color(key).getHSL({ h: 0, s: 0, l: 0 })
-  return `#${new Color().setHSL(h, s * saturation, l + (lightness - l) * toward).getHexString()}`
+export function surfaceColor(
+  { color, tissue }: Pick<StructureContent, 'color' | 'tissue'>,
+  emphasised: boolean,
+): string {
+  if (emphasised) return color
+  const { saturationScale, targetLightness, lightnessBlend } = TINT[tissue]
+  const { h, s, l } = new Color(color).getHSL({ h: 0, s: 0, l: 0 })
+  const lightness = l + (targetLightness - l) * lightnessBlend
+  return `#${new Color().setHSL(h, s * saturationScale, lightness).getHexString()}`
 }
 
 /** Physically based material response per tissue (MeshPhysicalMaterial parameters). */

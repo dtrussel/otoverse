@@ -11,7 +11,14 @@ const MIN_FPS = 40
  * transitions): with `frameloop="demand"` a static scene renders rarely, which is not slow.
  * Once over budget it stays there, so the look does not flicker between two states.
  */
-export function createFrameBudget() {
+export interface FrameBudget {
+  /** Whether the effects cost too much; once true, stays true. */
+  readonly overBudget: boolean
+  /** Report a rendered frame at time `now` (ms). */
+  frame(now: number): void
+}
+
+export function createFrameBudget(): FrameBudget {
   let last: number | null = null
   const intervals: number[] = []
   const budget = {

@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { createFrameBudget } from './frameBudget'
+import { createFrameBudget, type FrameBudget } from './frameBudget'
 
 /** Feeds frames `interval` ms apart, starting at `start`; returns the time of the last one. */
-function run(
-  budget: ReturnType<typeof createFrameBudget>,
-  start: number,
-  n: number,
-  interval: number,
-) {
+function run(budget: FrameBudget, start: number, n: number, interval: number) {
   let t = start
   for (let i = 0; i < n; i++) budget.frame((t += interval))
   return t

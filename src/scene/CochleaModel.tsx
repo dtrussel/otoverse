@@ -22,7 +22,7 @@ import { formatFrequency, frequencyFromBase } from '../domain/greenwood'
 import { FrequencyProbe } from './FrequencyProbe'
 import { SectionCaps } from './SectionCaps'
 import { surfaceColor, TISSUE_MATERIAL } from './structureLook'
-import { emphasis, hasSectionCap, isDrawn, PICK_MIN_OPACITY } from './structureStyle'
+import { emphasis, isDrawn, isEmphasised, isProminent, PICK_MIN_OPACITY } from './structureStyle'
 import { cutFaceAt } from './sectionPick'
 import { tonotopicColors } from './tonotopy'
 
@@ -100,10 +100,8 @@ export function CochleaModel() {
       if (material.vertexColors !== tonotopic) material.needsUpdate = true
       material.vertexColors = tonotopic
       const content = COCHLEA_STRUCTURES[id]
-      const emphasised = id === selected || id === hovered
-      material.color.set(
-        tonotopic ? '#ffffff' : surfaceColor(content.color, content.tissue, emphasised),
-      )
+      const emphasised = isEmphasised(id, { selected, hovered })
+      material.color.set(tonotopic ? '#ffffff' : surfaceColor(content, emphasised))
       // A glow would wash out the frequency map, so the tonotopic membrane gets none.
       material.emissive.set(content.color)
       material.emissiveIntensity = tonotopic
@@ -136,7 +134,7 @@ export function CochleaModel() {
     }
     if (!showSection) return nearest
     // Later caps are drawn over earlier ones on the shared plane: test them first.
-    const capped = structures.filter((s) => hasSectionCap(display[s.id])).reverse()
+    const capped = structures.filter((s) => isProminent(display[s.id])).reverse()
     const cut = cutFaceAt(e.ray, SECTION, capped)
     if (cut && (!nearest || cut.distance < nearest.hit.distance)) {
       return { id: cut.id, hit: { distance: cut.distance, point: cut.point, object: cut.mesh } }
