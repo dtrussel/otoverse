@@ -88,4 +88,5 @@ documented transform into OCF (see roadmap).
 ## Deployment
 
 `.github/workflows/deploy.yml` builds with `BASE_PATH=/<repo>/` and publishes `dist/` to GitHub
-Pages. Enable Pages with source "GitHub Actions" in the repository settings once.
+Pages, live at https://trussel.ch/otoverse/ (the account's custom Pages domain). Setup steps
+are in the README.
