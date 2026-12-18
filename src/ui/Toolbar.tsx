@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { TONOTOPY_ACTION, useExplorer, useExplorerDispatch } from '../app/explorerStore'
+import {
+  SECTION_ACTION,
+  TONOTOPY_ACTION,
+  useExplorer,
+  useExplorerDispatch,
+} from '../app/explorerStore'
 import { greenwoodFrequency, formatFrequency } from '../domain/greenwood'
 import { TONOTOPY_GRADIENT } from '../scene/tonotopy'
 import { LinkIcon } from './icons'
@@ -60,12 +65,13 @@ function CopyLinkButton() {
 }
 
 export function Toolbar() {
-  const { showLabels, showTonotopy } = useExplorer()
+  const { showLabels, showTonotopy, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
   return (
     <div className="panel pointer-events-auto flex items-center gap-1 p-1.5">
       <Toggle label="Labels" on={showLabels} onClick={() => dispatch({ type: 'toggleLabels' })} />
       <Toggle label="Tonotopy" on={showTonotopy} onClick={() => dispatch(TONOTOPY_ACTION)} />
+      <Toggle label="Section" on={showSection} onClick={() => dispatch(SECTION_ACTION)} />
       <CopyLinkButton />
     </div>
   )

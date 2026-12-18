@@ -3,12 +3,13 @@ import { useThree } from '@react-three/fiber'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { useExplorer } from '../app/explorerStore'
 import { manifestStructure } from '../content/manifest'
+import { labelAnchor } from '../content/section'
 import { CAMERA_VIEWS } from '../content/views'
 
 /** Orbit / pan / zoom with smooth transitions to predefined views. */
 export function CameraRig() {
   const controls = useRef<CameraControls>(null)
-  const { viewRequest, focusRequest } = useExplorer()
+  const { viewRequest, focusRequest, showSection } = useExplorer()
   const width = useThree((s) => s.size.width)
   // Side panels take a fixed width, so narrow viewports need the camera further away.
   const zoomOut = Math.max(1, 1440 / Math.max(width, 1))
@@ -33,12 +34,14 @@ export function CameraRig() {
 
   useEffect(() => goToView(viewRequest), [viewRequest])
 
+  const anchorOf = useEffectEvent((id: string) => labelAnchor(id, showSection))
+
   useEffect(() => {
     if (!focusRequest || !controls.current) return
     const { min, max } = manifestStructure(focusRequest.id).bounds
     const c = controls.current
     const span = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2])
-    const anchor = manifestStructure(focusRequest.id).anchor
+    const anchor = anchorOf(focusRequest.id)
     void c.moveTo(...anchor, true)
     void c.dollyTo(Math.min(22, Math.max(6, span * 1.6)), true)
   }, [focusRequest])

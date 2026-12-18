@@ -1,0 +1,140 @@
+import { useThree } from '@react-three/fiber'
+import { useEffect, useMemo } from 'react'
+import {
+  AlwaysStencilFunc,
+  BackSide,
+  Color,
+  DecrementWrapStencilOp,
+  DoubleSide,
+  FrontSide,
+  IncrementWrapStencilOp,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  NotEqualStencilFunc,
+  type Plane,
+  PlaneGeometry,
+  ReplaceStencilOp,
+  type BufferGeometry,
+  Vector3,
+} from 'three'
+import { useExplorer } from '../app/explorerStore'
+import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
+
+/** Drawn after every structure, two passes per structure: stencil, then cap. */
+const BASE_ORDER = 100
+/** Wide enough to cover the model; the stencil trims it to each cut face. */
+const CAP_SIZE = 40
+const HIGHLIGHT = new Color('#ffffff')
+
+interface Cap {
+  id: CochleaStructureId
+  stencil: Mesh[]
+  cap: Mesh<PlaneGeometry, MeshStandardMaterial>
+}
+
+function stencilPass(geometry: BufferGeometry, plane: Plane, back: boolean, order: number): Mesh {
+  const material = new MeshBasicMaterial({
+    side: back ? BackSide : FrontSide,
+    clippingPlanes: [plane],
+    depthWrite: false,
+    depthTest: false,
+    colorWrite: false,
+    stencilWrite: true,
+    stencilFunc: AlwaysStencilFunc,
+    // Inside a closed surface, a ray crosses one more back face than front faces.
+    stencilZPass: back ? IncrementWrapStencilOp : DecrementWrapStencilOp,
+    stencilFail: back ? IncrementWrapStencilOp : DecrementWrapStencilOp,
+    stencilZFail: back ? IncrementWrapStencilOp : DecrementWrapStencilOp,
+  })
+  const mesh = new Mesh(geometry, material)
+  mesh.renderOrder = order
+  return mesh
+}
+
+/**
+ * Solid cut faces for the mid-modiolar section: without them the clipped scalae read as open,
+ * translucent shells. Classic stencil capping (three.js `webgl_clipping_stencil`): each closed
+ * mesh marks the pixels where the plane lies inside it, and a plane in the structure's colour
+ * fills them. Requires a stencil buffer (`gl.stencil`) and closed, consistently wound meshes,
+ * which the generator tests.
+ */
+export function SectionCaps({
+  geometries,
+  plane,
+}: {
+  geometries: readonly { id: CochleaStructureId; geometry: BufferGeometry }[]
+  plane: Plane
+}) {
+  const { display, selected, hovered } = useExplorer()
+  const invalidate = useThree((s) => s.invalidate)
+
+  const caps = useMemo<Cap[]>(
+    () =>
+      geometries.map(({ id, geometry }, i) => {
+        const order = BASE_ORDER + 2 * i
+        const material = new MeshStandardMaterial({
+          color: COCHLEA_STRUCTURES[id].color,
+          roughness: 0.9,
+          side: DoubleSide,
+          stencilWrite: true,
+          stencilRef: 0,
+          stencilFunc: NotEqualStencilFunc,
+          // Resets the stencil wherever the cap is drawn, ready for the next structure.
+          stencilFail: ReplaceStencilOp,
+          stencilZFail: ReplaceStencilOp,
+          stencilZPass: ReplaceStencilOp,
+        })
+        const cap = new Mesh(new PlaneGeometry(CAP_SIZE, CAP_SIZE), material)
+        cap.renderOrder = order + 1
+        cap.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), plane.normal)
+        plane.coplanarPoint(cap.position)
+        return {
+          id,
+          stencil: [
+            stencilPass(geometry, plane, true, order),
+            stencilPass(geometry, plane, false, order),
+          ],
+          cap,
+        }
+      }),
+    [geometries, plane],
+  )
+
+  useEffect(
+    () => () => {
+      for (const { stencil, cap } of caps) {
+        for (const m of stencil) (m.material as MeshBasicMaterial).dispose()
+        cap.geometry.dispose()
+        cap.material.dispose()
+      }
+    },
+    [caps],
+  )
+
+  useEffect(() => {
+    for (const { id, stencil, cap } of caps) {
+      const d = display[id]
+      const visible = d.visible && d.opacity > 0.001
+      for (const m of stencil) m.visible = visible
+      cap.visible = visible
+      cap.material.emissive.copy(HIGHLIGHT)
+      // Gentler than on the shells: an opaque, matte face washes out to white quickly.
+      cap.material.emissiveIntensity = id === selected ? 0.14 : id === hovered ? 0.06 : 0
+    }
+    invalidate()
+  }, [caps, display, selected, hovered, invalidate])
+
+  return (
+    <group>
+      {caps.map(({ id, stencil, cap }) => (
+        <group key={id}>
+          {stencil.map((m, i) => (
+            <primitive key={i} object={m} />
+          ))}
+          <primitive object={cap} />
+        </group>
+      ))}
+    </group>
+  )
+}

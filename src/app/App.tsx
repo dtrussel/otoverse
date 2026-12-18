@@ -5,7 +5,7 @@ import { StructurePanel } from '../ui/StructurePanel'
 import { TonotopyLegend, Toolbar } from '../ui/Toolbar'
 import { ViewBar } from '../ui/ViewBar'
 import { ExplorerProvider } from './ExplorerContext'
-import { TONOTOPY_ACTION, useExplorerDispatch } from './explorerStore'
+import { SECTION_ACTION, TONOTOPY_ACTION, useExplorerDispatch } from './explorerStore'
 import { useDeepLinkSync } from './useDeepLinkSync'
 
 function useKeyboardShortcuts() {
@@ -18,6 +18,7 @@ function useKeyboardShortcuts() {
       if (e.key === 'r' || e.key === 'R') dispatch({ type: 'requestView', view: 'overview' })
       if (e.key === 'l' || e.key === 'L') dispatch({ type: 'toggleLabels' })
       if (e.key === 't' || e.key === 'T') dispatch(TONOTOPY_ACTION)
+      if (e.key === 's' || e.key === 'S') dispatch(SECTION_ACTION)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

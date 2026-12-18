@@ -7,6 +7,8 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('canvas')).toBeVisible()
   // Labels are rendered once the model has loaded.
   await expect(page.getByRole('button', { name: 'Select Modiolus' })).toBeVisible()
+  // Every structure is labelled, the first one too (it once mounted blank on fast loads).
+  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(8)
   expect(errors).toEqual([])
 })
 
@@ -143,4 +145,54 @@ test('ignores a broken deep link and loads the default scene', async ({ page, co
   await expect(page.getByRole('complementary', { name: 'Modiolus details' })).toBeHidden()
   await expect(page).toHaveURL(/\/$/)
   expect(errors).toEqual([])
+})
+
+test('shows the mid-modiolar section with labels and selection', async ({ page }) => {
+  const canvas = page.locator('canvas')
+  await page.getByRole('switch', { name: 'Labels' }).click()
+  await page.waitForTimeout(500)
+  const whole = await canvas.screenshot()
+
+  await page.keyboard.press('s')
+  await expect(page.getByRole('switch', { name: 'Section' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(page).toHaveURL(/view=section/)
+  await expect(page).toHaveURL(/sec=1/)
+  await page.waitForTimeout(1500)
+  expect(await canvas.screenshot()).not.toEqual(whole)
+
+  // All three scalae are labelled on the cut face, inside the canvas.
+  await page.getByRole('switch', { name: 'Labels' }).click()
+  const view = await canvas.boundingBox()
+  for (const name of ['Scala vestibuli', 'Scala media (cochlear duct)', 'Scala tympani']) {
+    const label = page.getByRole('button', { name: `Select ${name}` })
+    await expect(label).toBeVisible()
+    const box = await label.boundingBox()
+    expect(box!.x).toBeGreaterThan(view!.x)
+    expect(box!.x).toBeLessThan(view!.x + view!.width)
+  }
+
+  // Clicking the cut face selects the structure it belongs to.
+  const media = await page
+    .getByRole('button', { name: 'Select Scala media (cochlear duct)' })
+    .boundingBox()
+  await page.mouse.click(media!.x - 4, media!.y + media!.height / 2)
+  await expect(
+    page.getByRole('complementary', { name: 'Scala media (cochlear duct) details' }),
+  ).toBeVisible()
+
+  // Selecting from a label keeps the section; the section survives a reload.
+  await page.getByRole('button', { name: 'Select Scala tympani' }).click()
+  await expect(page.getByRole('complementary', { name: 'Scala tympani details' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('switch', { name: 'Section' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(page.getByRole('complementary', { name: 'Scala tympani details' })).toBeVisible()
+
+  await page.getByRole('switch', { name: 'Section' }).click()
+  await expect(page).not.toHaveURL(/sec=1/)
 })

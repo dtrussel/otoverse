@@ -104,6 +104,33 @@ class GlbOutputTest(BuildFixture):
             a = np.array(s["anchor"])
             self.assertTrue(np.all(a >= lo - 0.5) and np.all(a <= hi + 0.5), s["id"])
 
+    def signed_distance(self, point):
+        plane = self.manifest["section"]
+        return float(np.dot(plane["normal"], point) + plane["constant"])
+
+    def test_section_plane_contains_the_modiolar_axis(self):
+        plane = self.manifest["section"]
+        self.assertAlmostEqual(float(np.linalg.norm(plane["normal"])), 1.0, places=5)
+        self.assertAlmostEqual(plane["normal"][1], 0.0)
+        self.assertEqual(plane["constant"], 0.0)
+
+    def test_section_keeps_the_round_window_and_the_helicotrema(self):
+        for s in self.manifest["structures"]:
+            if s["id"] in ("round-window", "helicotrema"):
+                self.assertGreater(self.signed_distance(s["anchor"]), 0.0, s["id"])
+
+    def test_section_anchors_lie_on_the_kept_side_of_the_section_plane(self):
+        for s in self.manifest["structures"]:
+            a = np.array(s["sectionAnchor"])
+            self.assertGreaterEqual(self.signed_distance(a), -1e-3, s["id"])
+            lo, hi = np.array(s["bounds"]["min"]), np.array(s["bounds"]["max"])
+            self.assertTrue(np.all(a >= lo - 0.5) and np.all(a <= hi + 0.5), s["id"])
+
+    def test_canal_structures_are_labelled_on_the_cut_face(self):
+        for s in self.manifest["structures"]:
+            if s["id"] in gen.SECTIONED:
+                self.assertAlmostEqual(self.signed_distance(s["sectionAnchor"]), 0.0, places=3, msg=s["id"])
+
     def test_output_is_deterministic(self):
         with tempfile.TemporaryDirectory() as tmp:
             again = gen.build(Path(tmp) / "c.glb", Path(tmp) / "m.json")

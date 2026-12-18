@@ -3,22 +3,25 @@ import { useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES } from '../content/cochleaStructures'
-import { manifestStructure } from '../content/manifest'
+import { labelAnchor } from '../content/section'
 
 export function StructureLabels() {
-  const { display, selected, hovered, showLabels } = useExplorer()
+  const { display, selected, hovered, showLabels, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
   const invalidate = useThree((s) => s.invalidate)
+  // drei's Html mounts into `events.connected` once it exists; a label mounted before that
+  // moves to it with an empty root and stays blank (seen on fast loads), so wait for it.
+  const connected = useThree((s) => s.events.connected != null)
   // Html labels are positioned during a frame; render one after they change.
-  useEffect(() => invalidate(), [display, showLabels, invalidate])
-  if (!showLabels) return null
+  useEffect(() => invalidate(), [display, showLabels, showSection, invalidate])
+  if (!showLabels || !connected) return null
 
   return (
     <>
       {COCHLEA_STRUCTURE_IDS.filter((id) => display[id].visible).map((id) => {
         const active = id === selected || id === hovered
         return (
-          <Html key={id} position={manifestStructure(id).anchor} zIndexRange={[20, 0]}>
+          <Html key={id} position={labelAnchor(id, showSection)} zIndexRange={[20, 0]}>
             <button
               type="button"
               onClick={(e) => {

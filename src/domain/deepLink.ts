@@ -2,7 +2,7 @@
  * Deep links: the shareable part of the explorer state, encoded in the URL hash.
  * Pure and generic over structure ids. Format and rationale: ADR-0004.
  *
- *   v=1&view=apical&sel=basilar-membrane&hide=a,b&show=c&op=a:0.15&labels=0&tono=1
+ *   v=1&view=apical&sel=basilar-membrane&hide=a,b&show=c&op=a:0.15&labels=0&tono=1&sec=1
  *
  * Only differences from the defaults are written; the default state is the empty string.
  * Ids and views are percent-encoded, so `&`, `,`, `:` and `=` stay separators.
@@ -31,6 +31,7 @@ export function serialize<Id extends string>(state: ViewerState<Id>): string {
   if (op.length) parts.push(`op=${op.join(',')}`)
   if (!state.showLabels) parts.push('labels=0')
   if (state.showTonotopy) parts.push('tono=1')
+  if (state.showSection) parts.push('sec=1')
   return parts.length ? [`v=${VERSION}`, ...parts].join('&') : ''
 }
 
@@ -77,6 +78,7 @@ export function deserialize<Id extends string>(
     display,
     showLabels: raw('labels') !== '0',
     showTonotopy: raw('tono') === '1',
+    showSection: raw('sec') === '1',
     viewRequest: { ...base.viewRequest, view: isViewId(view) ? view : DEFAULT_VIEW },
   }
 }

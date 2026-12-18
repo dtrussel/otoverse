@@ -21,7 +21,8 @@ dissect layer by layer and annotate.
 - Information panel with clinical notes, geometry status (research-informed / illustrative)
   and references
 - Tonotopy overlay (Greenwood 1990) with hover read-out of characteristic frequency
-- Keyboard: `Esc` deselect · `R` reset view · `L` labels · `T` tonotopy
+- Mid-modiolar section: clips the model through the modiolar axis to show all three scalae
+- Keyboard: `Esc` deselect · `R` reset view · `L` labels · `T` tonotopy · `S` section
 
 ## Getting started
 

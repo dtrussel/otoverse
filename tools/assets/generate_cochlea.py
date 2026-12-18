@@ -446,6 +446,31 @@ STRUCTURE_COLORS = {
 }
 
 
+# Mid-modiolar section: a plane containing the modiolar axis at azimuth SECTION_AZIMUTH_DEG, so
+# the canal is cut at that angle + k·180°. The viewer clips the half from that azimuth to +180°
+# and keeps the round window and the helicotrema. Not exactly 0°: the canal's basal end cap lies
+# at 0° and a coplanar surface breaks the stencil-drawn cut faces.
+SECTION_AZIMUTH_DEG = 5.0
+# Where each cut structure is labelled on the cut face, spread over turns so labels don't overlap;
+# the others are not cut and keep their anchor.
+SECTION_LABEL_ANGLES_DEG = {
+    "scala-tympani": 185.0,
+    "scala-vestibuli": 185.0,
+    "scala-media": 185.0,
+    "basilar-membrane": 545.0,
+    "osseous-spiral-lamina": 365.0,
+}
+SECTIONED = tuple(SECTION_LABEL_ANGLES_DEG)
+
+
+def section_plane() -> dict:
+    """glTF plane {normal, constant}: points with normal · p + constant < 0 are clipped."""
+    phi = math.radians(SECTION_AZIMUTH_DEG)
+    # OCF normal (sin φ, -cos φ, 0): perpendicular to the azimuth, pointing to the kept half.
+    normal = ocf_to_gltf(np.array([math.sin(phi), -math.cos(phi), 0.0]))[0]
+    return {"normal": [float(x) for x in snap(normal, 6)], "constant": 0.0}
+
+
 def snap(values: np.ndarray, decimals: int) -> np.ndarray:
     """Rounds to a fixed grid; `+ 0.0` turns -0.0 into 0.0, which differ in their bytes."""
     return np.round(values, decimals) + 0.0
@@ -470,7 +495,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
 
     def anchor(t_deg: float, u: float, v: float) -> list[float]:
         pt = spiral.point(deg(t_deg), u, v)
-        return [round(float(x), 4) for x in ocf_to_gltf(pt)[0]]
+        return [float(x) for x in snap(ocf_to_gltf(pt)[0], 4)]
 
     def wh(t_deg: float) -> tuple[float, float]:
         t = deg(t_deg)
@@ -493,6 +518,22 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "round-window": anchor(-1.3, 0.0, -0.5 * wh(0)[1]),
         "modiolus": [0.0, round(float(spiral.center_z(t_part)) * 0.55, 4), 0.0],
     }
+    # Same in-section offsets as the anchors, moved to where the canal crosses the section plane.
+    a = SECTION_LABEL_ANGLES_DEG
+    section_anchors = {
+        **anchors,
+        "scala-tympani": anchor(a["scala-tympani"], 0.0, -wh(a["scala-tympani"])[1]),
+        "scala-vestibuli": anchor(
+            a["scala-vestibuli"], -0.2 * wh(a["scala-vestibuli"])[0], wh(a["scala-vestibuli"])[1]
+        ),
+        "scala-media": anchor(
+            a["scala-media"], 0.6 * wh(a["scala-media"])[0], 0.25 * wh(a["scala-media"])[1]
+        ),
+        "basilar-membrane": anchor(a["basilar-membrane"], 0.6 * wh(a["basilar-membrane"])[0], 0.0),
+        "osseous-spiral-lamina": anchor(
+            a["osseous-spiral-lamina"], -0.6 * wh(a["osseous-spiral-lamina"])[0], 0.0
+        ),
+    }
 
     meshes = []
     structures = []
@@ -508,6 +549,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
                 "id": name,
                 "meshName": name,
                 "anchor": anchors[name],
+                "sectionAnchor": section_anchors[name],
                 "bounds": {
                     "min": [round(float(v), 4) for v in pos.min(axis=0)],
                     "max": [round(float(v), 4) for v in pos.max(axis=0)],
@@ -552,6 +594,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         },
         "parameters": {k: asdict(v) for k, v in PARAMETERS.items()},
         "derived": derived,
+        "section": section_plane(),
         "structures": structures,
     }
     out_manifest.parent.mkdir(parents=True, exist_ok=True)

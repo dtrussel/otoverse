@@ -14,14 +14,15 @@ where they are truncated or hand-edited.
 Encode the shareable state in `location.hash` as URL-search-params-style text:
 
 ```
-#v=1&view=apical&sel=basilar-membrane&hide=scala-vestibuli&op=scala-media:0.15&labels=0&tono=1
+#v=1&view=apical&sel=basilar-membrane&hide=scala-vestibuli&op=scala-media:0.15&labels=0&tono=1&sec=1
 ```
 
 - `v` comes first. A missing or unknown version reads as an empty link.
 - Only values that differ from the defaults are written, so the default state has no hash.
   Opacity is rounded to two decimals.
-- The link carries the named view, selection, per-structure visibility and opacity, labels and
-  tonotopy. It leaves out hover, focus requests, the frequency probe and the free camera pose.
+- The link carries the named view, selection, per-structure visibility and opacity, labels,
+  tonotopy and the mid-modiolar section (`sec=1`, added later without a version bump: old
+  links simply lack it). It leaves out hover, focus requests, the frequency probe and the free camera pose.
 - A link describes the whole shareable state: anything it does not mention takes its default
   value. Ids are percent-encoded, so `&`, `,`, `:` and `=` remain separators.
 - Parsing never throws. Unknown keys, ids, views and malformed values are ignored. A selected

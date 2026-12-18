@@ -17,6 +17,8 @@ export interface ViewerState<Id extends string = string> {
   defaults: Record<Id, StructureDisplay>
   showLabels: boolean
   showTonotopy: boolean
+  /** Clips the model with the mid-modiolar plane (the classic cross-section). */
+  showSection: boolean
   /** Bumped on every view request so re-selecting the same view still animates. */
   viewRequest: { view: ViewId; nonce: number }
   focusRequest: { id: Id; nonce: number } | null
@@ -33,6 +35,8 @@ export type ViewerAction<Id extends string = string> =
   | { type: 'toggleLabels' }
   /** `reveal` caps the opacity of a structure that would hide the map when turning it on. */
   | { type: 'toggleTonotopy'; reveal?: { id: Id; maxOpacity: number } }
+  /** `view` is requested when the section turns on, to frame the cut face. */
+  | { type: 'toggleSection'; view?: ViewId }
   | { type: 'requestView'; view: ViewId }
   | { type: 'focus'; id: Id }
   /** Replaces the shareable state with the one a deep link describes (see `deepLink.ts`). */
@@ -48,6 +52,7 @@ export function createViewerState<Id extends string>(
     defaults,
     showLabels: true,
     showTonotopy: false,
+    showSection: false,
     viewRequest: { view: DEFAULT_VIEW, nonce: 0 },
     focusRequest: null,
   }
@@ -119,6 +124,15 @@ export function viewerReducer<Id extends string>(
         ...state,
         showTonotopy,
         display: { ...state.display, [r.id]: { ...state.display[r.id], opacity: r.maxOpacity } },
+      }
+    }
+    case 'toggleSection': {
+      const showSection = !state.showSection
+      if (!showSection || !action.view) return { ...state, showSection }
+      return {
+        ...state,
+        showSection,
+        viewRequest: { view: action.view, nonce: state.viewRequest.nonce + 1 },
       }
     }
     case 'requestView':

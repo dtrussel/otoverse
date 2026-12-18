@@ -83,6 +83,10 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   The model shows one parameter set only.
 - **Chirality** is not assigned to a left or right ear.
 - **The otic capsule (bone)** is not shown. Only the fluid spaces and the core are modelled.
+- The **mid-modiolar section** shows each cut structure as a flat, uniformly coloured face.
+  It inherits the simplifications above (elliptical scalae, no organ of Corti, no bone between
+  the turns). Its plane lies 5° from the round window azimuth for rendering reasons (the canal's
+  basal end at 0° would coincide with it), not for anatomical ones.
 
 ## Open questions
 

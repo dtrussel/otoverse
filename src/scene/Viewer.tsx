@@ -54,7 +54,12 @@ export function Viewer() {
       frameloop="demand"
       dpr={[1, 2]}
       camera={{ fov: 35, near: 0.1, far: 500, position: [13, 11, 15] }}
-      gl={{ antialias: true, preserveDrawingBuffer: false }}
+      // The stencil buffer draws the solid cut faces of the section (SectionCaps).
+      gl={{ antialias: true, preserveDrawingBuffer: false, stencil: true }}
+      // Materials clip themselves with the mid-modiolar section plane.
+      onCreated={({ gl }) => {
+        gl.localClippingEnabled = true
+      }}
       onPointerMissed={() => dispatch({ type: 'select', id: null })}
       aria-label="Interactive 3D model of the cochlea"
       data-testid="viewer"
