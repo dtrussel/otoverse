@@ -16,7 +16,11 @@ npm run assets:test   # geometry + glTF validity + "committed asset is up to dat
 
 ## Guarantees
 
-- **Deterministic:** the same parameters always produce byte-identical output (tested).
+- **Deterministic:** the same parameters always produce byte-identical output on any CPU
+  (tested). numpy picks SIMD kernels per CPU (AVX-512 vs AVX2), and their trig results differ in
+  the last bit, so vertex data is snapped to a fixed grid before writing: 0.1 µm for positions,
+  1e-5 for normals and 1e-6 for UVs, with `-0.0` normalised to `0.0`. A test regenerates the
+  asset with AVX-512 disabled and compares hashes.
 - **Traceable:** the manifest records the generator version, every parameter with its
   provenance status and the SHA-256 of the GLB.
 - **Checked:** the tests verify that the spiral fit reproduces _A_, that the canal never

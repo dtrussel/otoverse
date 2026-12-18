@@ -36,6 +36,11 @@ context. It is generic over structure ids so future scenes (middle ear, implant)
 Camera moves are expressed as _requests_ (`viewRequest`, `focusRequest` with a nonce) and
 executed by `scene/CameraRig.tsx`, which keeps imperative camera code out of the reducer.
 
+**Deep links** (ADR-0004): the shareable part of the state (named view, selection, display,
+overlays) is mirrored into the URL hash by `app/useDeepLinkSync.ts`, using the pure codec in
+`domain/deepLink.ts`. The initial state is decoded from the hash, so a linked view is the
+first frame; later hash changes dispatch `restoreLink`.
+
 ## Data flow for a structure
 
 1. Generator emits a mesh named `<id>` and a manifest entry `{ id, anchor, bounds }`.

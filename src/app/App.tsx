@@ -6,6 +6,7 @@ import { TonotopyLegend, Toolbar } from '../ui/Toolbar'
 import { ViewBar } from '../ui/ViewBar'
 import { ExplorerProvider } from './ExplorerContext'
 import { TONOTOPY_ACTION, useExplorerDispatch } from './explorerStore'
+import { useDeepLinkSync } from './useDeepLinkSync'
 
 function useKeyboardShortcuts() {
   const dispatch = useExplorerDispatch()
@@ -25,6 +26,7 @@ function useKeyboardShortcuts() {
 
 function Explorer() {
   useKeyboardShortcuts()
+  useDeepLinkSync()
   return (
     <div className="relative h-full w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_35%,#1b2536_0%,#0b0f17_70%)]">
       <div className="absolute inset-0">

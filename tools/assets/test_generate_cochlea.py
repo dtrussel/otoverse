@@ -110,6 +110,35 @@ class GlbOutputTest(BuildFixture):
         self.assertEqual(again["asset"]["sha256"], self.manifest["asset"]["sha256"])
 
 
+class CpuIndependenceTest(unittest.TestCase):
+    """numpy picks SIMD kernels per CPU (e.g. AVX-512 vs AVX2) whose trig results differ in
+    the last bit. CI runners vary, so the asset must not depend on them."""
+
+    SCRIPT = (
+        "import sys, tempfile, pathlib; sys.path.insert(0, sys.argv[1]);"
+        "import generate_cochlea as g; d = pathlib.Path(tempfile.mkdtemp());"
+        "print(g.build(d / 'c.glb', d / 'm.json')['asset']['sha256'])"
+    )
+
+    def _hash(self, disabled: str) -> str | None:
+        import os
+        import subprocess
+
+        env = {**os.environ, "NPY_DISABLE_CPU_FEATURES": disabled}
+        tools = str(Path(__file__).resolve().parent)
+        run = subprocess.run(
+            [sys.executable, "-I", "-c", self.SCRIPT, tools], env=env, capture_output=True, text=True
+        )
+        return run.stdout.strip().splitlines()[-1] if run.returncode == 0 and run.stdout.strip() else None
+
+    def test_asset_does_not_depend_on_cpu_simd_features(self):
+        baseline = self._hash("")
+        without_avx512 = self._hash("X86_V4 AVX512_ICL AVX512_SPR")
+        if without_avx512 is None:
+            self.skipTest("this numpy/CPU cannot disable AVX-512 dispatch")
+        self.assertEqual(baseline, without_avx512)
+
+
 class CommittedAssetTest(unittest.TestCase):
     def test_committed_asset_matches_generator(self):
         root = Path(__file__).resolve().parents[2]

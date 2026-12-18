@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { TONOTOPY_ACTION, useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { greenwoodFrequency, formatFrequency } from '../domain/greenwood'
 import { TONOTOPY_GRADIENT } from '../scene/tonotopy'
+import { LinkIcon } from './icons'
 
 function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
@@ -17,6 +19,46 @@ function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: (
   )
 }
 
+/** Copies the current URL; the address bar always holds the deep link (see useDeepLinkSync). */
+function CopyLinkButton() {
+  // `n` gives each message a fresh text node, so a repeated message is announced again.
+  const [message, setMessage] = useState({ text: '', n: 0 })
+
+  useEffect(() => {
+    if (!message.text) return
+    const timer = setTimeout(() => setMessage((m) => ({ ...m, text: '' })), 2500)
+    return () => clearTimeout(timer)
+  }, [message])
+
+  const say = (text: string) => setMessage((m) => ({ text, n: m.n + 1 }))
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      say('Link copied')
+    } catch {
+      // No clipboard API (insecure context) or permission denied.
+      say('Copy the address bar to share')
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="chip" onClick={() => void copy()}>
+        <LinkIcon />
+        Copy link
+      </button>
+      {/* Always rendered: live regions must exist before their content changes. */}
+      <span role="status" className="text-[11px] text-ink-300">
+        {message.text && (
+          <span key={message.n} className="px-1">
+            {message.text}
+          </span>
+        )}
+      </span>
+    </>
+  )
+}
+
 export function Toolbar() {
   const { showLabels, showTonotopy } = useExplorer()
   const dispatch = useExplorerDispatch()
@@ -24,6 +66,7 @@ export function Toolbar() {
     <div className="panel pointer-events-auto flex items-center gap-1 p-1.5">
       <Toggle label="Labels" on={showLabels} onClick={() => dispatch({ type: 'toggleLabels' })} />
       <Toggle label="Tonotopy" on={showTonotopy} onClick={() => dispatch(TONOTOPY_ACTION)} />
+      <CopyLinkButton />
     </div>
   )
 }

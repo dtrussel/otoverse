@@ -2,7 +2,8 @@
  * Explorer state: what is selected, visible and how opaque each structure is.
  * Pure and framework-free so it can be unit tested and reused by future scenes.
  */
-export type ViewId = 'overview' | 'apical' | 'basal' | 'profile' | 'round-window'
+import { deserialize } from './deepLink'
+import { DEFAULT_VIEW, type ViewId } from './views'
 
 export interface StructureDisplay {
   visible: boolean
@@ -34,6 +35,8 @@ export type ViewerAction<Id extends string = string> =
   | { type: 'toggleTonotopy'; reveal?: { id: Id; maxOpacity: number } }
   | { type: 'requestView'; view: ViewId }
   | { type: 'focus'; id: Id }
+  /** Replaces the shareable state with the one a deep link describes (see `deepLink.ts`). */
+  | { type: 'restoreLink'; hash: string }
 
 export function createViewerState<Id extends string>(
   defaults: Record<Id, StructureDisplay>,
@@ -45,7 +48,7 @@ export function createViewerState<Id extends string>(
     defaults,
     showLabels: true,
     showTonotopy: false,
-    viewRequest: { view: 'overview', nonce: 0 },
+    viewRequest: { view: DEFAULT_VIEW, nonce: 0 },
     focusRequest: null,
   }
 }
@@ -128,5 +131,12 @@ export function viewerReducer<Id extends string>(
         ...state,
         focusRequest: { id: action.id, nonce: (state.focusRequest?.nonce ?? 0) + 1 },
       }
+    case 'restoreLink': {
+      const restored = deserialize(action.hash, state)
+      return {
+        ...restored,
+        viewRequest: { ...restored.viewRequest, nonce: state.viewRequest.nonce + 1 },
+      }
+    }
   }
 }
