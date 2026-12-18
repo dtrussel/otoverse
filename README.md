@@ -57,7 +57,7 @@ e2e          Playwright        docs         architecture, science, ADRs, roadmap
 - [Architecture](docs/architecture.md) · [ADRs](docs/adr) · [Glossary](GLOSSARY.md)
 - [Cochlea model: assumptions and limitations](docs/science/cochlea-model.md)
 - [References and provenance](docs/science/references.md)
-- [Asset pipeline](docs/asset-pipeline.md) · [Roadmap](docs/roadmap.md)
+- [Asset pipeline](docs/asset-pipeline.md) · [Roadmap](docs/roadmap.md) · [Backlog](docs/backlog.md)
 - AI-assisted development: [AGENTS.md](AGENTS.md), [agent skills](docs/agents/skills.md)
 
 ## Tech stack

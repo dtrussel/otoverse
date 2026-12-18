@@ -1,6 +1,6 @@
 # Roadmap
 
-Prioritised. Each item is tracked as a GitHub issue (label `roadmap`). Milestone 1 is done.
+Prioritised. Each item becomes a GitHub issue (label `roadmap`); see the [backlog](./backlog.md). Milestone 1 is done.
 
 ## M1: Cochlea Explorer prototype ✅
 
