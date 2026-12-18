@@ -8,6 +8,8 @@ dissect layer by layer and annotate.
 > (see [docs/science/cochlea-model.md](docs/science/cochlea-model.md)). Do not use it for
 > clinical decisions. Independent private project, not affiliated with any institution or vendor.
 
+![Cochlea Explorer: scala tympani selected](docs/images/cochlea-explorer.jpg)
+
 ## Features (prototype)
 
 - Procedural cochlea (2.6 turns, basal turn diameter 9.23 mm) with scala vestibuli, scala media,
