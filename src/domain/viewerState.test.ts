@@ -71,4 +71,22 @@ describe('viewerReducer', () => {
     const s = initial()
     expect(viewerReducer(s, { type: 'hover', id: null })).toBe(s)
   })
+
+  it('restores a deep link as a whole state, not a patch', () => {
+    let s = viewerReducer(initial(), { type: 'toggleVisible', id: 'a' })
+    s = viewerReducer(s, { type: 'toggleLabels' })
+    s = viewerReducer(s, { type: 'restoreLink', hash: '#v=1&sel=b&tono=1' })
+    expect(s.selected).toBe('b')
+    expect(s.showTonotopy).toBe(true)
+    expect(s.display.a.visible).toBe(true)
+    expect(s.showLabels).toBe(true)
+  })
+
+  it('moves the camera when a deep link is restored, even to the same view', () => {
+    const one = viewerReducer(initial(), { type: 'restoreLink', hash: 'v=1&view=basal' })
+    const two = viewerReducer(one, { type: 'restoreLink', hash: 'v=1&view=basal' })
+    expect(two.viewRequest.view).toBe('basal')
+    expect(two.viewRequest.nonce).toBeGreaterThan(one.viewRequest.nonce)
+    expect(one.viewRequest.nonce).toBeGreaterThan(initial().viewRequest.nonce)
+  })
 })

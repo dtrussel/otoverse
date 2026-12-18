@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { TONOTOPY_ACTION, useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { greenwoodFrequency, formatFrequency } from '../domain/greenwood'
 import { TONOTOPY_GRADIENT } from '../scene/tonotopy'
+import { LinkIcon } from './icons'
 
 function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
@@ -17,6 +19,39 @@ function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: (
   )
 }
 
+/** Copies the current URL; the address bar always holds the deep link (see useDeepLinkSync). */
+function CopyLinkButton() {
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    if (!message) return
+    const timer = setTimeout(() => setMessage(''), 2500)
+    return () => clearTimeout(timer)
+  }, [message])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setMessage('Link copied')
+    } catch {
+      // No clipboard API (insecure context) or permission denied.
+      setMessage('Copy the address bar to share')
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="chip" onClick={() => void copy()}>
+        <LinkIcon />
+        Copy link
+      </button>
+      <span role="status" className="px-1 text-[11px] text-ink-300 empty:hidden">
+        {message}
+      </span>
+    </>
+  )
+}
+
 export function Toolbar() {
   const { showLabels, showTonotopy } = useExplorer()
   const dispatch = useExplorerDispatch()
@@ -24,6 +59,7 @@ export function Toolbar() {
     <div className="panel pointer-events-auto flex items-center gap-1 p-1.5">
       <Toggle label="Labels" on={showLabels} onClick={() => dispatch({ type: 'toggleLabels' })} />
       <Toggle label="Tonotopy" on={showTonotopy} onClick={() => dispatch(TONOTOPY_ACTION)} />
+      <CopyLinkButton />
     </div>
   )
 }

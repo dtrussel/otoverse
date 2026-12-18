@@ -11,6 +11,8 @@ project-specific meanings.
 - **Anchor**: the point where a structure's label is attached, in scene coordinates.
 - **Display**: the per-structure visibility and opacity state.
 - **View**: a predefined camera position and target (Overview, Apical, …).
+- **Deep link**: a URL whose hash encodes the shareable explorer state (view, selection,
+  display, overlays). Only differences from the defaults are written. See ADR-0004.
 - **OCF (Otoverse Cochlear Frame)**: the millimetre frame aligned to the modiolus. See ADR-0002.
 - **Parameter status**: `sourced`, `qualitative` or `illustrative`. Describes where a
   generator value comes from.

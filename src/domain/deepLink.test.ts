@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+import { deserialize, serialize } from './deepLink'
+import { createViewerState, viewerReducer, type ViewerState } from './viewerState'
+
+type Id = 'a' | 'b'
+const fresh = () =>
+  createViewerState<Id>({ a: { visible: true, opacity: 1 }, b: { visible: true, opacity: 0.4 } })
+
+describe('deep link', () => {
+  it('writes nothing for the default state', () => {
+    expect(serialize(fresh())).toBe('')
+  })
+
+  it('writes only what differs from the defaults, version first', () => {
+    let s = fresh()
+    s = viewerReducer(s, { type: 'requestView', view: 'apical' })
+    s = viewerReducer(s, { type: 'select', id: 'a' })
+    s = viewerReducer(s, { type: 'toggleVisible', id: 'b' })
+    s = viewerReducer(s, { type: 'setOpacity', id: 'a', opacity: 0.25 })
+    s = viewerReducer(s, { type: 'toggleLabels' })
+    s = viewerReducer(s, { type: 'toggleTonotopy' })
+    expect(serialize(s)).toBe('v=1&view=apical&sel=a&hide=b&op=a:0.25&labels=0&tono=1')
+  })
+
+  it('rounds opacity to two decimals', () => {
+    const s = viewerReducer(fresh(), { type: 'setOpacity', id: 'b', opacity: 0.123456 })
+    expect(serialize(s)).toBe('v=1&op=b:0.12')
+  })
+
+  it('restores view, selection, display and overlays from a hash', () => {
+    const s = deserialize('#v=1&view=apical&sel=a&hide=b&op=a:0.25&labels=0&tono=1', fresh())
+    expect(s.viewRequest.view).toBe('apical')
+    expect(s.selected).toBe('a')
+    expect(s.display).toEqual({
+      a: { visible: true, opacity: 0.25 },
+      b: { visible: false, opacity: 0.4 },
+    })
+    expect(s.showLabels).toBe(false)
+    expect(s.showTonotopy).toBe(true)
+  })
+
+  it('round-trips states built through explorer actions', () => {
+    const hiddenByDefault = createViewerState<Id>({
+      a: { visible: false, opacity: 1 },
+      b: { visible: true, opacity: 0.4 },
+    })
+    const cases: [string, typeof hiddenByDefault][] = [
+      ['isolate', viewerReducer(fresh(), { type: 'isolate', id: 'b' })],
+      ['view', viewerReducer(fresh(), { type: 'requestView', view: 'round-window' })],
+      [
+        'tonotopy reveal',
+        viewerReducer(fresh(), { type: 'toggleTonotopy', reveal: { id: 'a', maxOpacity: 0.15 } }),
+      ],
+      [
+        'show a default-hidden structure',
+        viewerReducer(hiddenByDefault, { type: 'toggleVisible', id: 'a' }),
+      ],
+      [
+        'select a default-hidden structure',
+        viewerReducer(hiddenByDefault, { type: 'select', id: 'a' }),
+      ],
+    ]
+    for (const [name, s] of cases) {
+      const base = createViewerState(s.defaults)
+      const back = deserialize(serialize(s), base)
+      expect({ name, ...linked(back) }).toEqual({ name, ...linked(s) })
+    }
+  })
+
+  it('ignores what it does not understand and keeps the rest', () => {
+    const s = deserialize(
+      'v=1&view=sideways&sel=zz&hide=zz,b,&op=a:abc,b:,zz:0.5,b&labels=maybe&foo=1&%E0%A4%A=1',
+      fresh(),
+    )
+    expect(s.viewRequest.view).toBe('overview')
+    expect(s.selected).toBeNull()
+    expect(s.display).toEqual({
+      a: { visible: true, opacity: 1 },
+      b: { visible: false, opacity: 0.4 },
+    })
+    expect(s.showLabels).toBe(true)
+  })
+
+  it('clamps opacity into [0, 1]', () => {
+    const s = deserialize('v=1&op=a:7,b:-2', fresh())
+    expect(s.display.a.opacity).toBe(1)
+    expect(s.display.b.opacity).toBe(0)
+  })
+
+  it('uses the first value of a repeated key', () => {
+    expect(deserialize('v=1&view=basal&view=apical', fresh()).viewRequest.view).toBe('basal')
+  })
+
+  it('treats a missing or unknown version as an empty link', () => {
+    for (const hash of ['view=apical', 'v=2&view=apical', 'v=1&view=api', 'garbage', '&&=&v']) {
+      expect(() => deserialize(hash, fresh())).not.toThrow()
+    }
+    expect(deserialize('view=apical', fresh())).toEqual(fresh())
+    expect(deserialize('v=2&view=apical', fresh())).toEqual(fresh())
+  })
+
+  it('keeps a selected structure visible even if the link hides it', () => {
+    const s = deserialize('v=1&sel=b&hide=a,b', fresh())
+    expect(s.selected).toBe('b')
+    expect(s.display.b.visible).toBe(true)
+    expect(s.display.a.visible).toBe(false)
+  })
+
+  it('does not treat inherited object keys as structure ids', () => {
+    const s = deserialize('v=1&sel=constructor&hide=__proto__,toString', fresh())
+    expect(s.selected).toBeNull()
+    expect(s.display).toEqual(fresh().display)
+  })
+
+  it('restores the default state from an empty hash', () => {
+    expect(deserialize('', fresh())).toEqual(fresh())
+    expect(deserialize('#', fresh())).toEqual(fresh())
+  })
+})
+
+/** The fields a deep link carries. */
+function linked<Id extends string>(s: ViewerState<Id>) {
+  return {
+    view: s.viewRequest.view,
+    selected: s.selected,
+    display: s.display,
+    showLabels: s.showLabels,
+    showTonotopy: s.showTonotopy,
+  }
+}

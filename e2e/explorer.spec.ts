@@ -76,3 +76,66 @@ test('switches camera views and toggles overlays', async ({ page }) => {
   await page.getByRole('switch', { name: 'Tonotopy' }).click()
   await expect(page.getByLabel('Tonotopy legend')).toContainText('kHz')
 })
+
+test('restores a shared deep link after a reload', async ({ page, context }) => {
+  const views = page.getByRole('navigation', { name: 'Camera views' })
+  await views.getByRole('button', { name: 'Apical' }).click()
+  await page.getByRole('button', { name: 'Hide Scala vestibuli' }).click()
+  await page.getByRole('switch', { name: 'Tonotopy' }).click()
+  await page.getByRole('button', { name: 'Select Basilar membrane' }).click()
+  await expect(page).toHaveURL(/#v=1&/)
+  const link = page.url()
+
+  // A fresh tab, as a recipient of the link would open it.
+  const other = await context.newPage()
+  const errors: string[] = []
+  other.on('pageerror', (e) => errors.push(e.message))
+  await other.goto(link)
+  await expect(other.getByRole('complementary', { name: 'Basilar membrane details' })).toBeVisible()
+  await expect(
+    other.getByRole('navigation', { name: 'Camera views' }).getByRole('button', { name: 'Apical' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(other.getByRole('switch', { name: 'Tonotopy' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(other.getByRole('button', { name: 'Show Scala vestibuli' })).toBeVisible()
+  expect(other.url()).toBe(link)
+  expect(errors).toEqual([])
+})
+
+test('follows a deep link typed into the address bar', async ({ page }) => {
+  await page.evaluate(() => {
+    window.location.hash = 'v=1&labels=0&sel=modiolus'
+  })
+  await expect(page.getByRole('complementary', { name: 'Modiolus details' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Labels' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  )
+})
+
+test('ignores a broken deep link and loads the default scene', async ({ page, context }) => {
+  const junk = '#v=1&view=nowhere&sel=%E0%A4%A&hide=,,zz&op=modiolus:abc'
+  const overview = (p: typeof page) =>
+    p.getByRole('navigation', { name: 'Camera views' }).getByRole('button', { name: 'Overview' })
+
+  // Opened fresh, as a recipient would.
+  const fresh = await context.newPage()
+  const errors: string[] = []
+  fresh.on('pageerror', (e) => errors.push(e.message))
+  await fresh.goto(`/${junk}`)
+  await expect(fresh.getByRole('button', { name: 'Select Modiolus' })).toBeVisible()
+  await expect(overview(fresh)).toHaveAttribute('aria-pressed', 'true')
+  await expect(fresh).toHaveURL(/\/$/)
+
+  // Followed inside an open tab (hash change, no reload).
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.getByRole('button', { name: 'Select Modiolus' }).click()
+  await page.evaluate((hash) => {
+    window.location.hash = hash
+  }, junk)
+  await expect(page.getByRole('complementary', { name: 'Modiolus details' })).toBeHidden()
+  await expect(page).toHaveURL(/\/$/)
+  expect(errors).toEqual([])
+})
