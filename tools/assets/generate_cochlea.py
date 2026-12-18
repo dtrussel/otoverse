@@ -446,6 +446,11 @@ STRUCTURE_COLORS = {
 }
 
 
+def snap(values: np.ndarray, decimals: int) -> np.ndarray:
+    """Rounds to a fixed grid; `+ 0.0` turns -0.0 into 0.0, which differ in their bytes."""
+    return np.round(values, decimals) + 0.0
+
+
 def build(out_glb: Path, out_manifest: Path) -> dict:
     theta_max = math.radians(p("angular_length"))
     spiral = Spiral.fit(p("basal_turn_diameter"), theta_max, p("apex_lateral_radius"))
@@ -492,9 +497,12 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     meshes = []
     structures = []
     for name, geo in geometries.items():
-        pos = ocf_to_gltf(geo.positions)
-        nrm = ocf_to_gltf(geo.normals)
-        meshes.append(Mesh(name, pos, nrm, geo.uvs, geo.indices.astype(np.uint32), STRUCTURE_COLORS[name]))
+        # Snap to a fixed grid so that numpy's CPU-specific SIMD kernels (last-bit differences in
+        # trig) cannot change the bytes: 0.1 µm for positions, far below the model's accuracy.
+        pos = snap(ocf_to_gltf(geo.positions), 4)
+        nrm = snap(ocf_to_gltf(geo.normals), 5)
+        uvs = snap(geo.uvs, 6)
+        meshes.append(Mesh(name, pos, nrm, uvs, geo.indices.astype(np.uint32), STRUCTURE_COLORS[name]))
         structures.append(
             {
                 "id": name,
