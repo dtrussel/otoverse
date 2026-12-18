@@ -1,5 +1,6 @@
 import { VIEW_IDS, type ViewId } from '../domain/views'
 import { manifestStructure, type Vec3 } from './manifest'
+import { SECTION_PLANE } from './section'
 
 export interface CameraView {
   id: ViewId
@@ -12,6 +13,16 @@ export interface CameraView {
 /** Scene units are millimetres; +Y is the modiolar axis (base → apex). */
 const CENTER: Vec3 = [0, 1.6, 0]
 const rw = manifestStructure('round-window').anchor
+/** Facing the cut face: on the clipped side of the section plane, looking along its normal. */
+const [snx, sny, snz] = SECTION_PLANE.normal
+// Aimed 1 mm towards the 185° cut (normal × +Y, the in-plane horizontal), where the labels
+// point outwards: it leaves them room beside the info panel on narrower screens.
+const sectionTarget: Vec3 = [CENTER[0] - snz, CENTER[1], CENTER[2] + snx]
+const sectionEye: Vec3 = [
+  sectionTarget[0] - 20 * snx,
+  sectionTarget[1] - 20 * sny,
+  sectionTarget[2] - 20 * snz,
+]
 
 export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
   overview: {
@@ -49,7 +60,14 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     position: [rw[0] + 3, rw[1] + 2.5, rw[2] + 9],
     target: rw,
   },
+  section: {
+    id: 'section',
+    label: 'Section',
+    description: 'Facing the cut face of the mid-modiolar section',
+    position: sectionEye,
+    target: sectionTarget,
+  },
 }
 
-/** View bar order. */
-export const VIEW_ORDER: readonly ViewId[] = VIEW_IDS
+/** View bar order. The section view is reached with the Section toggle instead. */
+export const VIEW_ORDER: readonly ViewId[] = VIEW_IDS.filter((id) => id !== 'section')

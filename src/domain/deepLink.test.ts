@@ -7,6 +7,13 @@ const fresh = () =>
   createViewerState<Id>({ a: { visible: true, opacity: 1 }, b: { visible: true, opacity: 0.4 } })
 
 describe('deep link', () => {
+  it('writes the section as sec=1', () => {
+    const s = viewerReducer(fresh(), { type: 'toggleSection' })
+    expect(serialize(s)).toBe('v=1&sec=1')
+    expect(deserialize('v=1&sec=1', fresh()).showSection).toBe(true)
+    expect(deserialize('v=1&sec=yes', fresh()).showSection).toBe(false)
+  })
+
   it('writes nothing for the default state', () => {
     expect(serialize(fresh())).toBe('')
   })
@@ -51,6 +58,7 @@ describe('deep link', () => {
       ['select', viewerReducer(fresh(), { type: 'select', id: 'b' })],
       ['isolate', viewerReducer(fresh(), { type: 'isolate', id: 'b' })],
       ['view', viewerReducer(fresh(), { type: 'requestView', view: 'round-window' })],
+      ['section', viewerReducer(fresh(), { type: 'toggleSection', view: 'section' })],
       [
         'tonotopy reveal',
         viewerReducer(fresh(), { type: 'toggleTonotopy', reveal: { id: 'a', maxOpacity: 0.15 } }),

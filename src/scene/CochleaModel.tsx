@@ -1,7 +1,15 @@
 import { useGLTF } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
-import { BufferAttribute, Color, Mesh, MeshPhysicalMaterial, type Object3D } from 'three'
+import {
+  BufferAttribute,
+  Mesh,
+  MeshPhysicalMaterial,
+  Plane,
+  Vector3,
+  type Intersection,
+  type Object3D,
+} from 'three'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import {
   COCHLEA_STRUCTURES,
@@ -9,15 +17,20 @@ import {
   type CochleaStructureId,
 } from '../content/cochleaStructures'
 import { cochleaManifest } from '../content/manifest'
+import { isKeptBySection, SECTION_PLANE } from '../content/section'
 import { formatFrequency, frequencyFromBase } from '../domain/greenwood'
 import { FrequencyProbe } from './FrequencyProbe'
+import { SectionCaps } from './SectionCaps'
+import { emphasis, hasSectionCap, HIGHLIGHT, isDrawn, PICK_MIN_OPACITY } from './structureStyle'
+import { cutFaceAt } from './sectionPick'
 import { tonotopicColors } from './tonotopy'
 
 export const MODEL_URL = `${import.meta.env.BASE_URL}${cochleaManifest.asset.path}`
 
-const HIGHLIGHT = new Color('#ffffff')
-/** Shells fainter than this do not capture hover or clicks. */
-const PICK_MIN_OPACITY = 0.2
+/** Requires `gl.localClippingEnabled` (set in Viewer). */
+const SECTION = new Plane(new Vector3(...SECTION_PLANE.normal), SECTION_PLANE.constant)
+const SECTION_CLIP = [SECTION]
+const NO_CLIP: Plane[] = []
 
 interface StructureMesh {
   id: CochleaStructureId
@@ -68,7 +81,7 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
 export function CochleaModel() {
   const { scene } = useGLTF(MODEL_URL, false)
   const structures = useMemo(() => prepareMeshes(scene), [scene])
-  const { display, selected, hovered, showTonotopy } = useExplorer()
+  const { display, selected, hovered, showTonotopy, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
   const invalidate = useThree((s) => s.invalidate)
   const [probe, setProbe] = useState<{ point: [number, number, number]; text: string } | null>(null)
@@ -76,7 +89,7 @@ export function CochleaModel() {
   useEffect(() => {
     for (const { id, mesh, material } of structures) {
       const d = display[id]
-      mesh.visible = d.visible && d.opacity > 0.001
+      mesh.visible = isDrawn(d)
       const transparent = d.opacity < 0.999
       if (material.transparent !== transparent) material.needsUpdate = true
       material.transparent = transparent
@@ -90,50 +103,72 @@ export function CochleaModel() {
       material.vertexColors = tonotopic
       material.color.set(tonotopic ? '#ffffff' : COCHLEA_STRUCTURES[id].color)
       // A white glow would wash out the frequency map, so the tonotopic membrane gets none.
-      const emphasis = tonotopic ? 0 : id === selected ? 0.28 : id === hovered ? 0.12 : 0
       material.emissive.copy(HIGHLIGHT)
-      material.emissiveIntensity = emphasis
+      material.emissiveIntensity = tonotopic
+        ? 0
+        : emphasis(id, { selected, hovered }, { selected: 0.28, hovered: 0.12 })
+      const clipping = showSection ? SECTION_CLIP : NO_CLIP
+      if (material.clippingPlanes !== clipping) material.needsUpdate = true
+      material.clippingPlanes = clipping
+      material.clipShadows = true
     }
     // Materials were mutated outside React: request a frame (frameloop="demand").
     invalidate()
-  }, [structures, display, selected, hovered, showTonotopy, invalidate])
+  }, [structures, display, selected, hovered, showTonotopy, showSection, invalidate])
 
-  /** Hit structure, or null for faint shells the pointer should pass through. */
-  const idOf = (e: ThreeEvent<PointerEvent | MouseEvent>): CochleaStructureId | null => {
-    const name = e.object.name
-    if (!isCochleaStructureId(name)) return null
-    return display[name].opacity >= PICK_MIN_OPACITY ? name : null
+  /**
+   * The nearest thing the user can see under the pointer. Faint shells are passed through, and
+   * so, while the section is shown, is geometry on the clipped side (raycasting ignores clipping
+   * planes); a solid cut face in front of the rest wins.
+   */
+  const pick = (
+    e: ThreeEvent<PointerEvent | MouseEvent>,
+  ): { id: CochleaStructureId; hit: Intersection } | null => {
+    let nearest: { id: CochleaStructureId; hit: Intersection } | null = null
+    for (const hit of e.intersections) {
+      const id = hit.object.name
+      if (!isCochleaStructureId(id) || display[id].opacity < PICK_MIN_OPACITY) continue
+      if (showSection && !isKeptBySection(hit.point.toArray())) continue
+      nearest = { id, hit }
+      break
+    }
+    if (!showSection) return nearest
+    // Later caps are drawn over earlier ones on the shared plane: test them first.
+    const capped = structures.filter((s) => hasSectionCap(display[s.id])).reverse()
+    const cut = cutFaceAt(e.ray, SECTION, capped)
+    if (cut && (!nearest || cut.distance < nearest.hit.distance)) {
+      return { id: cut.id, hit: { distance: cut.distance, point: cut.point, object: cut.mesh } }
+    }
+    return nearest
   }
 
   return (
     <group>
       <primitive
         object={scene}
-        onPointerOver={(e: ThreeEvent<PointerEvent>) => {
-          const id = idOf(e)
-          if (!id) return
-          e.stopPropagation()
-          dispatch({ type: 'hover', id })
-          document.body.style.cursor = 'pointer'
+        onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+          // Intersections are sorted by distance; handle them once, at the nearest object.
+          if (e.object !== e.intersections[0]?.object) return
+          const picked = pick(e)
+          dispatch({ type: 'hover', id: picked?.id ?? null })
+          document.body.style.cursor = picked ? 'pointer' : ''
+          const uv = picked?.hit.uv
+          if (showTonotopy && picked?.id === 'basilar-membrane' && uv) {
+            const hz = frequencyFromBase(uv.x)
+            setProbe({ point: picked.hit.point.toArray(), text: `≈ ${formatFrequency(hz)}` })
+          } else setProbe(null)
         }}
-        onPointerOut={() => {
+        onPointerLeave={() => {
           dispatch({ type: 'hover', id: null })
           document.body.style.cursor = ''
           setProbe(null)
         }}
-        onPointerMove={(e: ThreeEvent<PointerEvent>) => {
-          if (!showTonotopy || idOf(e) !== 'basilar-membrane' || !e.uv) return
-          e.stopPropagation()
-          const hz = frequencyFromBase(e.uv.x)
-          setProbe({ point: e.point.toArray(), text: `≈ ${formatFrequency(hz)}` })
-        }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
-          const id = idOf(e)
-          if (!id) return
-          e.stopPropagation()
-          dispatch({ type: 'select', id })
+          if (e.object !== e.intersections[0]?.object) return
+          dispatch({ type: 'select', id: pick(e)?.id ?? null })
         }}
       />
+      {showSection && <SectionCaps structures={structures} plane={SECTION} />}
       {showTonotopy && probe && <FrequencyProbe point={probe.point} text={probe.text} />}
     </group>
   )

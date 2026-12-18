@@ -23,8 +23,8 @@ information panel; tonotopy overlay; tests; CI; Pages deployment.
 ## M3: Explorer UX polish
 
 6. Mobile layout: collapsible bottom sheet for panels on narrow screens.
-7. Cross-section clipping plane ("mid-modiolar section" view).
-8. Deep links (URL state for view, selection, display).
+7. Cross-section clipping plane ("mid-modiolar section" view). ✅
+8. Deep links (URL state for view, selection, display). ✅
 9. Accessibility audit (WCAG 2.1 AA), reduced-motion support, screen-reader descriptions of views.
 10. Performance budget: code-split three.js, Draco/meshopt compression, Lighthouse in CI.
 

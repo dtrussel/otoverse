@@ -67,6 +67,16 @@ describe('viewerReducer', () => {
     expect(off.display.a.opacity).toBe(0.9)
   })
 
+  it('turns the section on and frames it, and off without moving the camera', () => {
+    const on = viewerReducer(initial(), { type: 'toggleSection', view: 'section' })
+    expect(on.showSection).toBe(true)
+    expect(on.viewRequest).toEqual({ view: 'section', nonce: 1 })
+    const off = viewerReducer(on, { type: 'toggleSection', view: 'section' })
+    expect(off.showSection).toBe(false)
+    expect(off.viewRequest).toBe(on.viewRequest)
+    expect(viewerReducer(initial(), { type: 'toggleSection' }).viewRequest.nonce).toBe(0)
+  })
+
   it('returns the same object for a no-op hover', () => {
     const s = initial()
     expect(viewerReducer(s, { type: 'hover', id: null })).toBe(s)

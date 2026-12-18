@@ -6,6 +6,8 @@ export interface ManifestStructure {
   id: string
   meshName: string
   anchor: Vec3
+  /** Where the label goes while the mid-modiolar section is shown: on the kept side. */
+  sectionAnchor: Vec3
   bounds: { min: Vec3; max: Vec3 }
   triangles: number
 }
@@ -23,6 +25,8 @@ export interface CochleaManifest {
   frame: Record<string, string>
   parameters: Record<string, ManifestParameter>
   derived: Record<string, number>
+  /** The mid-modiolar section plane: points with normal · p + constant < 0 are clipped. */
+  section: { normal: Vec3; constant: number }
   structures: ManifestStructure[]
 }
 

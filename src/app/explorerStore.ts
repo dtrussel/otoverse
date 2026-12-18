@@ -14,6 +14,9 @@ export const TONOTOPY_ACTION: ExplorerAction = {
   reveal: { id: 'scala-media', maxOpacity: 0.15 },
 }
 
+/** Turning the section on frames its cut face. */
+export const SECTION_ACTION: ExplorerAction = { type: 'toggleSection', view: 'section' }
+
 export function useExplorer(): ExplorerState {
   const value = use(StateContext)
   if (!value) throw new Error('useExplorer must be used inside <ExplorerProvider>')

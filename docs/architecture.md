@@ -80,6 +80,12 @@ documented transform into OCF (see roadmap).
 - Shells below 20 % opacity let the pointer through, so inner structures stay selectable.
 - Tonotopy colours are vertex colours computed once at load from `uv.x` (relative position
   along the partition from the base, written by the generator).
+- **Mid-modiolar section**: structure materials clip with one plane from the manifest
+  (`section`, `content/section.ts`; needs `gl.localClippingEnabled`). `scene/SectionCaps.tsx`
+  draws the cut faces solid with the stencil-capping technique (needs a stencil buffer and
+  closed, consistently wound meshes, which the generator tests). Raycasting ignores clipping,
+  so `CochleaModel` skips hits on the clipped side and picks a cut face by the same parity test
+  the caps use (`scene/sectionPick.ts`). Shells below 20 % opacity get no cap, like picking. Labels move to the generated section anchors.
 
 ## Testing
 

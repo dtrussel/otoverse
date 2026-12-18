@@ -92,6 +92,23 @@ class GlbOutputTest(BuildFixture):
             vol = np.einsum("ij,ij->i", pos[tri[:, 0]], np.cross(pos[tri[:, 1]], pos[tri[:, 2]])).sum() / 6
             self.assertGreater(vol, 0, mesh["name"])
 
+    def test_meshes_are_closed_and_consistently_wound(self):
+        # Section caps and cut-face picking count crossings, which needs watertight surfaces:
+        # every directed edge appears once, and its reverse once (in the neighbouring triangle).
+        # Vertices are split at crisp edges, so edges are compared by position, not index.
+        for mesh in self.doc["meshes"]:
+            prim = mesh["primitives"][0]
+            pos = read_accessor(self.doc, self.bin, prim["attributes"]["POSITION"])
+            tri = read_accessor(self.doc, self.bin, prim["indices"]).reshape(-1, 3)
+            _, weld = np.unique(np.round(pos, 4), axis=0, return_inverse=True)
+            t = weld.reshape(-1)[tri]
+            t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+            edges = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+            directed = {tuple(e) for e in edges.tolist()}
+            self.assertEqual(len(directed), len(edges), f"{mesh['name']}: repeated directed edge")
+            open_edges = [e for e in directed if (e[1], e[0]) not in directed]
+            self.assertEqual(open_edges, [], mesh["name"])
+
     def test_overall_dimensions_are_anatomically_plausible(self):
         d = self.manifest["derived"]
         self.assertAlmostEqual(d["basalTurnDiameterModel_mm"], 9.23, places=2)
@@ -103,6 +120,33 @@ class GlbOutputTest(BuildFixture):
             lo, hi = np.array(s["bounds"]["min"]), np.array(s["bounds"]["max"])
             a = np.array(s["anchor"])
             self.assertTrue(np.all(a >= lo - 0.5) and np.all(a <= hi + 0.5), s["id"])
+
+    def signed_distance(self, point):
+        plane = self.manifest["section"]
+        return float(np.dot(plane["normal"], point) + plane["constant"])
+
+    def test_section_plane_contains_the_modiolar_axis(self):
+        plane = self.manifest["section"]
+        self.assertAlmostEqual(float(np.linalg.norm(plane["normal"])), 1.0, places=5)
+        self.assertAlmostEqual(plane["normal"][1], 0.0)
+        self.assertEqual(plane["constant"], 0.0)
+
+    def test_section_keeps_the_round_window_and_the_helicotrema(self):
+        for s in self.manifest["structures"]:
+            if s["id"] in ("round-window", "helicotrema"):
+                self.assertGreater(self.signed_distance(s["anchor"]), 0.0, s["id"])
+
+    def test_section_anchors_lie_on_the_kept_side_of_the_section_plane(self):
+        for s in self.manifest["structures"]:
+            a = np.array(s["sectionAnchor"])
+            self.assertGreaterEqual(self.signed_distance(a), -1e-3, s["id"])
+            lo, hi = np.array(s["bounds"]["min"]), np.array(s["bounds"]["max"])
+            self.assertTrue(np.all(a >= lo - 0.5) and np.all(a <= hi + 0.5), s["id"])
+
+    def test_canal_structures_are_labelled_on_the_cut_face(self):
+        for s in self.manifest["structures"]:
+            if s["id"] in gen.SECTIONED:
+                self.assertAlmostEqual(self.signed_distance(s["sectionAnchor"]), 0.0, places=3, msg=s["id"])
 
     def test_output_is_deterministic(self):
         with tempfile.TemporaryDirectory() as tmp:
