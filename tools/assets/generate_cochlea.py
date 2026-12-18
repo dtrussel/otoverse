@@ -413,14 +413,17 @@ def lathe_modiolus(spiral: Spiral, t_end: float) -> Geometry:
             mid = pos_arr[a] * np.array([1, 1, 0])
             hints += [mid, mid]
     strip = _orient(tris, pos_arr, np.asarray(hints))
-    # bottom cap
+    # Bottom and tip caps close the surface (section caps and picking need it watertight).
     base = len(pos_arr)
-    bottom = np.array([[0.0, 0.0, z_bottom]])
-    cap = [(base, j, j + 1) for j in range(seg)]
-    all_pos = np.vstack([pos_arr, bottom])
-    cap_o = _orient(cap, all_pos, np.tile([0, 0, -1.0], (seg, 1)))
-    indices = np.vstack([strip, cap_o])
-    all_uv = np.vstack([np.array(uvs), [[0.0, 0.5]]])
+    top_ring = (len(zs) - 1) * ring
+    centres = np.array([[0.0, 0.0, z_bottom], [0.0, 0.0, z_top]])
+    bottom_cap = [(base, j, j + 1) for j in range(seg)]
+    top_cap = [(base + 1, top_ring + j, top_ring + j + 1) for j in range(seg)]
+    all_pos = np.vstack([pos_arr, centres])
+    bottom_o = _orient(bottom_cap, all_pos, np.tile([0, 0, -1.0], (seg, 1)))
+    top_o = _orient(top_cap, all_pos, np.tile([0, 0, 1.0], (seg, 1)))
+    indices = np.vstack([strip, bottom_o, top_o])
+    all_uv = np.vstack([np.array(uvs), [[0.0, 0.5], [1.0, 0.5]]])
     return Geometry(all_pos, _vertex_normals(all_pos, indices), all_uv, indices.reshape(-1))
 
 
@@ -446,9 +449,27 @@ STRUCTURE_COLORS = {
 }
 
 
+# Labels of the canal structures: in-section offsets (u, v as fractions of the half width and
+# half height) and the angle of the ordinary label. Illustrative: chosen for legibility.
+CANAL_LABEL_OFFSETS = {
+    "scala-tympani": (0.0, -1.0),
+    "scala-vestibuli": (-0.2, 1.0),
+    "scala-media": (0.6, 0.25),
+    "basilar-membrane": (0.6, 0.0),
+    "osseous-spiral-lamina": (-0.6, 0.0),
+}
+CANAL_LABEL_ANGLES_DEG = {
+    "scala-tympani": 200.0,
+    "scala-vestibuli": 150.0,
+    "scala-media": 60.0,
+    "basilar-membrane": 250.0,
+    "osseous-spiral-lamina": 320.0,
+}
+
 # Mid-modiolar section: a plane containing the modiolar axis at azimuth SECTION_AZIMUTH_DEG, so
 # the canal is cut at that angle + k·180°. The viewer clips the half from that azimuth to +180°
-# and keeps the round window and the helicotrema. Not exactly 0°: the canal's basal end cap lies
+# and keeps the round window and the helicotrema. A viewing choice, not a geometry parameter
+# (illustrative). Not exactly 0°: the canal's basal end cap lies
 # at 0° and a coplanar surface breaks the stencil-drawn cut faces.
 SECTION_AZIMUTH_DEG = 5.0
 # Where each cut structure is labelled on the cut face, spread over turns so labels don't overlap;
@@ -501,38 +522,24 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         t = deg(t_deg)
         return float(spiral.half_width(t)), float(spiral.half_height(t))
 
-    w200, h200 = wh(200)
-    w150, h150 = wh(150)
-    w60, h60 = wh(60)
-    w250, _ = wh(250)
-    w320, _ = wh(320)
+    def canal_anchor(name: str, t_deg: float) -> list[float]:
+        """The label point of a canal structure at angle t, from its in-section offsets."""
+        u_frac, v_frac = CANAL_LABEL_OFFSETS[name]
+        w, h = wh(t_deg)
+        return anchor(t_deg, u_frac * w, v_frac * h)
+
     t_hel = math.degrees((t_part + theta_max) / 2)
     _, h_hel = wh(t_hel)
     anchors = {
-        "scala-tympani": anchor(200, 0.0, -h200),
-        "scala-vestibuli": anchor(150, -0.2 * w150, h150),
-        "scala-media": anchor(60, 0.6 * w60, 0.25 * h60),
-        "basilar-membrane": anchor(250, 0.6 * w250, 0.0),
-        "osseous-spiral-lamina": anchor(320, -0.6 * w320, 0.0),
+        **{name: canal_anchor(name, t) for name, t in CANAL_LABEL_ANGLES_DEG.items()},
         "helicotrema": anchor(t_hel, 0.0, h_hel),
         "round-window": anchor(-1.3, 0.0, -0.5 * wh(0)[1]),
         "modiolus": [0.0, round(float(spiral.center_z(t_part)) * 0.55, 4), 0.0],
     }
-    # Same in-section offsets as the anchors, moved to where the canal crosses the section plane.
-    a = SECTION_LABEL_ANGLES_DEG
+    # Same in-section offsets, moved to where the canal crosses the section plane.
     section_anchors = {
         **anchors,
-        "scala-tympani": anchor(a["scala-tympani"], 0.0, -wh(a["scala-tympani"])[1]),
-        "scala-vestibuli": anchor(
-            a["scala-vestibuli"], -0.2 * wh(a["scala-vestibuli"])[0], wh(a["scala-vestibuli"])[1]
-        ),
-        "scala-media": anchor(
-            a["scala-media"], 0.6 * wh(a["scala-media"])[0], 0.25 * wh(a["scala-media"])[1]
-        ),
-        "basilar-membrane": anchor(a["basilar-membrane"], 0.6 * wh(a["basilar-membrane"])[0], 0.0),
-        "osseous-spiral-lamina": anchor(
-            a["osseous-spiral-lamina"], -0.6 * wh(a["osseous-spiral-lamina"])[0], 0.0
-        ),
+        **{name: canal_anchor(name, t) for name, t in SECTION_LABEL_ANGLES_DEG.items()},
     }
 
     meshes = []

@@ -1,6 +1,7 @@
 /**
- * The mid-modiolar section: a plane through the modiolar axis and the round window, defined by
- * the generator. Points on its negative side are clipped away.
+ * The mid-modiolar section: a plane through the modiolar axis, 5° from the round window azimuth
+ * (see SECTION_AZIMUTH_DEG in the generator), defined by the generator. Points on its negative
+ * side are clipped away.
  */
 import { cochleaManifest, manifestStructure, type Vec3 } from './manifest'
 

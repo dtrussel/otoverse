@@ -85,7 +85,7 @@ documented transform into OCF (see roadmap).
   draws the cut faces solid with the stencil-capping technique (needs a stencil buffer and
   closed, consistently wound meshes, which the generator tests). Raycasting ignores clipping,
   so `CochleaModel` skips hits on the clipped side and picks a cut face by the same parity test
-  the caps use (`scene/sectionPick.ts`). Labels move to the generated section anchors.
+  the caps use (`scene/sectionPick.ts`). Shells below 20 % opacity get no cap, like picking. Labels move to the generated section anchors.
 
 ## Testing
 

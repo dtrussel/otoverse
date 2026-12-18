@@ -6,8 +6,8 @@
   },
   "asset": {
     "path": "models/cochlea.glb",
-    "sha256": "9963dd1984b490b35464c9ac1f34dffb2256616b9979a0d86d917c1f088d95d0",
-    "bytes": 1745816
+    "sha256": "0eb4e6cea58df658722618d6cbfde4d8336af63714600a173f67abb141870be1",
+    "bytes": 1746424
   },
   "frame": {
     "name": "Otoverse Cochlear Frame (OCF), exported Y-up",
@@ -328,7 +328,7 @@
           1.25
         ]
       },
-      "triangles": 4560
+      "triangles": 4608
     }
   ]
 }

@@ -3,7 +3,6 @@ import { useEffect, useMemo } from 'react'
 import {
   AlwaysStencilFunc,
   BackSide,
-  Color,
   DecrementWrapStencilOp,
   DoubleSide,
   FrontSide,
@@ -20,12 +19,12 @@ import {
 } from 'three'
 import { useExplorer } from '../app/explorerStore'
 import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
+import { emphasis, hasSectionCap, HIGHLIGHT } from './structureStyle'
 
 /** Drawn after every structure, two passes per structure: stencil, then cap. */
 const BASE_ORDER = 100
 /** Wide enough to cover the model; the stencil trims it to each cut face. */
 const CAP_SIZE = 40
-const HIGHLIGHT = new Color('#ffffff')
 
 interface Cap {
   id: CochleaStructureId
@@ -60,10 +59,10 @@ function stencilPass(geometry: BufferGeometry, plane: Plane, back: boolean, orde
  * which the generator tests.
  */
 export function SectionCaps({
-  geometries,
+  structures,
   plane,
 }: {
-  geometries: readonly { id: CochleaStructureId; geometry: BufferGeometry }[]
+  structures: readonly { id: CochleaStructureId; mesh: { geometry: BufferGeometry } }[]
   plane: Plane
 }) {
   const { display, selected, hovered } = useExplorer()
@@ -71,7 +70,7 @@ export function SectionCaps({
 
   const caps = useMemo<Cap[]>(
     () =>
-      geometries.map(({ id, geometry }, i) => {
+      structures.map(({ id, mesh: { geometry } }, i) => {
         const order = BASE_ORDER + 2 * i
         const material = new MeshStandardMaterial({
           color: COCHLEA_STRUCTURES[id].color,
@@ -98,7 +97,7 @@ export function SectionCaps({
           cap,
         }
       }),
-    [geometries, plane],
+    [structures, plane],
   )
 
   useEffect(
@@ -115,12 +114,16 @@ export function SectionCaps({
   useEffect(() => {
     for (const { id, stencil, cap } of caps) {
       const d = display[id]
-      const visible = d.visible && d.opacity > 0.001
+      const visible = hasSectionCap(d)
       for (const m of stencil) m.visible = visible
       cap.visible = visible
       cap.material.emissive.copy(HIGHLIGHT)
       // Gentler than on the shells: an opaque, matte face washes out to white quickly.
-      cap.material.emissiveIntensity = id === selected ? 0.14 : id === hovered ? 0.06 : 0
+      cap.material.emissiveIntensity = emphasis(
+        id,
+        { selected, hovered },
+        { selected: 0.14, hovered: 0.06 },
+      )
     }
     invalidate()
   }, [caps, display, selected, hovered, invalidate])
