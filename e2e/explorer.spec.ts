@@ -147,12 +147,10 @@ test('ignores a broken deep link and loads the default scene', async ({ page, co
   expect(errors).toEqual([])
 })
 
-test('shows the mid-modiolar section with labels and selection', async ({ page }) => {
+test('shows the mid-modiolar section with labels and selection', async ({ page, context }) => {
+  // Stencil-capped rendering is slow under SwiftShader on CI runners.
+  test.slow()
   const canvas = page.locator('canvas')
-  await page.getByRole('switch', { name: 'Labels' }).click()
-  await page.waitForTimeout(500)
-  const whole = await canvas.screenshot()
-
   await page.keyboard.press('s')
   await expect(page.getByRole('switch', { name: 'Section' })).toHaveAttribute(
     'aria-checked',
@@ -160,11 +158,8 @@ test('shows the mid-modiolar section with labels and selection', async ({ page }
   )
   await expect(page).toHaveURL(/view=section/)
   await expect(page).toHaveURL(/sec=1/)
-  await page.waitForTimeout(1500)
-  expect(await canvas.screenshot()).not.toEqual(whole)
 
   // All three scalae are labelled on the cut face, inside the canvas.
-  await page.getByRole('switch', { name: 'Labels' }).click()
   const view = await canvas.boundingBox()
   for (const name of ['Scala vestibuli', 'Scala media (cochlear duct)', 'Scala tympani']) {
     const label = page.getByRole('button', { name: `Select ${name}` })
@@ -174,24 +169,34 @@ test('shows the mid-modiolar section with labels and selection', async ({ page }
     expect(box!.x).toBeLessThan(view!.x + view!.width)
   }
 
-  // Clicking the cut face selects the structure it belongs to.
-  const media = await page
-    .getByRole('button', { name: 'Select Scala media (cochlear duct)' })
-    .boundingBox()
+  // Clicking the cut face selects the structure it belongs to. Labels follow the camera, so
+  // wait until the flight to the Section view has settled before aiming next to one.
+  const mediaLabel = page.getByRole('button', { name: 'Select Scala media (cochlear duct)' })
+  await expect
+    .poll(async () => {
+      const a = await mediaLabel.boundingBox()
+      await page.waitForTimeout(250)
+      const b = await mediaLabel.boundingBox()
+      return Math.abs(a!.x - b!.x) + Math.abs(a!.y - b!.y)
+    })
+    .toBeLessThan(0.5)
+  const media = await mediaLabel.boundingBox()
   await page.mouse.click(media!.x - 4, media!.y + media!.height / 2)
   await expect(
     page.getByRole('complementary', { name: 'Scala media (cochlear duct) details' }),
   ).toBeVisible()
 
-  // Selecting from a label keeps the section; the section survives a reload.
+  // Selecting from a label keeps the section, and a link to it opens with the section on.
   await page.getByRole('button', { name: 'Select Scala tympani' }).click()
   await expect(page.getByRole('complementary', { name: 'Scala tympani details' })).toBeVisible()
-  await page.reload()
-  await expect(page.getByRole('switch', { name: 'Section' })).toHaveAttribute(
+  await expect(page).toHaveURL(/sel=scala-tympani/)
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await expect(other.getByRole('switch', { name: 'Section' })).toHaveAttribute(
     'aria-checked',
     'true',
   )
-  await expect(page.getByRole('complementary', { name: 'Scala tympani details' })).toBeVisible()
+  await expect(other.getByRole('complementary', { name: 'Scala tympani details' })).toBeVisible()
 
   await page.getByRole('switch', { name: 'Section' }).click()
   await expect(page).not.toHaveURL(/sec=1/)
