@@ -22,11 +22,14 @@ Encode the shareable state in `location.hash` as URL-search-params-style text:
   Opacity is rounded to two decimals.
 - The link carries the named view, selection, per-structure visibility and opacity, labels and
   tonotopy. It leaves out hover, focus requests, the frequency probe and the free camera pose.
+- A link describes the whole shareable state: anything it does not mention takes its default
+  value. Ids are percent-encoded, so `&`, `,`, `:` and `=` remain separators.
 - Parsing never throws. Unknown keys, ids, views and malformed values are ignored. A selected
   structure is always visible.
 - Encoding lives in `src/domain/deepLink.ts` (pure, generic over ids). The reducer's
   `restoreLink` action replaces the shareable state. `src/app/useDeepLinkSync.ts` writes the
-  hash with `history.replaceState` and restores on `hashchange`.
+  hash with `history.replaceState` and restores on `hashchange`. The write runs after every state change, not only when the hash changes, so a
+  broken link that restores to the defaults is still cleared from the address bar.
 
 ## Consequences
 

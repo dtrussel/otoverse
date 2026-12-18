@@ -45,6 +45,10 @@ describe('deep link', () => {
       b: { visible: true, opacity: 0.4 },
     })
     const cases: [string, typeof hiddenByDefault][] = [
+      ['opacity', viewerReducer(fresh(), { type: 'setOpacity', id: 'b', opacity: 0.85 })],
+      ['labels', viewerReducer(fresh(), { type: 'toggleLabels' })],
+      ['hide', viewerReducer(fresh(), { type: 'toggleVisible', id: 'a' })],
+      ['select', viewerReducer(fresh(), { type: 'select', id: 'b' })],
       ['isolate', viewerReducer(fresh(), { type: 'isolate', id: 'b' })],
       ['view', viewerReducer(fresh(), { type: 'requestView', view: 'round-window' })],
       [
@@ -95,8 +99,9 @@ describe('deep link', () => {
     for (const hash of ['view=apical', 'v=2&view=apical', 'v=1&view=api', 'garbage', '&&=&v']) {
       expect(() => deserialize(hash, fresh())).not.toThrow()
     }
-    expect(deserialize('view=apical', fresh())).toEqual(fresh())
-    expect(deserialize('v=2&view=apical', fresh())).toEqual(fresh())
+    for (const hash of ['view=apical', 'v=2&view=apical', 'v=1&view=api', 'garbage', '&&=&v']) {
+      expect(deserialize(hash, fresh())).toEqual(fresh())
+    }
   })
 
   it('keeps a selected structure visible even if the link hides it', () => {
@@ -110,6 +115,30 @@ describe('deep link', () => {
     const s = deserialize('v=1&sel=constructor&hide=__proto__,toString', fresh())
     expect(s.selected).toBeNull()
     expect(s.display).toEqual(fresh().display)
+  })
+
+  it('describes the whole shareable state, not a patch on the base', () => {
+    let base = viewerReducer(fresh(), { type: 'toggleVisible', id: 'a' })
+    base = viewerReducer(base, { type: 'select', id: 'b' })
+    base = viewerReducer(base, { type: 'toggleLabels' })
+    base = viewerReducer(base, { type: 'hover', id: 'a' })
+    const s = deserialize('v=1&tono=1', base)
+    expect(linked(s)).toEqual({ ...linked(fresh()), showTonotopy: true })
+    // Transient, non-linked state is kept.
+    expect(s.hovered).toBe('a')
+    expect(deserialize('', base)).toEqual({ ...base, ...fresh(), hovered: 'a' })
+  })
+
+  it('round-trips ids that contain separator characters', () => {
+    type Odd = 'x:1' | 'y,2&z=#%'
+    const odd = createViewerState<Odd>({
+      'x:1': { visible: true, opacity: 1 },
+      'y,2&z=#%': { visible: true, opacity: 1 },
+    })
+    let s = viewerReducer(odd, { type: 'select', id: 'y,2&z=#%' })
+    s = viewerReducer(s, { type: 'toggleVisible', id: 'x:1' })
+    s = viewerReducer(s, { type: 'setOpacity', id: 'y,2&z=#%', opacity: 0.5 })
+    expect(linked(deserialize(serialize(s), odd))).toEqual(linked(s))
   })
 
   it('restores the default state from an empty hash', () => {

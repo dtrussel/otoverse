@@ -21,21 +21,23 @@ function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: (
 
 /** Copies the current URL; the address bar always holds the deep link (see useDeepLinkSync). */
 function CopyLinkButton() {
-  const [message, setMessage] = useState('')
+  // `n` gives each message a fresh text node, so a repeated message is announced again.
+  const [message, setMessage] = useState({ text: '', n: 0 })
 
   useEffect(() => {
-    if (!message) return
-    const timer = setTimeout(() => setMessage(''), 2500)
+    if (!message.text) return
+    const timer = setTimeout(() => setMessage((m) => ({ ...m, text: '' })), 2500)
     return () => clearTimeout(timer)
   }, [message])
 
+  const say = (text: string) => setMessage((m) => ({ text, n: m.n + 1 }))
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href)
-      setMessage('Link copied')
+      say('Link copied')
     } catch {
       // No clipboard API (insecure context) or permission denied.
-      setMessage('Copy the address bar to share')
+      say('Copy the address bar to share')
     }
   }
 
@@ -45,8 +47,13 @@ function CopyLinkButton() {
         <LinkIcon />
         Copy link
       </button>
-      <span role="status" className="px-1 text-[11px] text-ink-300 empty:hidden">
-        {message}
+      {/* Always rendered: live regions must exist before their content changes. */}
+      <span role="status" className="text-[11px] text-ink-300">
+        {message.text && (
+          <span key={message.n} className="px-1">
+            {message.text}
+          </span>
+        )}
       </span>
     </>
   )

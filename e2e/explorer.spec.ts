@@ -83,6 +83,7 @@ test('restores a shared deep link after a reload', async ({ page, context }) => 
   await page.getByRole('button', { name: 'Hide Scala vestibuli' }).click()
   await page.getByRole('switch', { name: 'Tonotopy' }).click()
   await page.getByRole('button', { name: 'Select Basilar membrane' }).click()
+  await page.getByRole('switch', { name: 'Labels' }).click()
   await expect(page).toHaveURL(/#v=1&/)
   const link = page.url()
 
@@ -100,6 +101,10 @@ test('restores a shared deep link after a reload', async ({ page, context }) => 
     'true',
   )
   await expect(other.getByRole('button', { name: 'Show Scala vestibuli' })).toBeVisible()
+  await expect(other.getByRole('switch', { name: 'Labels' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  )
   expect(other.url()).toBe(link)
   expect(errors).toEqual([])
 })

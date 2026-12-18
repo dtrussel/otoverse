@@ -3,9 +3,7 @@
  * Pure and framework-free so it can be unit tested and reused by future scenes.
  */
 import { deserialize } from './deepLink'
-import type { ViewId } from './views'
-
-export type { ViewId } from './views'
+import { DEFAULT_VIEW, type ViewId } from './views'
 
 export interface StructureDisplay {
   visible: boolean
@@ -50,7 +48,7 @@ export function createViewerState<Id extends string>(
     defaults,
     showLabels: true,
     showTonotopy: false,
-    viewRequest: { view: 'overview', nonce: 0 },
+    viewRequest: { view: DEFAULT_VIEW, nonce: 0 },
     focusRequest: null,
   }
 }
@@ -134,11 +132,10 @@ export function viewerReducer<Id extends string>(
         focusRequest: { id: action.id, nonce: (state.focusRequest?.nonce ?? 0) + 1 },
       }
     case 'restoreLink': {
-      const restored = deserialize(action.hash, createViewerState(state.defaults))
+      const restored = deserialize(action.hash, state)
       return {
         ...restored,
-        hovered: state.hovered,
-        viewRequest: { view: restored.viewRequest.view, nonce: state.viewRequest.nonce + 1 },
+        viewRequest: { ...restored.viewRequest, nonce: state.viewRequest.nonce + 1 },
       }
     }
   }

@@ -1,4 +1,4 @@
-import type { ViewId } from '../domain/viewerState'
+import { VIEW_IDS, type ViewId } from '../domain/views'
 import { manifestStructure, type Vec3 } from './manifest'
 
 export interface CameraView {
@@ -51,4 +51,5 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
   },
 }
 
-export const VIEW_ORDER: ViewId[] = ['overview', 'apical', 'basal', 'profile', 'round-window']
+/** View bar order. */
+export const VIEW_ORDER: readonly ViewId[] = VIEW_IDS

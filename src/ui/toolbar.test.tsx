@@ -31,6 +31,28 @@ describe('copy link', () => {
     expect(screen.getByRole('status').textContent).toBe('Link copied')
   })
 
+  it('announces again when clicked twice', async () => {
+    stubClipboard(() => Promise.resolve())
+    await clickCopyLink()
+    const status = screen.getByRole('status')
+    const first = status.firstElementChild
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+    })
+    expect(status.textContent).toBe('Link copied')
+    // A new text node makes screen readers announce the same words again.
+    expect(status.firstElementChild).not.toBe(first)
+  })
+
+  it('keeps the live region in the accessibility tree while it is empty', () => {
+    render(
+      <ExplorerProvider>
+        <Toolbar />
+      </ExplorerProvider>,
+    )
+    expect(screen.getByRole('status').className).not.toMatch(/hidden/)
+  })
+
   it('asks to copy the address bar when the clipboard is unavailable', async () => {
     stubClipboard(() => Promise.reject(new DOMException('denied', 'NotAllowedError')))
     await clickCopyLink()
