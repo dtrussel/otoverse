@@ -21,7 +21,8 @@ import { isKeptBySection, SECTION_PLANE } from '../content/section'
 import { formatFrequency, frequencyFromBase } from '../domain/greenwood'
 import { FrequencyProbe } from './FrequencyProbe'
 import { SectionCaps } from './SectionCaps'
-import { emphasis, hasSectionCap, HIGHLIGHT, isDrawn, PICK_MIN_OPACITY } from './structureStyle'
+import { surfaceColor, TISSUE_MATERIAL } from './structureLook'
+import { emphasis, hasSectionCap, isDrawn, PICK_MIN_OPACITY } from './structureStyle'
 import { cutFaceAt } from './sectionPick'
 import { tonotopicColors } from './tonotopy'
 
@@ -58,10 +59,7 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
     const content = COCHLEA_STRUCTURES[id]
     const material = new MeshPhysicalMaterial({
       color: content.color,
-      roughness: id === 'modiolus' || id === 'osseous-spiral-lamina' ? 0.75 : 0.45,
-      clearcoat: content.fluid ? 0.6 : 0.1,
-      clearcoatRoughness: 0.35,
-      sheen: content.fluid ? 0.25 : 0,
+      ...TISSUE_MATERIAL[content.tissue],
       side: 2, // DoubleSide: translucent shells read better from inside
     })
     if (id === 'basilar-membrane') {
@@ -101,12 +99,16 @@ export function CochleaModel() {
       const tonotopic = showTonotopy && id === 'basilar-membrane'
       if (material.vertexColors !== tonotopic) material.needsUpdate = true
       material.vertexColors = tonotopic
-      material.color.set(tonotopic ? '#ffffff' : COCHLEA_STRUCTURES[id].color)
-      // A white glow would wash out the frequency map, so the tonotopic membrane gets none.
-      material.emissive.copy(HIGHLIGHT)
+      const content = COCHLEA_STRUCTURES[id]
+      const emphasised = id === selected || id === hovered
+      material.color.set(
+        tonotopic ? '#ffffff' : surfaceColor(content.color, content.tissue, emphasised),
+      )
+      // A glow would wash out the frequency map, so the tonotopic membrane gets none.
+      material.emissive.set(content.color)
       material.emissiveIntensity = tonotopic
         ? 0
-        : emphasis(id, { selected, hovered }, { selected: 0.28, hovered: 0.12 })
+        : emphasis(id, { selected, hovered }, { selected: 0.22, hovered: 0.1 })
       const clipping = showSection ? SECTION_CLIP : NO_CLIP
       if (material.clippingPlanes !== clipping) material.needsUpdate = true
       material.clippingPlanes = clipping

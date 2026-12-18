@@ -18,6 +18,9 @@ export const COCHLEA_STRUCTURE_IDS = [
 
 export type CochleaStructureId = (typeof COCHLEA_STRUCTURE_IDS)[number]
 
+/** What a structure is made of; sets its material response in the scene. */
+export type Tissue = 'bone' | 'fluid' | 'membrane' | 'soft-tissue'
+
 export type GeometryStatus = 'research-informed' | 'illustrative'
 
 export interface StructureContent {
@@ -25,6 +28,7 @@ export interface StructureContent {
   name: string
   group: 'Fluid spaces' | 'Cochlear partition' | 'Bone & openings'
   color: string
+  tissue: Tissue
   fluid?: 'perilymph' | 'endolymph'
   summary: string
   details: string[]
@@ -40,6 +44,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     name: 'Scala vestibuli',
     group: 'Fluid spaces',
     color: '#e6a873',
+    tissue: 'fluid',
     fluid: 'perilymph',
     summary:
       'The upper perilymphatic chamber of the cochlear canal, continuous with the vestibule at the base.',
@@ -59,6 +64,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     name: 'Scala media (cochlear duct)',
     group: 'Fluid spaces',
     color: '#5cc7b3',
+    tissue: 'fluid',
     fluid: 'endolymph',
     summary:
       'The endolymph-filled membranous duct that houses the organ of Corti, the sensory epithelium of hearing.',
@@ -79,6 +85,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     name: 'Scala tympani',
     group: 'Fluid spaces',
     color: '#6b9edb',
+    tissue: 'fluid',
     fluid: 'perilymph',
     summary:
       'The lower perilymphatic chamber, running from the round window membrane at the base to the helicotrema at the apex.',
@@ -100,6 +107,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     name: 'Basilar membrane',
     group: 'Cochlear partition',
     color: '#ec6b73',
+    tissue: 'membrane',
     summary:
       'The flexible partition supporting the organ of Corti. Its mechanics sort sound by frequency along the spiral (tonotopy).',
     details: [
@@ -118,6 +126,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     name: 'Osseous spiral lamina',
     group: 'Cochlear partition',
     color: '#ede3cc',
+    tissue: 'bone',
     summary:
       'A thin, double-layered shelf of bone projecting from the modiolus that forms the inner part of the cochlear partition.',
     details: [
@@ -136,6 +145,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     name: 'Helicotrema',
     group: 'Fluid spaces',
     color: '#b39ae6',
+    tissue: 'fluid',
     fluid: 'perilymph',
     summary:
       'The opening at the apex where the cochlear partition ends and scala vestibuli and scala tympani communicate.',
@@ -154,6 +164,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     name: 'Modiolus',
     group: 'Bone & openings',
     color: '#dcd1bd',
+    tissue: 'bone',
     summary:
       'The conical bony core around which the cochlear canal winds. It carries the cochlear nerve and the spiral ganglion.',
     details: [
@@ -174,6 +185,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     name: 'Round window',
     group: 'Bone & openings',
     color: '#bf80d9',
+    tissue: 'membrane',
     summary:
       'A membrane-covered opening of the scala tympani into the middle ear, at the basal end of the cochlea.',
     details: [

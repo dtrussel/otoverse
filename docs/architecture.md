@@ -73,8 +73,19 @@ documented transform into OCF (see roadmap).
 ## Rendering
 
 - `@react-three/drei` `CameraControls` for orbit/pan/zoom and animated view transitions.
-- Procedural `Environment` built from `Lightformer`s (no HDR download, works offline) plus one
-  shadow-casting directional light and `ContactShadows`.
+- Procedural `Environment` built from `Lightformer`s (no HDR download, works offline), a warm
+  shadow-casting key light, a cool rim light and `ContactShadows`.
+- **Materials** come from each structure's `tissue` (`bone`, `fluid`, `membrane`,
+  `soft-tissue`; `scene/structureLook.ts`): a physically based response per tissue, and a
+  colour tinted toward the tissue while keeping the key colour's hue. Selected and hovered
+  structures show the key colour at full strength, with a faint emissive glow in the same colour.
+- **Post-processing** (`scene/Effects.tsx`, a lazily loaded chunk): ambient occlusion (N8AO),
+  an outline around the selected structure (none while the section is shown: the outline pass
+  ignores clipping planes), depth of field focused on the orbit target, ACES tone mapping and
+  SMAA. The composer's output is opaque, so it draws the page's gradient as the scene
+  background. It is skipped under `prefers-reduced-motion` and dropped for the session when the
+  frame budget (`scene/frameBudget.ts`) sees a median below 40 fps during continuous rendering;
+  idle gaps of on-demand rendering do not count.
 - Translucent shells (`scala-*`) use `depthWrite = false` and a fixed `renderOrder`
   (inner opaque structures first). Only opaque meshes receive shadows to avoid acne.
 - Shells below 20 % opacity let the pointer through, so inner structures stay selectable.

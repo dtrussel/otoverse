@@ -1,8 +1,4 @@
-import { Color } from 'three'
 import type { StructureDisplay } from '../domain/viewerState'
-
-/** Emissive colour for selection and hover emphasis. */
-export const HIGHLIGHT = new Color('#ffffff')
 
 /** Shells fainter than this do not capture hover or clicks, and get no section cap. */
 export const PICK_MIN_OPACITY = 0.2
@@ -16,7 +12,7 @@ export const isDrawn = (d: StructureDisplay) => d.visible && d.opacity > 0.001
  */
 export const hasSectionCap = (d: StructureDisplay) => isDrawn(d) && d.opacity >= PICK_MIN_OPACITY
 
-/** Emissive intensity for the selected or hovered structure, given the strength for each. */
+/** Emissive intensity (in the key colour) for the selected or hovered structure, given the strength for each. */
 export function emphasis<Id>(
   id: Id,
   { selected, hovered }: { selected: Id | null; hovered: Id | null },

@@ -1,19 +1,22 @@
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
-import { Canvas } from '@react-three/fiber'
-import { Suspense } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
 import { useExplorerDispatch } from '../app/explorerStore'
 import { CameraRig } from './CameraRig'
 import { CochleaModel } from './CochleaModel'
+import { createFrameBudget } from './frameBudget'
 import { StructureLabels } from './StructureLabels'
 
 /** Procedural studio lighting: no HDR download, works offline. */
 function Studio() {
   return (
     <>
-      <ambientLight intensity={0.25} />
+      <ambientLight intensity={0.18} />
+      {/* Warm key light from above, casting the shadows. */}
       <directionalLight
         position={[8, 16, 10]}
-        intensity={1.6}
+        intensity={1.8}
+        color="#fff4e6"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
@@ -23,6 +26,8 @@ function Studio() {
         shadow-camera-top={8}
         shadow-camera-bottom={-8}
       />
+      {/* Cool rim light from behind: separates the spiral from the dark background. */}
+      <directionalLight position={[-10, 6, -12]} intensity={1} color="#e3ecff" />
       <Environment resolution={256} frames={1}>
         <Lightformer form="rect" intensity={2.2} position={[0, 6, -8]} scale={[12, 6, 1]} />
         <Lightformer
@@ -42,6 +47,42 @@ function Studio() {
         <Lightformer form="ring" intensity={1.5} position={[0, 10, 0]} scale={4} />
       </Environment>
     </>
+  )
+}
+
+/** Post-processing is a separate chunk: the model shows before the effects have loaded. */
+const Effects = lazy(() => import('./Effects'))
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(REDUCED_MOTION)
+      query.addEventListener('change', onChange)
+      return () => query.removeEventListener('change', onChange)
+    },
+    () => window.matchMedia(REDUCED_MOTION).matches,
+  )
+}
+
+/**
+ * Post-processing, unless the user prefers reduced motion or the device cannot keep up with
+ * it (then it is dropped for the rest of the session, see frameBudget).
+ */
+function OptionalEffects() {
+  const reducedMotion = usePrefersReducedMotion()
+  const [budget] = useState(createFrameBudget)
+  const [overBudget, setOverBudget] = useState(false)
+  useFrame(() => {
+    budget.frame(performance.now())
+    if (budget.overBudget && !overBudget) setOverBudget(true)
+  })
+  if (reducedMotion || overBudget) return null
+  return (
+    <Suspense fallback={null}>
+      <Effects />
+    </Suspense>
   )
 }
 
@@ -79,6 +120,7 @@ export function Viewer() {
         color="#05070d"
       />
       <CameraRig />
+      <OptionalEffects />
     </Canvas>
   )
 }

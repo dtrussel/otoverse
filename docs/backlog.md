@@ -118,8 +118,8 @@ material response (ivory bone, glassy perilymph, soft tissue) tinted toward each
 colour, with the key colour at full strength on hover and selection; refined studio lighting; and
 post-processing with `@react-three/postprocessing` (approved runtime dependency): ambient
 occlusion, a selection glow, tone mapping and subtle depth of field. Post-processing is
-lazy-loaded, off under `prefers-reduced-motion`, and dropped automatically by drei's
-`PerformanceMonitor` when the frame rate falls. No new UI control.
+lazy-loaded, off under `prefers-reduced-motion`, and dropped automatically when the frame rate
+falls. No new UI control.
 
 **Acceptance:** the owner accepts the look from desktop and tablet screenshots (Overview,
 section, tonotopy on) before the next ticket starts; tinting and emphasis are unit-tested as pure
