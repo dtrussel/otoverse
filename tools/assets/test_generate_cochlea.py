@@ -368,6 +368,65 @@ class CapsuleShapeTest(unittest.TestCase):
             self.assertLessEqual(float(gap.max()), wall + 0.5, phi_deg)
 
 
+class OrganicSurfaceTest(unittest.TestCase):
+    """Outer surfaces carry a subtle, smooth irregularity instead of a machine-smooth finish."""
+
+    @classmethod
+    def setUpClass(cls):
+        s = model_spiral()
+        cls.capsule = gen.Capsule(s, s.theta_max - math.radians(gen.p("helicotrema_extent")))
+
+    def test_capsule_shell_departs_from_the_smooth_shell_by_a_few_hundredths_of_a_mm(self):
+        # Off the smooth shell both ways, by far less than the wall: the bone stays bone.
+        pos = self.capsule.outer().positions
+        r, z = np.hypot(pos[:, 0], pos[:, 1]), pos[:, 2]
+        side = (r > 0.3) & (z > self.capsule.z_bot + 0.6)
+        phi = np.degrees(np.arctan2(pos[:, 1], pos[:, 0])) - gen.p("capsule_basal_cut")
+        ring = np.round(np.mod(phi, 360.0) / gen.CAPSULE_OUTER_STEP_DEG) % round(360.0 / gen.CAPSULE_OUTER_STEP_DEG)
+        centre = self.capsule.origin
+
+        def off(rz, prof):
+            # Signed: outside the smooth shell is farther from the point it is traced towards.
+            nearest = prof[np.argmin(np.linalg.norm(prof[None] - rz[:, None], axis=2), axis=1)]
+            outside = np.linalg.norm(rz - centre, axis=1) >= np.linalg.norm(nearest - centre, axis=1)
+            d = distance_to_outline(rz, prof)
+            return np.where(outside, d, -d)
+
+        signed = []
+        for k in np.unique(ring[side]):
+            here = side & (ring == k)
+            rz = np.column_stack([r[here], z[here]])
+            phi_k = math.radians(gen.p("capsule_basal_cut") + k * gen.CAPSULE_OUTER_STEP_DEG)
+            # At the basal cut the last profile (without the basal turn) meets the first.
+            both = np.stack([off(rz, self.capsule.profile(phi_k)), off(rz, self.capsule.profile(phi_k + 2 * math.pi))])
+            signed.append(both[np.argmin(np.abs(both), axis=0), np.arange(len(rz))])
+        signed = np.concatenate(signed)
+        self.assertGreater(float(signed.max()), 0.02)
+        self.assertLess(float(signed.min()), -0.02)
+        self.assertLess(float(np.abs(signed).max()), 0.2 * gen.p("capsule_wall"))
+
+    def test_capsule_base_stays_flat(self):
+        # The nerve leaves just below it: bumps there would push the bone into it.
+        pos = self.capsule.outer().positions
+        self.assertAlmostEqual(float(pos[:, 2].min()), self.capsule.z_bot, places=9)
+
+    def test_irregularity_is_deterministic(self):
+        pts = np.random.default_rng(1).uniform(-5, 5, (50, 3))
+        np.testing.assert_array_equal(gen.surface_relief(pts), gen.surface_relief(pts.copy()))
+        self.assertLessEqual(float(np.abs(gen.surface_relief(pts)).max()), 1.0)
+
+    def test_nerve_below_shows_its_fascicles_and_stays_within_its_smooth_width(self):
+        # Grooves between bundles of fibres, cut inward only, so the nerve never grows into bone.
+        g = gen.nerve_below(-3.0)
+        r = np.hypot(g.positions[:, 0], g.positions[:, 1])
+        side = r > 0.3
+        r0 = 0.5 * gen.p("cochlear_nerve_diameter") * (1 + gen.NERVE_OVALITY)
+        self.assertLessEqual(float(r[side].max()), r0 + 1e-9)
+        # The smooth oval's narrowest radius: the grooves cut below it.
+        smooth = 0.5 * gen.p("cochlear_nerve_diameter") * (1 - gen.NERVE_OVALITY)
+        self.assertLess(float(r[side].min()), smooth - 0.01)
+
+
 class OticCapsuleTest(BuildFixture):
     def test_capsule_encloses_and_clears_every_other_structure(self):
         # A point in a cavity of the bone crosses its surface an even, non-zero number of times:

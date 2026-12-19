@@ -68,13 +68,14 @@ export interface TissueMaterial {
 }
 
 export const TISSUE_MATERIAL: Record<Tissue, TissueMaterial> = {
-  // Matte, slightly dusty compact bone.
+  // Matte, slightly dusty compact bone: no gloss, so the gentle relief of its surface reads as
+  // soft light and shade rather than as sharp highlights on a machined shell.
   bone: {
-    roughness: 0.78,
-    clearcoat: 0.05,
+    roughness: 0.86,
+    clearcoat: 0,
     clearcoatRoughness: 0.6,
-    sheen: 0.35,
-    sheenRoughness: 0.8,
+    sheen: 0.45,
+    sheenRoughness: 0.85,
     ior: 1.5,
   },
   // Glassy fluid: sharp highlights on a smooth wet surface.
