@@ -45,4 +45,23 @@ describe('structure list and information panel', () => {
     fireEvent.change(slider, { target: { value: '0.6' } })
     expect(slider.value).toBe('0.6')
   })
+
+  it('collapses and expands a structure group', () => {
+    renderPanels()
+    const group = screen.getByRole('button', { name: 'Bone & openings' })
+    // A real button controlling the list it folds: keyboard-operable by construction.
+    expect(group.tagName).toBe('BUTTON')
+    expect(group.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(group.getAttribute('aria-controls') ?? '')).toBeTruthy()
+
+    fireEvent.click(group)
+    expect(group.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Otic capsule' })).toBeNull()
+    expect(screen.queryByLabelText('Opacity of Modiolus')).toBeNull()
+    // Other groups stay open.
+    expect(screen.getByRole('button', { name: 'Scala tympani' })).toBeTruthy()
+
+    fireEvent.click(group)
+    expect(screen.getByRole('button', { name: 'Otic capsule' })).toBeTruthy()
+  })
 })

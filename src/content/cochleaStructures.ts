@@ -22,12 +22,15 @@ export type CochleaStructureId = (typeof COCHLEA_STRUCTURE_IDS)[number]
 /** What a structure is made of; sets its material response in the scene. */
 export type Tissue = 'bone' | 'fluid' | 'membrane' | 'soft-tissue'
 
+export const STRUCTURE_GROUPS = ['Fluid spaces', 'Cochlear partition', 'Bone & openings'] as const
+export type StructureGroup = (typeof STRUCTURE_GROUPS)[number]
+
 export type GeometryStatus = 'research-informed' | 'illustrative'
 
 export interface StructureContent {
   id: CochleaStructureId
   name: string
-  group: 'Fluid spaces' | 'Cochlear partition' | 'Bone & openings'
+  group: StructureGroup
   color: string
   tissue: Tissue
   fluid?: 'perilymph' | 'endolymph'
@@ -228,8 +231,6 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     defaultDisplay: { visible: true, opacity: 0.9 },
   },
 }
-
-export const STRUCTURE_GROUPS = ['Fluid spaces', 'Cochlear partition', 'Bone & openings'] as const
 
 export const DEFAULT_DISPLAY = Object.fromEntries(
   COCHLEA_STRUCTURE_IDS.map((id) => [id, COCHLEA_STRUCTURES[id].defaultDisplay]),
