@@ -45,7 +45,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from glb import Mesh, write_glb  # noqa: E402
 
-GENERATOR_VERSION = "0.9.0"
+GENERATOR_VERSION = "0.10.0"
 
 
 @dataclass(frozen=True)
@@ -121,7 +121,7 @@ PARAMETERS: dict[str, Param] = {
         "mm",
         "illustrative",
         "Drawn thickness of the basilar membrane plate. The real membrane is about 1 um thick "
-        "(Liu et al. 2015): drawn thicker so it stays visible.",
+        "(Liu et al. 2015, basilar membrane): drawn thicker so it stays visible.",
     ),
     "lamina_min_share": Param(
         0.3,
@@ -302,7 +302,9 @@ PARAMETERS: dict[str, Param] = {
         "sourced",
         "Diameter of the cochlear nerve in the internal auditory canal: about 1.0-1.4 mm on MRI in "
         "normal-hearing adults (Jaryszak et al. 2009; Kang et al. 2012; Nakamichi et al. 2013). "
-        "Drawn round; on MRI the nerve's section is slightly oval.",
+        "The mean width of its section: drawn slightly oval below the capsule "
+        "(cochlear_nerve_ovality), grooved (cochlear_nerve_groove) and, in the modiolus, lobed by "
+        "the room the turns leave it.",
     ),
     "cochlear_nerve_fan": Param(
         0.5,
@@ -391,7 +393,7 @@ PARAMETERS: dict[str, Param] = {
     "cochlear_nerve_fascicles": Param(
         7.0,
         "count",
-        "qualitative",
+        "illustrative",
         "Number of shallow grooves round the nerve, suggesting bundles of fibres twisting with it. "
         "The cochlear nerve is made of many such bundles; this number is a drawing choice.",
     ),
@@ -453,6 +455,130 @@ PARAMETERS: dict[str, Param] = {
         "Gap between the tectorial membrane and the top of the organ of Corti. In life the outer "
         "hair cells' stereocilia are embedded in the membrane; the gap keeps the two solids and the "
         "endolymph between them apart, and makes the subtectorial space visible.",
+    ),
+    # Shape constants of the drawing: no anatomical value, each chosen so a form reads.
+    "duct_start": Param(
+        3.0,
+        "deg",
+        "illustrative",
+        "Where the scala media and what it holds (stria, organ of Corti, tectorial membrane) begin "
+        "along the spiral: just past the canal's basal end cap, so their own end caps stay inside "
+        "the canal.",
+    ),
+    "duct_end_trim": Param(
+        4.0,
+        "deg",
+        "illustrative",
+        "How far short of the end of the partition the scala media and what it holds end: the "
+        "duct ends blindly before the helicotrema.",
+    ),
+    "round_window_start": Param(
+        -2.0,
+        "deg",
+        "illustrative",
+        "Angular start of the round window membrane, just before the canal's basal end at 0 deg.",
+    ),
+    "round_window_end": Param(
+        -0.6,
+        "deg",
+        "illustrative",
+        "Angular end of the round window membrane, short of the canal's basal end cap.",
+    ),
+    "surface_relief_gain": Param(
+        2.5,
+        "-",
+        "illustrative",
+        "Soft saturation (tanh gain) of the summed relief waves: the plain sum mostly stays near "
+        "zero, the gain spreads it over -1..1 without creasing it.",
+    ),
+    "capsule_relief_fade": Param(
+        0.4,
+        "mm",
+        "illustrative",
+        "Height over which the capsule's relief fades in above its flat base.",
+    ),
+    "modiolus_relief_fade": Param(
+        0.3,
+        "mm",
+        "illustrative",
+        "Distance from the axis over which the modiolus's relief fades out towards its apex, so the "
+        "tip on the axis stays put.",
+    ),
+    "modiolus_fade": Param(
+        40.0,
+        "deg",
+        "illustrative",
+        "Beyond the canal's ends its impression in the core fades over this angle (rendering only: "
+        "the core stays smooth all round, where the canal begins and where it ends).",
+    ),
+    "modiolus_under_curve": Param(
+        0.5,
+        "-",
+        "illustrative",
+        "Under a turn the core widens as the height below the turn to this power: at first along "
+        "the turn's floor, then curving down to the turn below.",
+    ),
+    "ganglion_shift": Param(
+        0.4,
+        "mm",
+        "illustrative",
+        "How far the ganglion may move down (or half as far up) from the partition's level, to "
+        "where the side of the core bulges out most.",
+    ),
+    "ganglion_axis_clearance": Param(
+        0.4,
+        "ratio",
+        "illustrative",
+        "The ganglion's radial half-size is at most this share of its centre's distance from the "
+        "axis, so it stays clear of the axis where the coil turns tightly.",
+    ),
+    "cochlear_nerve_trunk_curvature": Param(
+        0.4,
+        "mm",
+        "illustrative",
+        "Above and below the ganglion the trunk's room widens as the square of the height past it "
+        "divided by this length, so the trunk curves round the ganglion instead of stepping.",
+    ),
+    "cochlear_nerve_min_radius": Param(
+        0.06,
+        "mm",
+        "illustrative",
+        "The trunk ends where the room in the core leaves it less than this radius anywhere round "
+        "the axis: thinner, it would not read.",
+    ),
+    "cochlear_nerve_ovality": Param(
+        0.08,
+        "ratio",
+        "illustrative",
+        "Ovality of the nerve's section below the capsule: radius +/- this share, enough for its "
+        "twist to read.",
+    ),
+    "cochlear_nerve_groove_wander": Param(
+        0.6,
+        "rad",
+        "illustrative",
+        "How far the grooves between the nerve's bundles wander round it with the surface relief, "
+        "so they do not read as machined flutes.",
+    ),
+    "cochlear_nerve_groove_sharpness": Param(
+        6.0,
+        "-",
+        "illustrative",
+        "Power of the raised cosine that shapes each groove: higher, narrower grooves between "
+        "broader bundles.",
+    ),
+    "cochlear_nerve_groove_depth_variation": Param(
+        0.25,
+        "ratio",
+        "illustrative",
+        "Share of the groove depth that varies along the nerve with the surface relief.",
+    ),
+    "cochlear_nerve_groove_depth_scale": Param(
+        1.7,
+        "-",
+        "illustrative",
+        "Scale of the relief field that varies the groove depth, relative to the field that makes "
+        "the grooves wander: the two do not move in step.",
     ),
 }
 
@@ -539,7 +665,7 @@ KEYFRAMES: dict[str, Keyframes] = {
         "mm",
         "qualitative",
         "Width of the basilar membrane, tympanic lip to basilar crest: 0.13-0.14 mm at the base to "
-        "0.42 mm at the apex in one human specimen (Liu et al. 2015), mapped by its turn labels. "
+        "0.42 mm at the apex in one human specimen (Liu et al. 2015, basilar membrane), mapped by its turn labels. "
         "The widening is confirmed by Raufer et al. 2020.",
     ),
     "reissner_angle": Keyframes(
@@ -851,7 +977,8 @@ def _reissner_meets(spiral: Spiral, t: float, inset: float, shift: float) -> tup
     # Over the lip the dome lies above the membrane; at the lateral wall, below it.
     r = min(max(lu / (sec.w - inset), -1.0), 1.0)
     lo, hi = 0.0, math.acos(math.copysign(abs(r) ** (sec.sv_n / 2), r))
-    assert above(lo) < 0 < above(hi), "Reissner's membrane misses the lateral wall"
+    if not (above(lo) < 0 < above(hi)):
+        raise ValueError("Reissner's membrane misses the lateral wall")
     for _ in range(60):
         mid = 0.5 * (lo + hi)
         lo, hi = (mid, hi) if above(mid) < 0 else (lo, mid)
@@ -894,7 +1021,8 @@ def _offset_polyline(pts: list[tuple[float, float]], d: float) -> list[tuple[flo
     out = [q[0] + d * n[0]]
     for k in range(1, len(q) - 1):
         m = n[k - 1] + n[k]
-        assert np.dot(m, n[k]) > 0.5, "corner too sharp for a mitred offset"
+        if not (np.dot(m, n[k]) > 0.5):
+            raise ValueError("corner too sharp for a mitred offset")
         out.append(q[k] + d * m / np.dot(m, n[k]))
     out.append(q[-1] + d * n[-1])
     return [(float(u), float(v)) for u, v in out]
@@ -1134,7 +1262,8 @@ def organ_of_corti(spiral: Spiral, t: float) -> Organ:
     opposite = np.linalg.norm(np.roll(tri, -1, axis=0) - np.roll(tri, 1, axis=0), axis=1)
     incentre = (opposite[:, None] * tri).sum(axis=0) / opposite.sum()
     inradius = base * tunnel_height / opposite.sum()
-    assert inradius > 1.5 * wall, "tunnel of Corti too small for its walls"
+    if not (inradius > 1.5 * wall):
+        raise ValueError("tunnel of Corti too small for its walls")
     cavity = incentre + (tri - incentre) * (inradius - wall) / inradius
     head = (float(apex[0]), float(apex[1]) + wall)
 
@@ -1246,7 +1375,8 @@ def tectorial_outline(spiral: Spiral, t: float) -> list[tuple[float, float]]:
     upper = []
     for u, v in under:
         top = min(v + thickness(u), ceiling(u))
-        assert top - v >= 2 * c, "tectorial membrane squeezed under Reissner's membrane"
+        if not (top - v >= 2 * c):
+            raise ValueError("tectorial membrane squeezed under Reissner's membrane")
         upper.append((u, top))
     upper[0] = (u0, top0)
     end = upper[-1][1] - under[-1][1]
@@ -1267,6 +1397,11 @@ def profile_tunnel(spiral: Spiral, t: float) -> Profile:
 def profile_tectorial(spiral: Spiral, t: float) -> Profile:
     ring = tectorial_outline(spiral, t)
     return [[*ring, ring[0]]]
+
+
+def duct_span(t_part: float) -> tuple[float, float]:
+    """Angles (rad) between which the scala media and what it holds are swept."""
+    return math.radians(p("duct_start")), t_part - math.radians(p("duct_end_trim"))
 
 
 def organ_geometry(spiral: Spiral, t0: float, t1: float) -> Geometry:
@@ -1341,6 +1476,22 @@ def _ear_clip(poly: np.ndarray) -> list[tuple[int, int, int]]:
             raise ValueError("polygon is not simple")
     tris.append((idx[0], idx[1], idx[2]))
     return tris
+
+
+def _grid_strip(index: np.ndarray, hint) -> tuple[list[tuple[int, int, int]], list[np.ndarray]]:
+    """Two triangles per cell of a grid of vertex ids (``index[j, i]``; rows are the outer steps,
+    columns the inner ones), without the degenerate ones where vertices are shared, and the
+    outward hint ``hint(j, i)`` of each triangle's cell. Wind them with ``_orient``."""
+    tris, hints = [], []
+    for j in range(index.shape[0] - 1):
+        for i in range(index.shape[1] - 1):
+            a, b, c, d = index[j, i], index[j, i + 1], index[j + 1, i], index[j + 1, i + 1]
+            h = hint(j, i)
+            for tri in ((a, c, b), (b, c, d)):
+                if len(set(tri)) == 3:
+                    tris.append(tri)
+                    hints.append(h)
+    return tris, hints
 
 
 def sweep(
@@ -1447,7 +1598,6 @@ def sweep(
 # --------------------------------------------------------------------------
 
 RELIEF_WAVES = 12
-RELIEF_GAIN = 2.5
 
 
 def _relief_waves() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -1470,7 +1620,7 @@ def surface_relief(points: np.ndarray) -> np.ndarray:
     waves, phases, weights = _relief_waves()
     # The plain sum mostly stays near zero; a soft saturation spreads it over the range without
     # creasing it.
-    return np.tanh(RELIEF_GAIN * (np.sin(np.asarray(points, dtype=float) @ waves.T + phases) @ weights))
+    return np.tanh(p("surface_relief_gain") * (np.sin(np.asarray(points, dtype=float) @ waves.T + phases) @ weights))
 
 
 def _smoothstep(x: np.ndarray) -> np.ndarray:
@@ -1487,12 +1637,11 @@ MODIOLUS_PROFILE_SAMPLES = 80
 MODIOLUS_FLOOR_SAMPLES = 6
 # Heights at which the core's radius is evaluated before its outline is resampled (mm).
 MODIOLUS_Z_RESOLUTION = 0.004
-# Beyond the canal's ends its impression in the core fades over this angle (illustrative,
-# rendering only: the core stays smooth all round, where the canal begins and where it ends).
-MODIOLUS_FADE_DEG = 40.0
-# Under a turn the core widens as the height below the turn to this power: at first along the
-# turn's floor, then curving down to the turn below (illustrative).
-MODIOLUS_UNDER_CURVE = 0.5
+
+
+def _azimuth_key(phi: float) -> float:
+    """An azimuth in [0, 2 pi), rounded so equal azimuths share a cache entry."""
+    return round(phi % (2 * math.pi), 12)
 
 
 def _smin(a: np.ndarray, b: np.ndarray, k: float) -> np.ndarray:
@@ -1523,7 +1672,7 @@ def _turn_limit(poly: np.ndarray, zs: np.ndarray, under: float) -> np.ndarray:
 
     Level with the turn, to the turn's medial side (the leftmost point of its outline at that
     height). Below it, widening from the turn's lowest point as ``under`` times the height below
-    it to the power MODIOLUS_UNDER_CURVE; above it, from its highest point at the slope
+    it to the power ``modiolus_under_curve``; above it, from its highest point at the slope
     ``modiolus_flare``: the core rounds under and over the turn instead of stepping.
     """
     a, b = poly, np.roll(poly, -1, axis=0)
@@ -1535,7 +1684,7 @@ def _turn_limit(poly: np.ndarray, zs: np.ndarray, under: float) -> np.ndarray:
     level = np.where(inside, r, np.inf).min(axis=1)
     k_lo, k_hi = int(np.argmin(poly[:, 1])), int(np.argmax(poly[:, 1]))
     (r_lo, z_lo), (r_hi, z_hi) = poly[k_lo], poly[k_hi]
-    out = np.where(zs < z_lo, r_lo + under * np.clip(z_lo - zs, 0.0, None) ** MODIOLUS_UNDER_CURVE, level)
+    out = np.where(zs < z_lo, r_lo + under * np.clip(z_lo - zs, 0.0, None) ** p("modiolus_under_curve"), level)
     return np.where(zs > z_hi, r_hi + p("modiolus_flare") * (zs - z_hi), out)
 
 
@@ -1550,7 +1699,7 @@ def _under_slope(spiral: Spiral, t: float) -> float:
 
     Where the turn below lies past the canal's basal end, the slope fades to ``modiolus_flare``.
     """
-    flare, fade = p("modiolus_flare"), math.radians(MODIOLUS_FADE_DEG)
+    flare, fade = p("modiolus_flare"), math.radians(p("modiolus_fade"))
     below = t - 2 * math.pi
     w = min(max(-below / fade, 0.0), 1.0)
     if w >= 1.0:
@@ -1562,7 +1711,7 @@ def _under_slope(spiral: Spiral, t: float) -> float:
     aim = float(spiral.center_z(end)) + 0.5 * p("modiolus_fillet")
     rise = float(here[k, 1]) - aim
     reach = _medial_at(there, aim) - float(here[k, 0])
-    need = max(flare, reach / rise**MODIOLUS_UNDER_CURVE) if rise > 0 else flare
+    need = max(flare, reach / rise ** p("modiolus_under_curve")) if rise > 0 else flare
     w = w * w * (3 - 2 * w)
     return (1 - w) * need + w * flare
 
@@ -1603,10 +1752,10 @@ class Modiolus:
     def base_radius(self, phi: float) -> float:
         """Radius of the core's base at azimuth phi: out to the medial side of the lowest turn.
 
-        Over the last MODIOLUS_FADE_DEG before the canal's basal end comes round again, it widens
+        Over the last ``modiolus_fade`` degrees before the canal's basal end comes round again, it widens
         smoothly to that of the basal end, so the base is continuous all round.
         """
-        s, fade = self.spiral, math.radians(MODIOLUS_FADE_DEG)
+        s, fade = self.spiral, math.radians(p("modiolus_fade"))
         phi = phi % (2 * math.pi)
 
         def medial(t: float) -> float:
@@ -1620,7 +1769,7 @@ class Modiolus:
 
     def _limits(self, phi: float) -> np.ndarray:
         """The smooth minimum of the turns' limits at azimuth phi, at heights self.zs."""
-        s, fade = self.spiral, math.radians(MODIOLUS_FADE_DEG)
+        s, fade = self.spiral, math.radians(p("modiolus_fade"))
         phi = phi % (2 * math.pi)
         out = np.full(len(self.zs), np.inf)
         for k in range(-1, int(s.theta_max // (2 * math.pi)) + 2):
@@ -1646,15 +1795,12 @@ class Modiolus:
         """Outer radius at azimuth phi and height z; 0 above or below the modiolus."""
         if not self.z_bot <= z <= self.z_top:
             return 0.0
-        return float(np.interp(z, self.zs, self.radii(round(phi % (2 * math.pi), 12))))
-
-    def top(self) -> float:
-        return self.z_top
+        return float(np.interp(z, self.zs, self.radii(_azimuth_key(phi))))
 
     def outline(self, phi: float) -> np.ndarray:
         """The side of the core in the half-plane at azimuth phi, as (r, z) points from the outer
         edge of its base up to its top on the axis, evenly spaced along the outline."""
-        phi = round(phi % (2 * math.pi), 12)
+        phi = _azimuth_key(phi)
         radii = self.radii(phi)
         keep = (self.zs <= self.z_top) & (radii > 0.01)  # off the axis but for the apex itself
         pts = np.column_stack([radii[keep], self.zs[keep]])
@@ -1684,7 +1830,7 @@ class Modiolus:
         # Relief: outward and horizontal, fading out towards the apex on the axis.
         flat = side.reshape(-1, 3)
         r = np.hypot(flat[:, 0], flat[:, 1])
-        grow = p("modiolus_relief") * (0.5 + 0.5 * surface_relief(flat)) * _smoothstep(r / 0.3)
+        grow = p("modiolus_relief") * (0.5 + 0.5 * surface_relief(flat)) * _smoothstep(r / p("modiolus_relief_fade"))
         flat[:, :2] *= (1.0 + grow / np.where(r > 0.0, r, 1.0))[:, None]
         side = flat.reshape(side.shape)
         # Vertices: the side rings (the last point of each is the shared apex), then the base.
@@ -1695,24 +1841,19 @@ class Modiolus:
             np.array([[0.5, 1.0]]),
         ]
 
-        def vid(j: int, i: int) -> int:
-            return apex if i == n - 1 else (j % rings) * (n - 1) + i
+        # Vertex ids round the axis, the first ring repeated to close it; the top is the apex.
+        index = np.array([[(j % rings) * (n - 1) + i for i in range(n)] for j in range(rings + 1)])
+        index[:, -1] = apex
 
-        tris, hints = [], []
-        for j in range(rings):
+        def hint(j: int, i: int) -> np.ndarray:
             phi_m = phis[j] + 0.5 * math.radians(MODIOLUS_STEP_DEG)
             er = np.array([math.cos(phi_m), math.sin(phi_m), 0.0])
-            for i in range(n - 1):
-                a, b, c, d = vid(j, i), vid(j, i + 1), vid(j + 1, i), vid(j + 1, i + 1)
-                p0, p1 = side[j, i], side[j, i + 1]
-                dr, dz = float(np.dot(p1 - p0, er)), float(p1[2] - p0[2])
-                hint = dz * er + np.array([0.0, 0.0, -dr])  # outward normal of an upward outline
-                if not np.any(hint):
-                    hint = er
-                for tri in ((a, c, b), (b, c, d)):
-                    if len(set(tri)) == 3:
-                        tris.append(tri)
-                        hints.append(hint)
+            p0, p1 = side[j, i], side[j, i + 1]
+            dr, dz = float(np.dot(p1 - p0, er)), float(p1[2] - p0[2])
+            h = dz * er + np.array([0.0, 0.0, -dr])  # outward normal of an upward outline
+            return h if np.any(h) else er
+
+        tris, hints = _grid_strip(index, hint)
         positions = np.vstack(pos)
         strip = _orient(tris, positions, np.asarray(hints))
         normals = _vertex_normals(positions, strip)
@@ -1730,51 +1871,12 @@ class Modiolus:
         return Geometry(all_pos, all_nrm, np.vstack(uvs + [base_uv]), indices.reshape(-1))
 
 
-def lathe(zs: np.ndarray, radii: np.ndarray, seg: int = 48) -> Geometry:
-    """A closed solid of revolution about the modiolar axis, capped at both ends."""
-    z_bottom, z_top = float(zs[0]), float(zs[-1])
-    angles = np.linspace(0, 2 * math.pi, seg + 1)
-    pos, uvs = [], []
-    for k, (z, r) in enumerate(zip(zs, radii)):
-        for a in angles:
-            pos.append((r * math.cos(a), r * math.sin(a), z))
-            uvs.append((k / (len(zs) - 1), a / (2 * math.pi)))
-    pos_arr = np.array(pos)
-    tris, hints = [], []
-    ring = seg + 1
-    for k in range(len(zs) - 1):
-        for j in range(seg):
-            a = k * ring + j
-            tris += [(a, a + ring, a + 1), (a + 1, a + ring, a + ring + 1)]
-            mid = pos_arr[a] * np.array([1, 1, 0])
-            hints += [mid, mid]
-    strip = _orient(tris, pos_arr, np.asarray(hints))
-    # Bottom and top caps close the surface (section caps and picking need it watertight).
-    base = len(pos_arr)
-    top_ring = (len(zs) - 1) * ring
-    centres = np.array([[0.0, 0.0, z_bottom], [0.0, 0.0, z_top]])
-    bottom_cap = [(base, j, j + 1) for j in range(seg)]
-    top_cap = [(base + 1, top_ring + j, top_ring + j + 1) for j in range(seg)]
-    all_pos = np.vstack([pos_arr, centres])
-    bottom_o = _orient(bottom_cap, all_pos, np.tile([0, 0, -1.0], (seg, 1)))
-    top_o = _orient(top_cap, all_pos, np.tile([0, 0, 1.0], (seg, 1)))
-    indices = np.vstack([strip, bottom_o, top_o])
-    all_uv = np.vstack([np.array(uvs), [[0.0, 0.5], [1.0, 0.5]]])
-    return Geometry(all_pos, _vertex_normals(all_pos, indices), all_uv, indices.reshape(-1))
-
-
 # --------------------------------------------------------------------------
 # Spiral ganglion and cochlear nerve
 # --------------------------------------------------------------------------
 
 GANGLION_DEG = (p("spiral_ganglion_start"), p("spiral_ganglion_end"))
 GANGLION_RAD = tuple(math.radians(d) for d in GANGLION_DEG)
-# How far the ganglion may move down (or half as far up) from the partition's level, to where the
-# side of the core bulges out most (mm, illustrative).
-GANGLION_SHIFT = 0.4
-# Ovality of the nerve's section below the capsule: radius +/- this share (illustrative: enough
-# for its twist to read).
-NERVE_OVALITY = 0.08
 
 
 @functools.lru_cache(maxsize=None)
@@ -1805,11 +1907,12 @@ def _ganglion_track(spiral: Spiral) -> tuple[np.ndarray, np.ndarray, np.ndarray,
     m = core(spiral)
     f = np.clip((ts - t0) / (t1 - t0), 0.0, 1.0)
     size = p("ganglion_basal_half_size") + f * (p("ganglion_apical_half_size") - p("ganglion_basal_half_size"))
-    shifts = np.linspace(-GANGLION_SHIFT, 0.5 * GANGLION_SHIFT, 31)
+    shift = p("ganglion_shift")
+    shifts = np.linspace(-shift, 0.5 * shift, 31)
 
     def outer(t: float, b: float, v: float) -> float:
         near = np.abs(m.zs - (float(spiral.center_z(t)) + v)) <= b + margin
-        return float(m.radii(round(t % (2 * math.pi), 12))[near].min()) - margin - float(spiral.center_radius(t))
+        return float(m.radii(_azimuth_key(t))[near].min()) - margin - float(spiral.center_radius(t))
 
     vs = np.array([max(shifts, key=lambda x: outer(float(t), float(b), float(x)) - abs(float(x))) for t, b in zip(ts, size)])
     vs = _smooth(_smooth(vs, 21), 21)
@@ -1825,7 +1928,7 @@ def ganglion_section(spiral: Spiral, t: float) -> tuple[float, float, float, flo
     """Centre (u, v) and half-sizes of the ganglion at angle t, in the canal's section frame."""
     ts, us, vs, size = _ganglion_track(spiral)
     u, v, b = (float(np.interp(t, ts, x)) for x in (us, vs, size))
-    a = min(b, 0.4 * (u + float(spiral.center_radius(t))))  # clear of the axis, where the coil turns
+    a = min(b, p("ganglion_axis_clearance") * (u + float(spiral.center_radius(t))))  # clear of the axis
     return u - a, v, a, b
 
 
@@ -1850,6 +1953,8 @@ NERVE_SAMPLES = 60
 NERVE_END_ROWS = 10
 NERVE_END_EXPONENT = 2.0
 NERVE_STEP_DEG = 5.0
+# Azimuths of the nerve's columns (rad).
+NERVE_PHIS = np.radians(np.arange(0.0, 360.0, NERVE_STEP_DEG))
 
 
 def _tube(zs: np.ndarray, radii: np.ndarray, bottom: float | None = None, top: float | None = None) -> Geometry:
@@ -1865,14 +1970,9 @@ def _tube(zs: np.ndarray, radii: np.ndarray, bottom: float | None = None, top: f
         pos[i * n : (i + 1) * n, :2] = radii[i][:, None] * ring
         pos[i * n : (i + 1) * n, 2] = z
         uvs[i * n : (i + 1) * n] = np.column_stack([np.full(n, i / (nz - 1)), np.arange(n) / n])
-    tris, hints = [], []
-    for i in range(nz - 1):
-        for j in range(n):
-            a, b = i * n + j, i * n + (j + 1) % n
-            c, d = a + n, b + n
-            h = np.append(ring[j] + ring[(j + 1) % n], 0.0)
-            tris += [(a, c, b), (b, c, d)]
-            hints += [h, h]
+    # Rows are the heights, columns the azimuths, the first repeated to close the ring.
+    index = np.arange(nz)[:, None] * n + np.arange(n + 1)[None, :] % n
+    tris, hints = _grid_strip(index, lambda i, j: np.append(ring[j] + ring[(j + 1) % n], 0.0))
     parts_pos, parts_uv = [pos], [uvs]
     base = len(pos)
     flat = []
@@ -1935,12 +2035,12 @@ def nerve_profile(modiolus: Modiolus) -> tuple[np.ndarray, np.ndarray]:
     spiral = modiolus.spiral
     margin = 2 * p("neural_clearance") + p("neural_bone")
     t0, t1 = GANGLION_RAD
-    phis = np.radians(np.arange(0.0, 360.0, NERVE_STEP_DEG))
+    phis = NERVE_PHIS
     z_floor = modiolus.z_bot + p("neural_clearance") + p("neural_bone")
-    zs = np.linspace(z_floor, modiolus.top(), NERVE_SAMPLES)
+    zs = np.linspace(z_floor, modiolus.z_top, NERVE_SAMPLES)
     room = np.zeros((len(zs), len(phis)))
     for j, phi in enumerate(phis):
-        core_r = np.interp(zs, modiolus.zs, modiolus.radii(round(float(phi), 12))) - margin
+        core_r = np.interp(zs, modiolus.zs, modiolus.radii(_azimuth_key(float(phi)))) - margin
         t = float(phi)
         while t <= t1:
             if t >= t0:
@@ -1949,7 +2049,7 @@ def nerve_profile(modiolus: Modiolus) -> tuple[np.ndarray, np.ndarray]:
                 # Inside the ganglion's inner edge level with it, and widening smoothly above and
                 # below it, so the trunk curves round the ganglion instead of stepping.
                 past = np.clip(np.abs(zs - zc) - (b + margin), 0.0, None)
-                inner = float(spiral.center_radius(t)) + uc - a - margin + past**2 / 0.4
+                inner = float(spiral.center_radius(t)) + uc - a - margin + past**2 / p("cochlear_nerve_trunk_curvature")
                 core_r = np.minimum(core_r, inner)
             t += 2 * math.pi
         room[:, j] = core_r
@@ -1960,7 +2060,7 @@ def nerve_profile(modiolus: Modiolus) -> tuple[np.ndarray, np.ndarray]:
     ring = np.ones(5) / 5
     smooth = np.apply_along_axis(lambda c: np.convolve(np.pad(c, 2, mode="wrap"), ring, mode="valid"), 1, smooth)
     radius = np.minimum(smooth, radius)
-    ok = radius.min(axis=1) >= 0.06  # thinner than this, the trunk would not read (illustrative)
+    ok = radius.min(axis=1) >= p("cochlear_nerve_min_radius")
     end = int(np.argmin(ok)) if not ok.all() else len(zs)
     zs, radius = zs[:end], radius[:end]
     # Rounded off at both ends: a dome over the modiolus's floor and a longer one at the top,
@@ -1976,15 +2076,17 @@ def fascicle_grooves(zs: np.ndarray) -> np.ndarray:
     """Share of the radius cut away at each height and azimuth (columns NERVE_STEP_DEG apart):
     narrow grooves between broad bundles, turning with the nerve's twist and wandering a little
     with the surface relief, so they do not read as machined flutes."""
-    phis = np.radians(np.arange(0.0, 360.0, NERVE_STEP_DEG))
+    phis = NERVE_PHIS
     twist = math.radians(p("cochlear_nerve_twist"))
     z = np.asarray(zs, dtype=float)[:, None]
     r = 0.5 * p("cochlear_nerve_diameter")
     pts = np.stack([r * np.cos(phis)[None].repeat(len(z), 0), r * np.sin(phis)[None].repeat(len(z), 0), z.repeat(len(phis), 1)], axis=2)
-    wander = 0.6 * surface_relief(pts.reshape(-1, 3)).reshape(pts.shape[:2])
+    wander = p("cochlear_nerve_groove_wander") * surface_relief(pts.reshape(-1, 3)).reshape(pts.shape[:2])
     lobes = p("cochlear_nerve_fascicles") * (phis[None] - twist * z) + wander
-    groove = (0.5 + 0.5 * np.cos(lobes)) ** 6
-    depth = 0.75 + 0.25 * surface_relief(1.7 * pts.reshape(-1, 3)).reshape(pts.shape[:2])
+    groove = (0.5 + 0.5 * np.cos(lobes)) ** p("cochlear_nerve_groove_sharpness")
+    vary = p("cochlear_nerve_groove_depth_variation")
+    field = surface_relief(p("cochlear_nerve_groove_depth_scale") * pts.reshape(-1, 3)).reshape(pts.shape[:2])
+    depth = (1.0 - vary) + vary * field
     return p("cochlear_nerve_groove") * groove * depth
 
 
@@ -2003,31 +2105,12 @@ def nerve_below(capsule_bottom: float) -> Geometry:
     end = p("cochlear_nerve_end_rounding")
     # Rows enough for the grooves.
     zs, share = _rounded_rows(top - p("cochlear_nerve_shown"), top, end, end, p("cochlear_nerve_shown") / 40)
-    phis = np.radians(np.arange(0.0, 360.0, NERVE_STEP_DEG))
+    phis = NERVE_PHIS
     twist = math.radians(p("cochlear_nerve_twist"))
-    r0, oval = 0.5 * p("cochlear_nerve_diameter"), NERVE_OVALITY
+    r0, oval = 0.5 * p("cochlear_nerve_diameter"), p("cochlear_nerve_ovality")
     radii = np.array([r0 * (1 + oval * np.cos(2 * (phis - twist * (z - top)))) for z in zs])
     radii = radii * share[:, None] * (1.0 - fascicle_grooves(zs))
     return _tube(zs[1:-1], radii[1:-1], bottom=float(zs[0]), top=float(zs[-1]))
-
-
-def _convex_hull(points: np.ndarray) -> np.ndarray:
-    """Counter-clockwise convex hull of 2D points (Andrew's monotone chain)."""
-    pts = sorted(set(map(tuple, points.tolist())))
-
-    def half(seq):
-        chain: list[tuple[float, float]] = []
-        for q in seq:
-            while len(chain) >= 2:
-                (ax, ay), (bx, by) = chain[-2], chain[-1]
-                if (bx - ax) * (q[1] - ay) - (by - ay) * (q[0] - ax) > 0:
-                    break
-                chain.pop()
-            chain.append(q)
-        return chain
-
-    lower, upper = half(pts), half(reversed(pts))
-    return np.array(lower[:-1] + upper[:-1])
 
 
 def _ray_hits(hull: np.ndarray, origin: np.ndarray, angles: np.ndarray) -> np.ndarray:
@@ -2046,7 +2129,8 @@ def _ray_hits(hull: np.ndarray, origin: np.ndarray, angles: np.ndarray) -> np.nd
     valid = (np.abs(denom) > 1e-12) & (s > 0) & (u >= -1e-9) & (u <= 1 + 1e-9)
     s = np.where(valid, s, np.inf)
     dist = s.min(axis=1)
-    assert np.all(np.isfinite(dist)), "capsule ray origin lies outside the hull"
+    if not (np.all(np.isfinite(dist))):
+        raise ValueError("capsule ray origin lies outside the hull")
     return origin + d * dist[:, None]
 
 
@@ -2054,8 +2138,6 @@ def _ray_hits(hull: np.ndarray, origin: np.ndarray, angles: np.ndarray) -> np.nd
 # modiolus's base reaches below the basal turn, so the model height is the canal's own.
 OUTSIDE_CANAL = ("otic-capsule", "spiral-ligament", "cochlear-nerve", "modiolus")
 
-# Angular extent of the round window membrane, just before the canal's basal end at 0°.
-ROUND_WINDOW_DEG = (-2.0, -0.6)
 
 CAPSULE_RAYS = 160
 # The outer surface is finer than the canal's cavity: its relief needs the vertices.
@@ -2065,8 +2147,6 @@ CAPSULE_STEP_DEG = 5.0
 # they have arrived.
 CAPSULE_MARCH_REACH = 9.0
 CAPSULE_MARCH_TOLERANCE = 1e-6
-# Height over which the capsule's relief fades in above its flat base.
-CAPSULE_RELIEF_FADE = 0.4
 
 
 def _polygon_sdf(poly: np.ndarray, pts: np.ndarray) -> np.ndarray:
@@ -2103,9 +2183,9 @@ class Capsule:
         wall = p("capsule_wall")
         self.modiolus = core(spiral)
         self.z_bot = self.modiolus.z_bot - wall
-        self.origin = np.array([0.5, 0.5 * (self.z_bot + self.modiolus.top())])
+        self.origin = np.array([0.5, 0.5 * (self.z_bot + self.modiolus.z_top)])
         # The top pole: the highest point of the outline on the axis, all round.
-        above = np.array([[0.0, self.modiolus.top() + CAPSULE_MARCH_REACH]])
+        above = np.array([[0.0, self.modiolus.z_top + CAPSULE_MARCH_REACH]])
         self.z_top = max(float(self._trace(float(phi), above, np.array([[0.0, -1.0]]))[0, 1]) for phi in self.phis())
         down = math.atan2(self.z_bot - self.origin[1], -self.origin[0])
         up = math.atan2(self.z_top - self.origin[1], -self.origin[0])
@@ -2122,7 +2202,7 @@ class Capsule:
         canal of each turn met, the apical end last."""
         s = self.spiral
         mod = self.modiolus.outline(phi)[::3]  # every third point: the wall hides the detail
-        shapes = [np.vstack([[0.0, self.modiolus.z_bot], mod, [0.0, self.modiolus.top()]])]
+        shapes = [np.vstack([[0.0, self.modiolus.z_bot], mod, [0.0, self.modiolus.z_top]])]
         t = phi
         while True:
             shapes.append(_rz(s, min(t, s.theta_max), bony_canal_outline(s, min(t, s.theta_max), 0.0)))
@@ -2146,7 +2226,8 @@ class Capsule:
         pts = starts.copy()
         for _ in range(400):
             f = self._field(phi, pts)
-            assert np.all(f > -1e-9), "capsule ray starts inside the bone"
+            if not (np.all(f > -1e-9)):
+                raise ValueError("capsule ray starts inside the bone")
             if f.max() < CAPSULE_MARCH_TOLERANCE:
                 break
             pts = pts + d * f[:, None]
@@ -2172,7 +2253,7 @@ class Capsule:
         dr, dz = r - self.origin[0], pts[:, 2] - self.origin[1]
         length = np.hypot(dr, dz)
         d = np.column_stack([dr * cos, dr * sin, dz]) / length[:, None]
-        fade = _smoothstep((pts[:, 2] - self.z_bot) / CAPSULE_RELIEF_FADE)
+        fade = _smoothstep((pts[:, 2] - self.z_bot) / p("capsule_relief_fade"))
         return pts + d * (p("capsule_relief") * fade * surface_relief(pts))[:, None]
 
     def outer(self) -> Geometry:
@@ -2204,20 +2285,14 @@ class Capsule:
                 uvs.append(np.array([[j / rings, i / (n - 1)]]))
         positions = self._relieve(np.vstack(pos))
 
-        tris, hints = [], []
-
-        def hint(phi: float, rz: np.ndarray) -> np.ndarray:
+        def towards(phi: float, rz: np.ndarray) -> np.ndarray:
             dr, dz = rz - self.origin
             return np.array([dr * math.cos(phi), dr * math.sin(phi), dz])
 
-        for j in range(rings):
-            for i in range(n - 1):
-                a, b, c, d = index[j, i], index[j, i + 1], index[j + 1, i], index[j + 1, i + 1]
-                h = hint(phis[j], profiles[j][i]) + hint(phis[j], profiles[j][i + 1])
-                for tri in ((a, c, b), (b, c, d)):
-                    if len(set(tri)) == 3:
-                        tris.append(tri)
-                        hints.append(h)
+        def hint(j: int, i: int) -> np.ndarray:
+            return towards(phis[j], profiles[j][i]) + towards(phis[j], profiles[j][i + 1])
+
+        tris, hints = _grid_strip(index, hint)
         surface = _orient(tris, positions, np.asarray(hints))
 
         # The basal cut: flat-shaded copies of the first and last profiles, joined ray by ray.
@@ -2254,8 +2329,9 @@ class Capsule:
 
         # Past both ends of the canal far enough to clear its end caps and the round window, but
         # short of the basal cut, which must stay solid bone for the surface to be closed.
-        start = math.radians(ROUND_WINDOW_DEG[0] - 1.0)
-        assert start > math.radians(p("capsule_basal_cut")), "the canal cavity reaches the basal cut"
+        start = math.radians(p("round_window_start") - 1.0)
+        if not (start > math.radians(p("capsule_basal_cut"))):
+            raise ValueError("the canal cavity reaches the basal cut")
         end = s.theta_max + 2 * gap / float(s.center_radius(s.theta_max))
         canal = sweep(s, grown_canal, start, end, step_deg=CAPSULE_STEP_DEG)
         return [_inward(canal), _inward(self.modiolus.geometry())]
@@ -2333,13 +2409,16 @@ CANAL_LABEL_ANGLES_DEG = {
 # (illustrative). Not exactly 0°: the canal's basal end cap lies
 # at 0° and a coplanar surface breaks the stencil-drawn cut faces.
 SECTION_AZIMUTH_DEG = 5.0
+# Where the section plane cuts the basal turn on its far side (the near side, at 5°, is the
+# canal's basal end).
+BASAL_SECTION_DEG = SECTION_AZIMUTH_DEG + 180.0
 # Where each cut structure is labelled on the cut face, spread over turns so labels don't overlap;
 # the others are not cut and keep their anchor.
 SECTION_LABEL_ANGLES_DEG = {
-    "scala-tympani": 185.0,
-    "scala-vestibuli": 185.0,
+    "scala-tympani": BASAL_SECTION_DEG,
+    "scala-vestibuli": BASAL_SECTION_DEG,
     "scala-media": 545.0,
-    "basilar-membrane": 185.0,
+    "basilar-membrane": BASAL_SECTION_DEG,
     "osseous-spiral-lamina": 365.0,
 }
 # The otic capsule is labelled in the bone above and lateral to the middle turn, on the cut face
@@ -2404,25 +2483,26 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     deg = math.radians
     capsule = Capsule(spiral, t_part)
     modiolus = capsule.modiolus
+    duct = duct_span(t_part)
 
     geometries: dict[str, Geometry] = {
         "scala-tympani": sweep(spiral, profile_scala_tympani, 0.0, t_part),
         "scala-vestibuli": sweep(spiral, profile_scala_vestibuli, 0.0, t_part),
-        "scala-media": sweep(spiral, profile_scala_media, deg(3.0), t_part - deg(4.0)),
+        "scala-media": sweep(spiral, profile_scala_media, *duct),
         "basilar-membrane": sweep(spiral, profile_basilar_membrane, 0.0, t_part),
         "osseous-spiral-lamina": sweep(spiral, profile_osl, 0.0, t_part),
         "helicotrema": sweep(spiral, profile_full, t_part, theta_max),
-        "round-window": sweep(spiral, profile_round_window, *map(deg, ROUND_WINDOW_DEG)),
+        "round-window": sweep(spiral, profile_round_window, deg(p("round_window_start")), deg(p("round_window_end"))),
         "modiolus": modiolus.housing(),
         "otic-capsule": capsule.geometry(),
         "spiral-ligament": sweep(spiral, profile_spiral_ligament, 0.0, theta_max),
-        "stria-vascularis": sweep(spiral, profile_stria, deg(3.0), t_part - deg(4.0)),
+        "stria-vascularis": sweep(spiral, profile_stria, *duct),
         "spiral-limbus": sweep(spiral, profile_limbus, 0.0, t_part),
         "spiral-ganglion": ganglion_geometry(spiral),
         "cochlear-nerve": _merge([nerve_geometry(modiolus), nerve_below(capsule.z_bot)]),
         # In the scala media, over the same stretch of the spiral.
-        "organ-of-corti": organ_geometry(spiral, deg(3.0), t_part - deg(4.0)),
-        "tectorial-membrane": sweep(spiral, profile_tectorial, deg(3.0), t_part - deg(4.0)),
+        "organ-of-corti": organ_geometry(spiral, *duct),
+        "tectorial-membrane": sweep(spiral, profile_tectorial, *duct),
     }
 
     def anchor(t_deg: float, u: float, v: float) -> list[float]:
@@ -2480,11 +2560,12 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
 
     nerve_zs, nerve_radii = nerve_profile(modiolus)
     section_col = int(round(SECTION_AZIMUTH_DEG / NERVE_STEP_DEG))
-    core_col = int(round(185.0 / NERVE_STEP_DEG))
+    core_col = int(round(BASAL_SECTION_DEG / NERVE_STEP_DEG))
     nerve_low = float(nerve_zs[0] + 0.25 * (nerve_zs[-1] - nerve_zs[0]))
-    core_z = 0.5 * (float(spiral.center_z(deg(185.0))) - section_extent(spiral, deg(185.0))[2] + modiolus.z_bot)
+    core_z = 0.5 * (float(spiral.center_z(deg(BASAL_SECTION_DEG))) - section_extent(spiral, deg(BASAL_SECTION_DEG))[2] + modiolus.z_bot)
     below_mid = capsule.z_bot - p("capsule_clearance") - 0.5 * p("cochlear_nerve_shown")
     # Facing the default camera, which looks from glTF (+x, +y, +z): OCF azimuth about -49 deg.
+    # Keep in step with the overview pose in src/content/views.ts (position x 13, z 15).
     facing = math.degrees(math.atan2(-15.0, 13.0))
 
     t_hel = math.degrees((t_part + theta_max) / 2)
@@ -2518,13 +2599,13 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         # Neural labels in the core: the ganglion beside the basal turn's cut (the middle turn's
         # carries the scala media's label), the nerve low in its trunk on the other cut, and the
         # bone below the basal ganglion, between the trunk and the basal turn.
-        "spiral-ganglion": ganglion_anchor(185.0),
+        "spiral-ganglion": ganglion_anchor(BASAL_SECTION_DEG),
         "cochlear-nerve": axial(0.5 * float(np.interp(nerve_low, nerve_zs, nerve_radii[:, section_col])), SECTION_AZIMUTH_DEG, nerve_low),
         # In the bone between the nerve's trunk and the side of the core, halfway between the
         # bottom of the basal turn and the modiolus's floor.
         "modiolus": axial(
-            0.5 * (float(np.interp(core_z, nerve_zs, nerve_radii[:, core_col])) + modiolus.radius_at(deg(185.0), core_z)),
-            185.0,
+            0.5 * (float(np.interp(core_z, nerve_zs, nerve_radii[:, core_col])) + modiolus.radius_at(deg(BASAL_SECTION_DEG), core_z)),
+            BASAL_SECTION_DEG,
             core_z,
         ),
         # In the bone, diagonally above and lateral to the canal.

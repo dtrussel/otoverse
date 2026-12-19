@@ -361,9 +361,9 @@ class CapsuleShapeTest(unittest.TestCase):
                 if t >= s.theta_max:
                     break
                 t += 2 * math.pi
-            zs = np.linspace(modiolus.z_bot, modiolus.top(), 300)
+            zs = np.linspace(modiolus.z_bot, modiolus.z_top, 300)
             core = [[modiolus.radius_at(phi, z), z] for z in zs]
-            shapes.append(np.vstack([[0.0, modiolus.z_bot], core, [0.0, modiolus.top()]]))
+            shapes.append(np.vstack([[0.0, modiolus.z_bot], core, [0.0, modiolus.z_top]]))
             side = capsule.profile(phi)[1:-1]
             gap = np.min([distance_to_outline(side, shape) for shape in shapes], axis=0)
             self.assertGreaterEqual(float(gap.min()), wall - 0.03, phi_deg)
@@ -422,10 +422,10 @@ class OrganicSurfaceTest(unittest.TestCase):
         g = gen.nerve_below(-3.0)
         r = np.hypot(g.positions[:, 0], g.positions[:, 1])
         side = r > 0.3
-        r0 = 0.5 * gen.p("cochlear_nerve_diameter") * (1 + gen.NERVE_OVALITY)
+        r0 = 0.5 * gen.p("cochlear_nerve_diameter") * (1 + gen.p("cochlear_nerve_ovality"))
         self.assertLessEqual(float(r[side].max()), r0 + 1e-9)
         # The smooth oval's narrowest radius: the grooves cut below it.
-        smooth = 0.5 * gen.p("cochlear_nerve_diameter") * (1 - gen.NERVE_OVALITY)
+        smooth = 0.5 * gen.p("cochlear_nerve_diameter") * (1 - gen.p("cochlear_nerve_ovality"))
         self.assertLess(float(r[side].min()), smooth - 0.01)
 
 
