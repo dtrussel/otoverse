@@ -51,7 +51,7 @@ Each parameter is tagged in code and in the generated manifest:
 | Cochlear nerve drawn below the capsule  | 2.0 mm                                             | illustrative | A stub towards the internal auditory canal                                 |
 | Neural clearance                        | 0.02 mm                                            | illustrative | Rendering only: keeps the neural tissue and its bony canals apart          |
 | Neural bone                             | 0.03 mm                                            | illustrative | Bone kept round the neural cavities in the modiolus                        |
-| Surface relief, longest wavelength      | 2.4 mm                                             | illustrative | Nine plane waves down to a third of it; shorter ones weaker                |
+| Surface relief, longest wavelength      | 2.4 mm                                             | illustrative | Twelve plane waves down to a fifth of it; shorter ones weaker              |
 | Otic capsule relief                     | ±0.05 mm                                           | illustrative | A tenth of the wall; none on the flat base                                 |
 | Modiolus relief                         | +0.025 mm                                          | illustrative | Outward and horizontal only: the neural cavities keep their bone           |
 | Cochlear nerve bundles (grooves)        | 7                                                  | qualitative  | Shallow grooves twisting with the nerve; the count is a drawing choice     |
@@ -179,7 +179,7 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   See [the research note](./research/otic-capsule.md): no measured capsule dimension could be
   verified, so all of its geometry is illustrative.
 - **Surface relief.** So the shells do not look machine-smooth, the outer surfaces carry a
-  gentle irregularity: a fixed sum of nine plane waves (wavelengths 0.8–2.4 mm) evaluated at
+  gentle irregularity: a fixed sum of twelve plane waves (wavelengths 0.5–2.4 mm) evaluated at
   each vertex, so the same point always moves the same way and the meshes stay closed. The
   capsule's outer surface moves up to 0.05 mm in or out along the ray in its own half-plane
   (its basal cut stays flat, and the relief fades out over 0.4 mm above its flat base). The
@@ -187,8 +187,9 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   neural cavities keep their bone; its shared surface with the capsule moves with it. The
   cochlear nerve carries seven shallow grooves (up to 7 % of its radius, cut inward only)
   between broad bundles, twisting with it and wandering with the same relief, in the modiolus
-  and below the capsule. All of it is **illustrative**: no vertex is added, and the relief is
-  not a measured surface texture of bone or nerve.
+  and below the capsule. The capsule's outer surface is meshed more finely than before (every 2.5°, 160
+  points per profile) to carry it. All of it is **illustrative**: the relief is not a
+  measured surface texture of bone or nerve.
 - **Round window.** A thin membrane closing the basal end of the scala tympani.
 
 ## Derived metrics (model outputs, not measurements)

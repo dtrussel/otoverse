@@ -1086,19 +1086,19 @@ def sweep(
 # Surface relief: a gentle, deterministic irregularity for outer surfaces
 # --------------------------------------------------------------------------
 
-RELIEF_WAVES = 9
+RELIEF_WAVES = 12
 RELIEF_GAIN = 2.5
 
 
 def _relief_waves() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Wave vectors, phases and weights: directions spread evenly over the sphere (a golden
-    spiral), wavelengths falling geometrically to a third of the longest, weights with them."""
+    spiral), wavelengths falling geometrically to a fifth of the longest, weights with them."""
     k = np.arange(RELIEF_WAVES)
     golden = math.pi * (3.0 - math.sqrt(5.0))
     y = 1.0 - 2.0 * (k + 0.5) / RELIEF_WAVES
     ring = np.sqrt(1.0 - y * y)
     dirs = np.column_stack([ring * np.cos(golden * k), ring * np.sin(golden * k), y])
-    wavelengths = p("surface_relief_wavelength") * (1.0 / 3.0) ** (k / (RELIEF_WAVES - 1))
+    wavelengths = p("surface_relief_wavelength") * (1.0 / 5.0) ** (k / (RELIEF_WAVES - 1))
     weights = wavelengths / wavelengths.sum()
     phases = np.mod(k * 2.399963 + 0.7, 2 * math.pi)
     return dirs * (2 * math.pi / wavelengths)[:, None], phases, weights
@@ -1611,7 +1611,7 @@ def nerve_below(capsule_bottom: float) -> Geometry:
     """The nerve below the capsule, on its way to the internal auditory canal: slightly oval,
     its long axis turning as it goes, as the nerve twists in the canal."""
     top = capsule_bottom - p("capsule_clearance")
-    zs = np.linspace(top - p("cochlear_nerve_shown"), top, 12)
+    zs = np.linspace(top - p("cochlear_nerve_shown"), top, 41)  # rows enough for the grooves
     phis = np.radians(np.arange(0.0, 360.0, NERVE_STEP_DEG))
     twist = math.radians(p("cochlear_nerve_twist"))
     r0, oval = 0.5 * p("cochlear_nerve_diameter"), NERVE_OVALITY
@@ -1665,7 +1665,9 @@ OUTSIDE_CANAL = ("otic-capsule", "spiral-ligament", "cochlear-nerve", "modiolus"
 # Angular extent of the round window membrane, just before the canal's basal end at 0°.
 ROUND_WINDOW_DEG = (-2.0, -0.6)
 
-CAPSULE_RAYS = 100
+CAPSULE_RAYS = 160
+# The outer surface is finer than the canal's cavity: its relief needs the vertices.
+CAPSULE_OUTER_STEP_DEG = 2.5
 CAPSULE_STEP_DEG = 5.0
 # Sphere tracing of the capsule's outer surface: where the rays start, outside it (mm), and when
 # they have arrived.
@@ -1719,7 +1721,7 @@ class Capsule:
 
     def phis(self) -> np.ndarray:
         """Azimuths of the swept profiles, from the basal cut once round."""
-        rings = int(round(360.0 / CAPSULE_STEP_DEG))
+        rings = int(round(360.0 / CAPSULE_OUTER_STEP_DEG))
         return math.radians(p("capsule_basal_cut")) + np.linspace(0.0, 2 * math.pi, rings + 1)
 
     @functools.lru_cache(maxsize=None)
@@ -1783,7 +1785,7 @@ class Capsule:
 
     def outer(self) -> Geometry:
         phi0 = math.radians(p("capsule_basal_cut"))
-        rings = int(round(360.0 / CAPSULE_STEP_DEG))
+        rings = int(round(360.0 / CAPSULE_OUTER_STEP_DEG))
         phis = self.phis()
         profiles = [self.profile(phi) for phi in phis]
         n = CAPSULE_RAYS

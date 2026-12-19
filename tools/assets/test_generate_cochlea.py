@@ -382,7 +382,7 @@ class OrganicSurfaceTest(unittest.TestCase):
         r, z = np.hypot(pos[:, 0], pos[:, 1]), pos[:, 2]
         side = (r > 0.3) & (z > self.capsule.z_bot + 0.6)
         phi = np.degrees(np.arctan2(pos[:, 1], pos[:, 0])) - gen.p("capsule_basal_cut")
-        ring = np.round(np.mod(phi, 360.0) / gen.CAPSULE_STEP_DEG) % round(360.0 / gen.CAPSULE_STEP_DEG)
+        ring = np.round(np.mod(phi, 360.0) / gen.CAPSULE_OUTER_STEP_DEG) % round(360.0 / gen.CAPSULE_OUTER_STEP_DEG)
         centre = self.capsule.origin
 
         def off(rz, prof):
@@ -396,7 +396,7 @@ class OrganicSurfaceTest(unittest.TestCase):
         for k in np.unique(ring[side]):
             here = side & (ring == k)
             rz = np.column_stack([r[here], z[here]])
-            phi_k = math.radians(gen.p("capsule_basal_cut") + k * gen.CAPSULE_STEP_DEG)
+            phi_k = math.radians(gen.p("capsule_basal_cut") + k * gen.CAPSULE_OUTER_STEP_DEG)
             # At the basal cut the last profile (without the basal turn) meets the first.
             both = np.stack([off(rz, self.capsule.profile(phi_k)), off(rz, self.capsule.profile(phi_k + 2 * math.pi))])
             signed.append(both[np.argmin(np.abs(both), axis=0), np.arange(len(rz))])
