@@ -69,7 +69,11 @@ class CompressGlbTest(CompressionFixture):
         doc, _ = read_glb(self.packed.read_bytes())
         self.assertEqual(doc["extensionsRequired"], ["EXT_meshopt_compression"])
         for view in doc["bufferViews"]:
-            self.assertIn("EXT_meshopt_compression", view.get("extensions", {}))
+            ext = view["extensions"]["EXT_meshopt_compression"]
+            # Required fields of the extension; loaders size their output from them.
+            self.assertEqual(ext["count"] * ext["byteStride"], view["byteLength"])
+            self.assertIn(ext["mode"], {"ATTRIBUTES", "INDICES"})
+        self.assertTrue(doc["buffers"][1]["extensions"]["EXT_meshopt_compression"]["fallback"])
         self.assertLess(self.packed.stat().st_size, self.raw.stat().st_size)
 
     def test_compression_is_lossless_and_keeps_structure_names(self):

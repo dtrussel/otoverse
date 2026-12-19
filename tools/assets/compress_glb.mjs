@@ -112,8 +112,15 @@ function compress({ doc, bin }) {
     MeshoptDecoder.decodeGltfBuffer(check, count, size, encoded, mode, 'NONE')
     if (!Buffer.from(check).equals(Buffer.from(source)))
       throw new Error(`buffer view ${i}: round trip failed`)
-    const ext = { buffer: 0, byteOffset: offset, byteLength: encoded.length, count, mode }
-    if (mode === 'ATTRIBUTES') ext.byteStride = size
+    // byteStride is required by the extension for every mode (the element size).
+    const ext = {
+      buffer: 0,
+      byteOffset: offset,
+      byteLength: encoded.length,
+      byteStride: size,
+      count,
+      mode,
+    }
     chunks.push(encoded, new Uint8Array(pad4(encoded.length)))
     offset += encoded.length + pad4(encoded.length)
     const out = { ...view, buffer: 1, extensions: { [EXT]: ext } }
@@ -137,7 +144,7 @@ function decompress({ doc, bin }) {
   const raw = new Uint8Array(fallback.byteLength)
   doc.bufferViews = doc.bufferViews.map((view) => {
     const { byteOffset, byteLength, count, byteStride, mode } = view.extensions[EXT]
-    const size = mode === 'ATTRIBUTES' ? byteStride : view.byteLength / count
+    const size = byteStride
     const target = raw.subarray(view.byteOffset, view.byteOffset + view.byteLength)
     MeshoptDecoder.decodeGltfBuffer(
       target,
