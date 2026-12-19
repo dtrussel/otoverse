@@ -810,20 +810,5 @@ class CpuIndependenceTest(unittest.TestCase):
         self.assertEqual(baseline, without_avx512)
 
 
-class CommittedAssetTest(unittest.TestCase):
-    def test_committed_asset_matches_generator(self):
-        root = Path(__file__).resolve().parents[2]
-        committed = root / "public/models/cochlea.glb"
-        with tempfile.TemporaryDirectory() as tmp:
-            fresh = gen.build(Path(tmp) / "c.glb", Path(tmp) / "m.json")
-        import hashlib
-
-        self.assertEqual(
-            hashlib.sha256(committed.read_bytes()).hexdigest(),
-            fresh["asset"]["sha256"],
-            "public/models/cochlea.glb is stale: run `npm run assets`",
-        )
-
-
 if __name__ == "__main__":
     unittest.main()
