@@ -1,4 +1,5 @@
 import type { StructureDisplay } from '../domain/viewerState'
+import { BONE, type CutPattern, FIBROUS, PLAIN } from './cutPatterns'
 import type { ReferenceId } from './references'
 
 /**
@@ -47,6 +48,13 @@ export interface StructureContent {
   color: string
   tissue: Tissue
   fluid?: 'perilymph' | 'endolymph'
+  /** The texture of its cut face in the section, as in a histological illustration. */
+  cutPattern: CutPattern
+  /**
+   * At rest, its cut face takes this structure's colour: the two are one continuous tissue and
+   * read as one face, without a seam. Selected or hovered, it shows its own colour.
+   */
+  cutFaceAs?: CochleaStructureId
   /** Shown as a solid cut face in the section even when faint, like bone in a histological slice. */
   solidCutFace?: boolean
   /**
@@ -74,6 +82,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Fluid spaces',
     color: '#e6a873',
     tissue: 'fluid',
+    cutPattern: PLAIN,
     fluid: 'perilymph',
     summary:
       'The upper perilymphatic chamber of the cochlear canal, continuous with the vestibule at the base.',
@@ -94,6 +103,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Fluid spaces',
     color: '#5cc7b3',
     tissue: 'fluid',
+    cutPattern: PLAIN,
     fluid: 'endolymph',
     summary:
       'The endolymph-filled membranous duct that houses the organ of Corti, the sensory epithelium of hearing.',
@@ -115,6 +125,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Fluid spaces',
     color: '#6b9edb',
     tissue: 'fluid',
+    cutPattern: PLAIN,
     fluid: 'perilymph',
     summary:
       'The lower perilymphatic chamber, running from the round window membrane at the base to the helicotrema at the apex.',
@@ -137,6 +148,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Cochlear partition',
     color: '#ec6b73',
     tissue: 'membrane',
+    cutPattern: FIBROUS,
     tonotopic: true,
     summary:
       'The flexible partition supporting the organ of Corti. Its mechanics sort sound by frequency along the spiral (tonotopy).',
@@ -157,6 +169,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Cochlear partition',
     color: '#ede3cc',
     tissue: 'bone',
+    cutPattern: BONE,
     summary:
       'A thin, double-layered shelf of bone projecting from the modiolus that forms the inner part of the cochlear partition.',
     details: [
@@ -176,6 +189,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Cochlear partition',
     color: '#f2cc8c',
     tissue: 'soft-tissue',
+    cutPattern: FIBROUS,
     summary:
       'A thickened pad of connective tissue on the osseous spiral lamina, at the inner edge of the cochlear duct.',
     details: [
@@ -195,6 +209,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Cochlear partition',
     color: '#f59ea8',
     tissue: 'soft-tissue',
+    cutPattern: { kind: 'cellular', scale: 0.01, strength: 0.16 },
     micro: true,
     tonotopic: true,
     summary:
@@ -219,6 +234,8 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Cochlear partition',
     color: '#cce0f2',
     tissue: 'membrane',
+    // An acellular gel: fine fibrils (collagen), faint.
+    cutPattern: { kind: 'fibrous', scale: 0.012, strength: 0.08 },
     micro: true,
     summary:
       'An acellular gel of collagen and tectorins that lies over the hair cells, anchored to the spiral limbus.',
@@ -241,6 +258,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Lateral wall',
     color: '#cc9980',
     tissue: 'soft-tissue',
+    cutPattern: FIBROUS,
     summary:
       'A band of fibrous connective tissue lining the bony outer wall of the cochlear canal, above and below the cochlear duct.',
     details: [
@@ -262,6 +280,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Lateral wall',
     color: '#c74073',
     tissue: 'soft-tissue',
+    cutPattern: { kind: 'cellular', scale: 0.012, strength: 0.16 },
     summary:
       'A thin layer of three cell types, rich in blood vessels, on the outer wall of the cochlear duct.',
     details: [
@@ -283,6 +302,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Fluid spaces',
     color: '#b39ae6',
     tissue: 'fluid',
+    cutPattern: PLAIN,
     fluid: 'perilymph',
     summary:
       'The opening at the apex where the cochlear partition ends and scala vestibuli and scala tympani communicate.',
@@ -302,6 +322,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Bone & openings',
     color: '#d9c7a3',
     tissue: 'bone',
+    cutPattern: BONE,
     solidCutFace: true,
     summary:
       'The hard bone that encloses the inner ear. The cochlea is a spiral tunnel inside it, not a free-floating tube.',
@@ -325,6 +346,9 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Bone & openings',
     color: '#dcd1bd',
     tissue: 'bone',
+    cutPattern: BONE,
+    // One continuous bone with the capsule: in the section they read as one face.
+    cutFaceAs: 'otic-capsule',
     summary:
       'The conical bony core around which the cochlear canal winds. It carries the cochlear nerve and the spiral ganglion.',
     details: [
@@ -346,6 +370,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Bone & openings',
     color: '#bf80d9',
     tissue: 'membrane',
+    cutPattern: FIBROUS,
     summary:
       'A membrane-covered opening of the scala tympani into the middle ear, at the basal end of the cochlea.',
     details: [
@@ -367,6 +392,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Neural',
     color: '#e8c245',
     tissue: 'soft-tissue',
+    cutPattern: { kind: 'cellular', scale: 0.035, strength: 0.18 },
     summary:
       "The cell bodies of the hearing nerve's neurons, in Rosenthal's canal: a spiral channel in the modiolus, beside the root of the osseous spiral lamina.",
     details: [
@@ -388,6 +414,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Neural',
     color: '#f2db80',
     tissue: 'soft-tissue',
+    cutPattern: { kind: 'fibres', scale: 0.02, strength: 0.14 },
     summary:
       'The central processes of the spiral ganglion neurons, gathered into a trunk that runs down the core of the modiolus and leaves the cochlea for the internal auditory canal.',
     details: [
