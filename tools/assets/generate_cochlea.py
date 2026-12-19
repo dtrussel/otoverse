@@ -45,7 +45,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from glb import Mesh, write_glb  # noqa: E402
 
-GENERATOR_VERSION = "0.6.0"
+GENERATOR_VERSION = "0.7.0"
 
 
 @dataclass(frozen=True)
@@ -336,6 +336,44 @@ PARAMETERS: dict[str, Param] = {
         "illustrative",
         "Bone kept between the cavities of the neural tissue and the modiolus's surface or floor, "
         "so the core still reads as bone around them.",
+    ),
+    "surface_relief_wavelength": Param(
+        2.4,
+        "mm",
+        "illustrative",
+        "Longest wavelength of the gentle, irregular relief on the outer surfaces (a sum of a few "
+        "plane waves in fixed directions, shorter ones weaker), so the shells do not look "
+        "machine-smooth. A drawing choice, not a measured surface texture.",
+    ),
+    "capsule_relief": Param(
+        0.08,
+        "mm",
+        "illustrative",
+        "Largest departure of the capsule's outer surface from its smooth shell, outward or inward "
+        "(a sixth of the wall): enough to catch the light, far too little to thin the bone. The "
+        "flat base keeps none.",
+    ),
+    "modiolus_relief": Param(
+        0.025,
+        "mm",
+        "illustrative",
+        "Largest outward departure of the modiolus's surface from its smooth shape, horizontal so "
+        "its flat base stays flat; outward only, so the cavities for the neural tissue keep their "
+        "bone. Under half the bone left between the modiolus and the canal's cavity.",
+    ),
+    "cochlear_nerve_fascicles": Param(
+        7.0,
+        "count",
+        "qualitative",
+        "Number of shallow grooves round the nerve, suggesting bundles of fibres twisting with it. "
+        "The cochlear nerve is made of many such bundles; this number is a drawing choice.",
+    ),
+    "cochlear_nerve_groove": Param(
+        0.12,
+        "ratio",
+        "illustrative",
+        "Depth of the grooves between the nerve's bundles, as a share of its radius; cut inward only, "
+        "so the nerve never grows into the bone around it.",
     ),
     "capsule_basal_cut": Param(
         -5.0,
@@ -1045,6 +1083,42 @@ def sweep(
 
 
 # --------------------------------------------------------------------------
+# Surface relief: a gentle, deterministic irregularity for outer surfaces
+# --------------------------------------------------------------------------
+
+RELIEF_WAVES = 9
+RELIEF_GAIN = 2.5
+
+
+def _relief_waves() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Wave vectors, phases and weights: directions spread evenly over the sphere (a golden
+    spiral), wavelengths falling geometrically to a third of the longest, weights with them."""
+    k = np.arange(RELIEF_WAVES)
+    golden = math.pi * (3.0 - math.sqrt(5.0))
+    y = 1.0 - 2.0 * (k + 0.5) / RELIEF_WAVES
+    ring = np.sqrt(1.0 - y * y)
+    dirs = np.column_stack([ring * np.cos(golden * k), ring * np.sin(golden * k), y])
+    wavelengths = p("surface_relief_wavelength") * (1.0 / 3.0) ** (k / (RELIEF_WAVES - 1))
+    weights = wavelengths / wavelengths.sum()
+    phases = np.mod(k * 2.399963 + 0.7, 2 * math.pi)
+    return dirs * (2 * math.pi / wavelengths)[:, None], phases, weights
+
+
+def surface_relief(points: np.ndarray) -> np.ndarray:
+    """A smooth irregular field in [-1, 1] at each point (mm, OCF): the same everywhere for the
+    same point, so duplicated vertices move together and the surfaces stay closed."""
+    waves, phases, weights = _relief_waves()
+    # The plain sum mostly stays near zero; a soft saturation spreads it over the range without
+    # creasing it.
+    return np.tanh(RELIEF_GAIN * (np.sin(np.asarray(points, dtype=float) @ waves.T + phases) @ weights))
+
+
+def _smoothstep(x: np.ndarray) -> np.ndarray:
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
+# --------------------------------------------------------------------------
 # Modiolus: the bony core, shaped by the turns round it
 # --------------------------------------------------------------------------
 
@@ -1247,6 +1321,12 @@ class Modiolus:
             rz = self.outline(float(phi))
             side[j] = np.column_stack([rz[:, 0] * math.cos(phi), rz[:, 0] * math.sin(phi), rz[:, 1]])
         side[:, -1] = (0.0, 0.0, self.z_top)
+        # Relief: outward and horizontal, fading out towards the apex on the axis.
+        flat = side.reshape(-1, 3)
+        r = np.hypot(flat[:, 0], flat[:, 1])
+        grow = p("modiolus_relief") * (0.5 + 0.5 * surface_relief(flat)) * _smoothstep(r / 0.3)
+        flat[:, :2] *= (1.0 + grow / np.where(r > 0.0, r, 1.0))[:, None]
+        side = flat.reshape(side.shape)
         # Vertices: the side rings (the last point of each is the shared apex), then the base.
         pos = [side[:, :-1].reshape(-1, 3), np.array([[0.0, 0.0, self.z_top]])]
         apex = rings * (n - 1)
@@ -1502,8 +1582,25 @@ def nerve_profile(modiolus: Modiolus) -> tuple[np.ndarray, np.ndarray]:
     return zs[:end], radius[:end]
 
 
+def fascicle_grooves(zs: np.ndarray) -> np.ndarray:
+    """Share of the radius cut away at each height and azimuth (columns NERVE_STEP_DEG apart):
+    narrow grooves between broad bundles, turning with the nerve's twist and wandering a little
+    with the surface relief, so they do not read as machined flutes."""
+    phis = np.radians(np.arange(0.0, 360.0, NERVE_STEP_DEG))
+    twist = math.radians(p("cochlear_nerve_twist"))
+    z = np.asarray(zs, dtype=float)[:, None]
+    r = 0.5 * p("cochlear_nerve_diameter")
+    pts = np.stack([r * np.cos(phis)[None].repeat(len(z), 0), r * np.sin(phis)[None].repeat(len(z), 0), z.repeat(len(phis), 1)], axis=2)
+    wander = 0.6 * surface_relief(pts.reshape(-1, 3)).reshape(pts.shape[:2])
+    lobes = p("cochlear_nerve_fascicles") * (phis[None] - twist * z) + wander
+    groove = (0.5 + 0.5 * np.cos(lobes)) ** 6
+    depth = 0.75 + 0.25 * surface_relief(1.7 * pts.reshape(-1, 3)).reshape(pts.shape[:2])
+    return p("cochlear_nerve_groove") * groove * depth
+
+
 def nerve_geometry(modiolus: Modiolus, grow: float = 0.0) -> Geometry:
     zs, radii = nerve_profile(modiolus)
+    radii = radii * (1.0 - fascicle_grooves(zs))
     zs = zs.copy()
     zs[0] -= grow
     tip = float(zs[-1]) + 0.5 * float(zs[-1] - zs[-2]) + grow
@@ -1519,7 +1616,7 @@ def nerve_below(capsule_bottom: float) -> Geometry:
     twist = math.radians(p("cochlear_nerve_twist"))
     r0, oval = 0.5 * p("cochlear_nerve_diameter"), NERVE_OVALITY
     radii = np.array([r0 * (1 + oval * np.cos(2 * (phis - twist * (z - top)))) for z in zs])
-    return _tube(zs, radii)
+    return _tube(zs, radii * (1.0 - fascicle_grooves(zs)))
 
 
 def _convex_hull(points: np.ndarray) -> np.ndarray:
@@ -1574,6 +1671,8 @@ CAPSULE_STEP_DEG = 5.0
 # they have arrived.
 CAPSULE_MARCH_REACH = 9.0
 CAPSULE_MARCH_TOLERANCE = 1e-6
+# Height over which the capsule's relief fades in above its flat base.
+CAPSULE_RELIEF_FADE = 0.4
 
 
 def _polygon_sdf(poly: np.ndarray, pts: np.ndarray) -> np.ndarray:
@@ -1669,6 +1768,19 @@ class Capsule:
         hits[0], hits[-1] = (0.0, self.z_bot), (0.0, self.z_top)
         return hits
 
+    def _relieve(self, pts: np.ndarray) -> np.ndarray:
+        """The outer surface's points moved by the surface relief, along the ray in their own
+        half-plane from the point the profiles are traced towards: a point on the basal cut stays
+        in its plane, and the flat base stays where it is (the relief fades out above it)."""
+        r = np.hypot(pts[:, 0], pts[:, 1])
+        safe = np.where(r > 0.0, r, 1.0)
+        cos, sin = np.where(r > 0.0, pts[:, 0] / safe, 0.0), np.where(r > 0.0, pts[:, 1] / safe, 0.0)
+        dr, dz = r - self.origin[0], pts[:, 2] - self.origin[1]
+        length = np.hypot(dr, dz)
+        d = np.column_stack([dr * cos, dr * sin, dz]) / length[:, None]
+        fade = _smoothstep((pts[:, 2] - self.z_bot) / CAPSULE_RELIEF_FADE)
+        return pts + d * (p("capsule_relief") * fade * surface_relief(pts))[:, None]
+
     def outer(self) -> Geometry:
         phi0 = math.radians(p("capsule_basal_cut"))
         rings = int(round(360.0 / CAPSULE_STEP_DEG))
@@ -1696,7 +1808,7 @@ class Capsule:
                 count += 1
                 pos.append(to3d(phi, prof[i : i + 1]))
                 uvs.append(np.array([[j / rings, i / (n - 1)]]))
-        positions = np.vstack(pos)
+        positions = self._relieve(np.vstack(pos))
 
         tris, hints = [], []
 
@@ -1715,7 +1827,7 @@ class Capsule:
         surface = _orient(tris, positions, np.asarray(hints))
 
         # The basal cut: flat-shaded copies of the first and last profiles, joined ray by ray.
-        a_pts, b_pts = to3d(phis[0], first), to3d(phis[0], profiles[-1])
+        a_pts, b_pts = self._relieve(to3d(phis[0], first)), self._relieve(to3d(phis[0], profiles[-1]))
         base = len(positions)
         face_pos = np.vstack([a_pts, b_pts])
         face_tris = []
