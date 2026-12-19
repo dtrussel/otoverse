@@ -7,6 +7,7 @@ import {
   DoubleSide,
   FrontSide,
   IncrementWrapStencilOp,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -15,10 +16,13 @@ import {
   PlaneGeometry,
   ReplaceStencilOp,
   type BufferGeometry,
+  Quaternion,
   Vector3,
 } from 'three'
 import { useExplorer } from '../app/explorerStore'
 import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
+import { cutPattern } from './cutPattern'
+import { applyCutPattern } from './cutPatternShader'
 import { surfaceColor } from './structureLook'
 import { emphasis, hasCutFace, isEmphasised } from './structureStyle'
 
@@ -31,6 +35,19 @@ interface Cap {
   id: CochleaStructureId
   stencil: Mesh[]
   cap: Mesh<PlaneGeometry, MeshStandardMaterial>
+}
+
+/**
+ * Orientation of a cap: in the plane, with local +Y along the modiolar axis (world +Y) where the
+ * plane contains it, so nerve fibres in the texture run along the modiolus.
+ */
+function capOrientation(plane: Plane): Quaternion {
+  const normal = plane.normal.clone().normalize()
+  const up = new Vector3(0, 1, 0).projectOnPlane(normal)
+  if (up.lengthSq() < 1e-6) return new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), normal)
+  up.normalize()
+  const side = new Vector3().crossVectors(up, normal)
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(side, up, normal))
 }
 
 function stencilPass(geometry: BufferGeometry, plane: Plane, back: boolean, order: number): Mesh {
@@ -56,7 +73,7 @@ function stencilPass(geometry: BufferGeometry, plane: Plane, back: boolean, orde
  * Solid cut faces for the mid-modiolar section: without them the clipped scalae read as open,
  * translucent shells. Classic stencil capping (three.js `webgl_clipping_stencil`): each closed
  * mesh marks the pixels where the plane lies inside it, and a plane in the structure's colour
- * fills them. Requires a stencil buffer (`gl.stencil`) and closed, consistently wound meshes,
+ * fills them, with a procedural texture of its tissue (`cutPattern`). Requires a stencil buffer (`gl.stencil`) and closed, consistently wound meshes,
  * which the generator tests.
  */
 export function SectionCaps({
@@ -85,9 +102,10 @@ export function SectionCaps({
           stencilZFail: ReplaceStencilOp,
           stencilZPass: ReplaceStencilOp,
         })
+        applyCutPattern(material, cutPattern(id))
         const cap = new Mesh(new PlaneGeometry(CAP_SIZE, CAP_SIZE), material)
         cap.renderOrder = order + 1
-        cap.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), plane.normal)
+        cap.quaternion.copy(capOrientation(plane))
         plane.coplanarPoint(cap.position)
         return {
           id,
