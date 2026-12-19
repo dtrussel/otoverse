@@ -26,7 +26,7 @@ dissect layer by layer and annotate.
 - Tonotopy overlay (Greenwood 1990) with hover read-out of characteristic frequency
 - Mid-modiolar section: clips the model through the modiolar axis to show all three scalae,
   with tissue textures on the cut faces
-- Meshopt-compressed model (3 MB gzipped), checked against a 10 MB budget in CI
+- Meshopt-compressed model (about 3.3 MB gzipped), checked against a 10 MB budget in CI
 - Keyboard: `Esc` deselect · `R` reset view · `L` labels · `T` tonotopy · `S` section
 
 ![Section close-up: the cochlear duct with the organ of Corti and tectorial membrane](docs/images/section-close-up.jpg)

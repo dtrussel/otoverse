@@ -44,14 +44,31 @@ first frame; later hash changes dispatch `restoreLink`.
 ## Data flow for a structure
 
 1. Generator emits a mesh named `<id>` and a manifest entry `{ id, anchor, bounds }`.
-2. `content/cochleaStructures.ts` holds the educational entry for `<id>` (text, colour,
-   tissue, geometry status, references, default visibility/opacity). The tissue sets the
-   material in the scene.
+2. `content/cochleaStructures.ts` holds everything known about `<id>` as content: text, colour,
+   tissue, geometry status, references, default visibility/opacity, and the facts the scene
+   reads from it: `tissue` (material), `cutPattern` (histological texture of its cut face,
+   `content/cutPatterns.ts`), `cutFaceAs` (another structure whose cut face it continues),
+   `solidCutFace`, `micro` (labelled only close up) and `tonotopic` (carries the frequency map).
 3. `scene/CochleaModel.tsx` finds meshes by name, assigns materials, applies display state,
    and routes pointer events to the reducer.
 4. `scene/StructureLabels.tsx` places an HTML label at the manifest anchor.
 
-Adding a structure = steps 1–2. Tests fail if ids drift apart.
+Adding a structure, every step (the compiler or a test catches each one you miss, except the
+last two):
+
+1. Generator: a profile or builder, an entry in `build()`, an anchor and a section anchor
+   (`tools/assets/generate_cochlea.py`), a colour in `STRUCTURE_COLORS` (the fallback material
+   for third-party viewers) and the id in the generator test's `EXPECTED`.
+2. Content: the id in `COCHLEA_STRUCTURE_IDS` and an entry in `COCHLEA_STRUCTURES`, with its
+   `cutPattern` and any of the optional facts above.
+3. Scene: its draw order in `RENDER_ORDER` (`scene/CochleaModel.tsx`).
+4. If it encloses other structures (like the otic capsule), add it to `ENCLOSING` in the same
+   file, so it draws front faces only.
+5. If it is cut by the section, add it to `SECTIONED` in the generator, so it gets a label on
+   the cut face.
+
+Then `npm run assets && npm run check`. `content.test.ts` fails if mesh names and content ids
+drift apart.
 
 ## Coordinates
 
@@ -97,22 +114,44 @@ documented transform into OCF (see roadmap).
   draws the cut faces solid with the stencil-capping technique (needs a stencil buffer and
   closed, consistently wound meshes, which the generator tests). Raycasting ignores clipping,
   so `CochleaModel` skips hits on the clipped side and picks a cut face by the same parity test
-  the caps use (`scene/sectionPick.ts`). Shells below 20 % opacity get no cap, like picking. Labels move to the generated section anchors.
+  the caps use (`scene/sectionPick.ts`). Shells below 20 % opacity get no cap, like picking,
+  except structures whose content asks for a `solidCutFace` (the otic capsule): their cut face
+  is drawn and pickable at any opacity, as bone reads in a histological slice. Labels move to
+  the generated section anchors.
+- **Micro-structure labels**: the organ of Corti and the tectorial membrane (`micro` in their
+  content) are too small to label legibly at the scale of the whole cochlea. Their labels show
+  only in the close-up views (`CLOSE_UP_VIEWS` in `domain/views.ts`, the Section close-up) and
+  while they are selected or hovered.
+- **Tonotopy** colours every structure whose content sets `tonotopic` (the basilar membrane and
+  the organ of Corti); the frequency probe reads the same structures. The generator gives the
+  organ the membrane's `uv.x` (`sweep(…, uv_span=…)`), tested within 0.1 %.
+
+## Dependencies
+
+Runtime: React, three.js, `@react-three/fiber`, `@react-three/drei`,
+`@react-three/postprocessing` and its peer `postprocessing` (the effect passes it wraps; it must
+be installed alongside it). The GLB is decoded with three's own `MeshoptDecoder`. Development
+only: `meshoptimizer` (the asset post-step, ADR-0005), Vite, TypeScript, Vitest, Playwright,
+ESLint and Prettier. Ask before adding a runtime dependency (AGENTS.md).
 
 ## Performance budget
 
 Spec #17: GLB ≤ 10 MB gzipped, 60 fps on a recent iPad and on a laptop with an integrated GPU,
 first render ≤ 3 s on broadband.
 
-| Measure                     | Value (2026-12-19)                   | How                                    |
-| --------------------------- | ------------------------------------ | -------------------------------------- |
-| `cochlea.glb`               | 4.6 MB raw, 3.0 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
-| Before compression          | 9.2 MB raw, 4.7 MB gzipped           | generator output                       |
-| Main JS chunk               | 1.44 MB raw, 0.40 MB gzipped         | `npm run build`                        |
-| Frame rate, target hardware | not measured yet                     | manual, see below                      |
-| First render on broadband   | not measured yet                     | manual, see below                      |
+| Measure                     | Value (2026-12-19)                     | How                                    |
+| --------------------------- | -------------------------------------- | -------------------------------------- |
+| `cochlea.glb`               | 5.07 MB raw, 3.26 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
+| Before compression          | 10.15 MB raw, 5.23 MB gzipped          | generator output (manifest `asset`)    |
+| Main JS chunk               | 1.44 MB raw, 0.40 MB gzipped           | `npm run build`                        |
+| Effects chunk (lazy)        | 0.40 MB raw, 0.19 MB gzipped           | `npm run build`                        |
+| Frame rate, target hardware | **pending**: not measured yet          | manual, see below                      |
+| First render on broadband   | **pending**: not measured yet          | manual, see below                      |
 
-Frame rate and first render can only be measured on real devices; CI and the agent containers
+Sizes are decimal megabytes (10⁶ bytes), gzip level 9, measured at generator version 0.10.0.
+
+**Pending:** the frame-rate and first-render targets of spec #17 (#23, #26) are not verified.
+They can only be measured on real devices; CI and the agent containers
 render with SwiftShader (software WebGL), whose timings say nothing about a GPU. To measure:
 open the production build (`npm run build && npm run preview -- --host`) on the device, orbit
 continuously for 10 s in Overview and in Section close-up, and read the frame rate from the
@@ -129,6 +168,12 @@ browser and result in this table.
 | Domain logic, content links | Vitest                                               | `src/**/*.test.ts`       |
 | Panels (no WebGL)           | Vitest + Testing Library                             | `src/ui/*.test.tsx`      |
 | User flows, real WebGL      | Playwright (desktop + tablet viewports, SwiftShader) | `e2e/`                   |
+
+Selection highlighting on a textured cut face is checked in two halves: the E2E tests select
+structures by clicking their cut faces (the details panel opens), and the unit tests of
+`cutFaceColor` and `emphasis` (`scene/structureLook.test.ts`, `scene/structureStyle.test.ts`)
+check the colour and glow the selected cap gets. The rendered pixels are not compared: under
+SwiftShader with post-processing that would be brittle.
 
 ## Deployment
 

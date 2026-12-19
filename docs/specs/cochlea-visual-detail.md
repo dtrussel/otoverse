@@ -116,7 +116,8 @@ at low opacity so the scalae stay visible.
   cut by the mid-modiolar section and get a section cap, and defaults to about 15 % opacity.
 - **Look.** Medical-illustration realism. Materials keep their key colour as a tint; hover and
   selection show the key colour at full strength. No colour-mode toggle.
-- **Post-processing.** `@react-three/postprocessing` is an approved runtime dependency. It is
+- **Post-processing.** `@react-three/postprocessing` is an approved runtime dependency, with its
+  required peer `postprocessing` (added in implementation). It is
   lazy-loaded, off when `prefers-reduced-motion` is set, and dropped automatically when the
   frame rate during continuous rendering falls. No quality control in the UI. (drei's
   `PerformanceMonitor` was the first choice; it misreads the idle gaps of on-demand rendering
@@ -129,7 +130,9 @@ at low opacity so the scalae stay visible.
   Display stay as they are, so existing deep links keep their meaning. New Structures get
   default Display entries; links only encode differences from them.
 - **Render order and picking.** New Structures join the render-order table; the faint-shell
-  pick-through rule applies to the capsule like other translucent shells.
+  pick-through rule applies to the capsule like other translucent shells. Exception (added in
+  implementation): the capsule's cut face is solid and pickable at any opacity while the
+  section is shown, so the bone reads as bone in the slice (`solidCutFace`).
 - **Performance budget.** GLB ≤ 10 MB gzipped (raised from 3 MB on 2026-12-19 for the added detail; meshopt compression, brought forward from roadmap
   item 10), 60 fps on a recent iPad and on a laptop with an integrated GPU, first render ≤ 3 s
   on broadband. A compression tool, if needed, is a dev dependency; the committed-asset

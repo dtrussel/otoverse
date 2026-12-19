@@ -14,7 +14,7 @@ npm run assets        # writes public/models/cochlea.glb and src/content/generat
 npm run assets:test   # geometry + glTF validity + "committed asset is up to date" + size budget
 ```
 
-`npm run assets` runs two steps: the Python generator writes a plain GLB, then
+`npm run assets` runs two steps (ADR-0005): the Python generator writes a plain GLB, then
 `tools/assets/compress_glb.mjs` (Node, dev dependency `meshoptimizer`) rewrites it in place with
 meshopt compression. The asset tests need `node` on the path for the second step.
 
@@ -58,15 +58,26 @@ meshopt compression. The asset tests need `node` on the path for the second step
 - One node and one mesh per anatomical structure. The node/mesh **name is the structure id**
   used by the app.
 - Attributes: `POSITION` (mm, Y-up), `NORMAL`, `TEXCOORD_0`. `uv.x` is the relative position
-  along the structure from its basal end (0) to its apical end (1). `uv.y` runs around the cross-section.
+  along the structure from its basal end (0) to its apical end (1), by the length of the
+  canal's centre line. The organ of Corti, which carries the tonotopic map, takes the basilar
+  membrane's instead (`uv_span`), so both read the same fraction of the partition at each angle. `uv.y` runs around the cross-section.
 - Materials in the file are neutral defaults for third-party viewers. The app replaces them.
 
 ## Adding a structure
 
-1. Add a profile or builder in the generator, then add it to `build()` with a new id and an anchor.
-2. Add a colour in `STRUCTURE_COLORS` and a test expectation.
-3. Add a content entry in `src/content/cochleaStructures.ts` (including `geometry.status`).
-4. `npm run assets && npm run check`.
+1. Add a profile or builder in the generator, then add it to `build()` with a new id, an anchor
+   and a section anchor. If the section cuts it, add it to `SECTIONED`.
+2. Add a colour in `STRUCTURE_COLORS` (the fallback material for third-party viewers; the app
+   uses the content colour) and the id to `EXPECTED` in `test_generate_cochlea.py`.
+3. Add the id to `COCHLEA_STRUCTURE_IDS` and a content entry in
+   `src/content/cochleaStructures.ts`: `geometry.status`, `tissue`, `cutPattern`, and any of
+   `cutFaceAs`, `solidCutFace`, `micro`, `tonotopic`.
+4. Add its draw order to `RENDER_ORDER` in `src/scene/CochleaModel.tsx`, and the id to
+   `ENCLOSING` there if it encloses other structures.
+5. `npm run assets && npm run check`.
+
+The full list, with what each fact does, is in
+[architecture.md](./architecture.md#data-flow-for-a-structure).
 
 ## Changing the generator
 
