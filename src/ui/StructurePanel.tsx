@@ -66,11 +66,10 @@ export function StructurePanel() {
                     {group}
                   </button>
                 </h3>
-                {expanded && (
-                  <ul id={listId}>
-                    {COCHLEA_STRUCTURE_IDS.filter(
-                      (id) => COCHLEA_STRUCTURES[id].group === group,
-                    ).map((id) => {
+                {/* Hidden rather than unmounted, so the button's aria-controls target exists. */}
+                <ul id={listId} hidden={!expanded}>
+                  {COCHLEA_STRUCTURE_IDS.filter((id) => COCHLEA_STRUCTURES[id].group === group).map(
+                    (id) => {
                       const s = COCHLEA_STRUCTURES[id]
                       const d = display[id]
                       const isSelected = selected === id
@@ -134,9 +133,9 @@ export function StructurePanel() {
                           )}
                         </li>
                       )
-                    })}
-                  </ul>
-                )}
+                    },
+                  )}
+                </ul>
               </div>
             )
           })}

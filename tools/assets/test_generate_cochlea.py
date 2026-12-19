@@ -41,6 +41,17 @@ class BuildFixture(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
+    def mesh(self, name):
+        node = next(n for n in self.doc["nodes"] if n["name"] == name)
+        prim = self.doc["meshes"][node["mesh"]]["primitives"][0]
+        pos = read_accessor(self.doc, self.bin, prim["attributes"]["POSITION"]).astype(float)
+        return pos, read_accessor(self.doc, self.bin, prim["indices"]).reshape(-1, 3)
+
+
+def model_spiral() -> "gen.Spiral":
+    theta_max = math.radians(gen.p("angular_length"))
+    return gen.Spiral.fit(gen.p("basal_turn_diameter"), theta_max, gen.p("apex_lateral_radius"))
+
 
 class SpiralModelTest(unittest.TestCase):
     def test_fit_reproduces_basal_turn_diameter_and_apex_radius(self):
@@ -193,12 +204,6 @@ def crossings(points: np.ndarray, pos: np.ndarray, tri: np.ndarray) -> np.ndarra
 
 
 class OticCapsuleTest(BuildFixture):
-    def mesh(self, name):
-        node = next(n for n in self.doc["nodes"] if n["name"] == name)
-        prim = self.doc["meshes"][node["mesh"]]["primitives"][0]
-        pos = read_accessor(self.doc, self.bin, prim["attributes"]["POSITION"]).astype(float)
-        return pos, read_accessor(self.doc, self.bin, prim["indices"]).reshape(-1, 3)
-
     def test_capsule_encloses_and_clears_every_other_structure(self):
         # A point in a cavity of the bone crosses its surface an even, non-zero number of times:
         # inside the outer surface (enclosed) but not in the bone itself (clear).
@@ -212,8 +217,7 @@ class OticCapsuleTest(BuildFixture):
 
     def test_bone_lies_between_the_canal_and_the_outer_surface(self):
         # Sanity check of the test above: points in the bone lateral to each turn count as inside.
-        theta_max = math.radians(gen.p("angular_length"))
-        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), theta_max, gen.p("apex_lateral_radius"))
+        s = model_spiral()
         mid = 0.5 * (gen.p("capsule_wall") + gen.p("capsule_clearance"))
 
         def lateral(t):
@@ -223,10 +227,6 @@ class OticCapsuleTest(BuildFixture):
         pts = gen.ocf_to_gltf(np.array([lateral(math.radians(a)) for a in (90, 450, 800)]))
         np.testing.assert_array_equal(crossings(pts, *self.mesh("otic-capsule")) % 2, 1)
 
-    def test_capsule_section_label_lies_in_the_bone(self):
-        anchor = next(s["sectionAnchor"] for s in self.manifest["structures"] if s["id"] == "otic-capsule")
-        self.assertEqual(int(crossings(np.array([anchor]), *self.mesh("otic-capsule"))[0]) % 2, 1)
-
     def test_model_height_leaves_out_what_lies_outside_the_canal(self):
         # The capsule is context around the canal; the reported height is the canal's own.
         others = [s for s in self.manifest["structures"] if s["id"] not in gen.OUTSIDE_CANAL]
@@ -235,7 +235,7 @@ class OticCapsuleTest(BuildFixture):
         self.assertAlmostEqual(self.manifest["derived"]["modelHeight_mm"], top - bottom, places=2)
 
 
-class SoftTissueTest(OticCapsuleTest):
+class SoftTissueTest(BuildFixture):
     """The lateral wall and the limbus sit between the fluid spaces and the bone."""
 
     NEIGHBOURS = {
@@ -259,19 +259,25 @@ class SoftTissueTest(OticCapsuleTest):
 
     def test_strial_area_falls_in_the_measured_human_range(self):
         # Kurata et al. 2016 (6535-9105 um2) and Pillutla et al. 2019 bracket about 0.005-0.02 mm2.
-        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), math.radians(gen.p("angular_length")), gen.p("apex_lateral_radius"))
+        s = model_spiral()
         for deg in (10, 360, 720, 880):
             ring = np.array([pt for seg in gen.profile_stria(s, math.radians(deg)) for pt in seg])
             area = 0.5 * abs(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1]))
             self.assertTrue(0.005 <= area <= 0.02, f"{deg} deg: {area:.4f} mm2")
 
     def test_spiral_ligament_is_thickest_at_the_partition(self):
-        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), math.radians(gen.p("angular_length")), gen.p("apex_lateral_radius"))
-        prof = [pt for seg in gen.profile_spiral_ligament(s, 1.0) for pt in seg]
-        inner, outer = np.array(prof[:16]), np.array(prof[18:34][::-1])
-        thickness = np.linalg.norm(outer - inner, axis=1)
-        self.assertEqual(int(np.argmax(thickness)), 7 if thickness[7] >= thickness[8] else 8)
-        self.assertGreaterEqual(float(thickness.min()), gen.p("min_drawn_thickness") * 0.5)
+        s = model_spiral()
+        for deg in (10, 450, 880):
+            inner, _, outer, _ = gen.profile_spiral_ligament(s, math.radians(deg))
+            thickness = np.linalg.norm(np.array(outer[::-1]) - np.array(inner), axis=1)
+            middle = gen.LIGAMENT_SAMPLES // 2
+            self.assertIn(int(np.argmax(thickness)), (middle - 1, middle))
+            self.assertGreaterEqual(float(thickness.min()), gen.p("min_drawn_thickness"))
+
+    def test_section_labels_lie_inside_their_own_cut_face(self):
+        for name in ("otic-capsule", *self.NEIGHBOURS):
+            anchor = next(s["sectionAnchor"] for s in self.manifest["structures"] if s["id"] == name)
+            self.assertEqual(int(crossings(np.array([anchor]), *self.mesh(name))[0]) % 2, 1, name)
 
 
 class CpuIndependenceTest(unittest.TestCase):

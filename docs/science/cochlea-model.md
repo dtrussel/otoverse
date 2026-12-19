@@ -13,31 +13,31 @@ Each parameter is tagged in code and in the generated manifest:
 - **qualitative**: a well-established trend; the magnitude is our choice
 - **illustrative**: chosen for a plausible, legible shape; not taken from a measurement
 
-| Parameter                                  | Value                     | Status       | Basis                                                           |
-| ------------------------------------------ | ------------------------- | ------------ | --------------------------------------------------------------- |
-| Basal turn diameter _A_                    | 9.23 mm                   | sourced      | Mean _A_ (SD 0.53, range 7.9–10.8 mm), Escudé et al. 2006       |
-| Angular length                             | 929° (≈2.6 turns)         | sourced      | Mean from corrosion casts (range 774–1037°), Erixon et al. 2009 |
-| Apex lateral-wall radius                   | 1.0 mm                    | illustrative | Sets the taper of the spiral                                    |
-| Canal half-width (base → apex)             | 0.95 → 0.45 mm            | illustrative |                                                                 |
-| Canal aspect (height / width)              | 0.85                      | illustrative |                                                                 |
-| Centre-line rise                           | 3.0 mm, exponent 1.25     | illustrative | Basal turn flatter than apical turns                            |
-| Osseous spiral lamina share of canal width | 55 % → 25 %               | qualitative  | Basilar membrane widens from base to apex                       |
-| Reissner's membrane lateral attachment     | 55 % of upper half-height | illustrative |                                                                 |
-| Helicotrema extent                         | 25°                       | illustrative |                                                                 |
-| Partition thickness                        | 0.04 mm                   | illustrative | Rendering only                                                  |
-| Stria vascularis thickness                 | 0.03 mm                   | qualitative  | Human strial areas (Kurata et al. 2016) ÷ drawn strial height   |
-| Stria lower end                            | 25 % of Reissner's height | illustrative | Leaves room for the spiral prominence below                     |
-| Spiral ligament thickness (base → apex)    | 0.25 → 0.12 mm            | illustrative | No measured human value; clearly thicker than the stria         |
-| Spiral ligament extent                     | ±70° round the section    | illustrative | Reaches above Reissner's attachment and below the partition     |
-| Spiral ligament taper                      | 0.3                       | illustrative | Crescent, thickest at the partition                             |
-| Spiral limbus width                        | 35 % of the lamina        | illustrative | No measured human value                                         |
-| Spiral limbus height                       | 0.08 mm                   | illustrative | No measured human value                                         |
-| Minimum drawn thickness                    | 0.03 mm                   | illustrative | Keeps thin soft tissue visible                                  |
-| Contact gap                                | 0.005 mm                  | illustrative | Rendering only: keeps neighbouring surfaces apart               |
-| Modiolus clearance from the canal          | 0.1 mm                    | illustrative | Room for the otic capsule between the two                       |
-| Otic capsule wall beyond the canal         | 0.5 mm                    | illustrative | Legible shell; the real capsule has no outer surface            |
-| Otic capsule clearance                     | 0.03 mm                   | illustrative | Rendering only: keeps bone and fluid surfaces apart             |
-| Otic capsule basal cut                     | −5°                       | illustrative | Flat end just beyond the canal's basal end                      |
+| Parameter                                  | Value                     | Status       | Basis                                                                          |
+| ------------------------------------------ | ------------------------- | ------------ | ------------------------------------------------------------------------------ |
+| Basal turn diameter _A_                    | 9.23 mm                   | sourced      | Mean _A_ (SD 0.53, range 7.9–10.8 mm), Escudé et al. 2006                      |
+| Angular length                             | 929° (≈2.6 turns)         | sourced      | Mean from corrosion casts (range 774–1037°), Erixon et al. 2009                |
+| Apex lateral-wall radius                   | 1.0 mm                    | illustrative | Sets the taper of the spiral                                                   |
+| Canal half-width (base → apex)             | 0.95 → 0.45 mm            | illustrative |                                                                                |
+| Canal aspect (height / width)              | 0.85                      | illustrative |                                                                                |
+| Centre-line rise                           | 3.0 mm, exponent 1.25     | illustrative | Basal turn flatter than apical turns                                           |
+| Osseous spiral lamina share of canal width | 55 % → 25 %               | qualitative  | Basilar membrane widens from base to apex                                      |
+| Reissner's membrane lateral attachment     | 55 % of upper half-height | illustrative |                                                                                |
+| Helicotrema extent                         | 25°                       | illustrative |                                                                                |
+| Partition thickness                        | 0.04 mm                   | illustrative | Rendering only                                                                 |
+| Stria vascularis thickness                 | 0.03 mm                   | qualitative  | Human strial areas (Kurata et al. 2016) ÷ drawn strial height                  |
+| Stria lower end                            | 25 % of Reissner's height | illustrative | Leaves room for the spiral prominence below                                    |
+| Spiral ligament thickness (base → apex)    | 0.25 → 0.12 mm            | illustrative | No measured human value; clearly thicker than the stria                        |
+| Spiral ligament extent                     | ±70° round the section    | illustrative | Reaches above Reissner's attachment and below the partition                    |
+| Spiral ligament taper                      | 0.3                       | illustrative | Extra half-height of the outer boundary: a crescent, thickest at the partition |
+| Spiral limbus width                        | 35 % of the lamina        | illustrative | No measured human value                                                        |
+| Spiral limbus height                       | 0.08 mm                   | illustrative | No measured human value; at most half its width, so a mound near the apex      |
+| Minimum drawn thickness                    | 0.03 mm                   | illustrative | Keeps thin soft tissue visible                                                 |
+| Contact gap                                | 0.005 mm                  | illustrative | Rendering only: keeps neighbouring surfaces apart                              |
+| Modiolus clearance from the canal          | 0.1 mm                    | illustrative | Room for the otic capsule between the two                                      |
+| Otic capsule wall beyond the canal         | 0.5 mm                    | illustrative | Legible shell; the real capsule has no outer surface                           |
+| Otic capsule clearance                     | 0.03 mm                   | illustrative | Rendering only: keeps bone and fluid surfaces apart                            |
+| Otic capsule basal cut                     | −5°                       | illustrative | Flat end just beyond the canal's basal end                                     |
 
 The values marked _sourced_ were checked against the papers' abstracts or bibliographic records
 (see [references](./references.md)), not the full texts.

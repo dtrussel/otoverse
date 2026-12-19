@@ -44,7 +44,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from glb import Mesh, write_glb  # noqa: E402
 
-GENERATOR_VERSION = "0.2.0"
+GENERATOR_VERSION = "0.3.0"
 
 
 @dataclass(frozen=True)
@@ -145,8 +145,8 @@ PARAMETERS: dict[str, Param] = {
         0.3,
         "ratio",
         "illustrative",
-        "Thickness of the spiral ligament at its upper and lower ends, relative to its thickness at "
-        "the partition: a crescent.",
+        "Extra half-height of the spiral ligament's outer boundary, as a fraction of its thickness at "
+        "the partition: sets how much the crescent thins towards its ends.",
     ),
     "stria_thickness": Param(
         0.03,
@@ -329,8 +329,10 @@ def _limbus(spiral: Spiral, t: float) -> list[tuple[float, float]]:
     g, c = p("partition_thickness") / 2, p("contact_gap")
     lu = _limbus_u(spiral, t)
     width = p("limbus_width") * 2 * w * float(spiral.osl_fraction(t))
-    height = _thick(p("limbus_height"))
+    # Never taller than half its width, so it stays a mound where the lamina narrows near the apex.
+    height = _thick(min(p("limbus_height"), 0.5 * width))
     base = g + c
+    # Illustrative shape: the crest 45 % of the way in from the lateral side, the lip at 75 % height.
     return [(lu - width, base), (lu - 0.45 * width, base + height), (lu - c, base + 0.75 * height), (lu - c, base)]
 
 
@@ -360,6 +362,7 @@ def _offset_polyline(pts: list[tuple[float, float]], d: float) -> list[tuple[flo
     out = [q[0] + d * n[0]]
     for k in range(1, len(q) - 1):
         m = n[k - 1] + n[k]
+        assert np.dot(m, n[k]) > 0.5, "corner too sharp for a mitred offset"
         out.append(q[k] + d * m / np.dot(m, n[k]))
     out.append(q[-1] + d * n[-1])
     return [(float(u), float(v)) for u, v in out]
@@ -376,6 +379,9 @@ def profile_scala_media(spiral: Spiral, t: float) -> Profile:
     return [[heel, lateral[0]], lateral, [lateral[-1], lip], [lip, heel]]
 
 
+STRIA_SAMPLES = 10
+
+
 def profile_stria(spiral: Spiral, t: float) -> Profile:
     """A band on the lateral wall of the scala media, from above the spiral prominence to Reissner's
     membrane."""
@@ -384,9 +390,17 @@ def profile_stria(spiral: Spiral, t: float) -> Profile:
     _, _, phi = _reissner_lateral(spiral, t)
     d = _stria_inset(spiral, t)
     a0 = math.asin(p("stria_lower_end") * math.sin(phi))
-    inner = _arc(a0, phi, 10, w - d + c, h - d + c)
-    outer = _arc(phi, a0, 10, w - c, h - c)
+    inner = _arc(a0, phi, STRIA_SAMPLES, w - d + c, h - d + c)
+    outer = _arc(a0, phi, STRIA_SAMPLES, w - c, h - c)[::-1]
     return [inner, [inner[-1], outer[0]], outer, [outer[-1], inner[0]]]
+
+
+def band_midpoint(profile: Profile, k: int) -> tuple[float, float]:
+    """For a band profile (inner side, joint, outer side reversed, joint): the point midway between
+    the k-th inner point and the outer point facing it. It lies inside the band."""
+    inner, _, outer, _ = profile
+    (u0, v0), (u1, v1) = inner[k], outer[len(outer) - 1 - k]
+    return (u0 + u1) / 2, (v0 + v1) / 2
 
 
 def _lateral_wall(spiral: Spiral, t: float) -> tuple[float, float, float]:
@@ -966,8 +980,8 @@ SECTION_LABEL_ANGLES_DEG = {
     "basilar-membrane": 545.0,
     "osseous-spiral-lamina": 365.0,
 }
-# The otic capsule is labelled in the bone above and lateral to the middle turn, where the 185°
-# cut meets it: clear of the canal labels, which sit inside or beside the canal.
+# The otic capsule is labelled in the bone above and lateral to the middle turn, on the cut face
+# (545° = 185° + one turn): clear of the canal labels, which sit inside or beside the canal.
 CAPSULE_SECTION_LABEL_DEG = 545.0
 SECTIONED = (*SECTION_LABEL_ANGLES_DEG, "otic-capsule", "spiral-ligament", "stria-vascularis", "spiral-limbus")
 
@@ -1020,23 +1034,17 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         w, h = wh(t_deg)
         return anchor(t_deg, u_frac * w, v_frac * h)
 
-    def outline_anchor(profile_fn, t_deg: float, i: int, j: int) -> list[float]:
-        """Midway between two points of a structure's outline at angle t: a point inside it."""
-        pts = [pt for seg in profile_fn(spiral, deg(t_deg)) for pt in seg]
-        (u0, v0), (u1, v1) = pts[i], pts[j]
-        return anchor(t_deg, (u0 + u1) / 2, (v0 + v1) / 2)
-
     def ligament_anchor(t_deg: float, k: int) -> list[float]:
-        # The k-th inner point (of 16, from the bottom) and the outer point facing it.
-        return outline_anchor(profile_spiral_ligament, t_deg, k, 16 + 2 + (15 - k))
+        # Across the band at its k-th point from the bottom.
+        return anchor(t_deg, *band_midpoint(profile_spiral_ligament(spiral, deg(t_deg)), k))
 
     def stria_anchor(t_deg: float) -> list[float]:
-        # Halfway up: inner point 5 of 10 and the outer point facing it.
-        return outline_anchor(profile_stria, t_deg, 5, 10 + 2 + 4)
+        return anchor(t_deg, *band_midpoint(profile_stria(spiral, deg(t_deg)), STRIA_SAMPLES // 2))
 
     def limbus_anchor(t_deg: float) -> list[float]:
         # The middle of the limbus: between its foot and its lip.
-        return outline_anchor(profile_limbus, t_deg, 0, 4)
+        foot, _, lip, _ = _limbus(spiral, deg(t_deg))
+        return anchor(t_deg, (foot[0] + lip[0]) / 2, (foot[1] + lip[1]) / 2)
 
     t_hel = math.degrees((t_part + theta_max) / 2)
     _, h_hel = wh(t_hel)
@@ -1047,7 +1055,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "modiolus": [0.0, round(float(spiral.center_z(t_part)) * 0.55, 4), 0.0],
         # On the outer surface, lateral to the basal turn and facing the default camera.
         "otic-capsule": anchor(45.0, wh(45.0)[0] + p("capsule_wall"), 0.0),
-        "spiral-ligament": ligament_anchor(330.0, 8),
+        "spiral-ligament": ligament_anchor(330.0, LIGAMENT_SAMPLES // 2),
         "stria-vascularis": stria_anchor(80.0),
         "spiral-limbus": limbus_anchor(110.0),
     }

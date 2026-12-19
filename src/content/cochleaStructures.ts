@@ -204,7 +204,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'A thin layer of three cell types, rich in blood vessels, on the outer wall of the cochlear duct.',
     details: [
       'It pumps potassium into the endolymph and creates the endocochlear potential, about +80 to +100 mV: the “battery” that drives the hair cells.',
-      'Drawn at roughly true thickness, a few hundredths of a millimetre, derived from measured human cross-sectional areas.',
+      'Drawn a few hundredths of a millimetre thick: measured human cross-sectional areas, spread over an illustrative height, give a thickness of this order.',
     ],
     clinical:
       'With age the stria can shrink (strial presbycusis), classically linked to a flat hearing loss; a large human study found, however, that loss of hair cells explains most age-related hearing loss.',

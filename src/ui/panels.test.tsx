@@ -57,7 +57,9 @@ describe('structure list and information panel', () => {
     fireEvent.click(group)
     expect(group.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('button', { name: 'Otic capsule' })).toBeNull()
-    expect(screen.queryByLabelText('Opacity of Modiolus')).toBeNull()
+    expect(screen.queryByRole('slider', { name: 'Opacity of Modiolus' })).toBeNull()
+    // The folded list stays in the page, hidden, so aria-controls still points at it.
+    expect(document.getElementById(group.getAttribute('aria-controls') ?? '')?.hidden).toBe(true)
     // Other groups stay open.
     expect(screen.getByRole('button', { name: 'Scala tympani' })).toBeTruthy()
 

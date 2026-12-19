@@ -1,5 +1,6 @@
 import {
   Box3,
+  BufferGeometry,
   DoubleSide,
   Mesh,
   MeshBasicMaterial,
@@ -13,7 +14,8 @@ const raycaster = new Raycaster()
 const crossing = new Vector3()
 const box = new Box3()
 /** Stands in for each candidate while counting, so back faces count whatever its material. */
-const probe = new Mesh(undefined, new MeshBasicMaterial({ side: DoubleSide }))
+const idle = new BufferGeometry()
+const probe = new Mesh(idle, new MeshBasicMaterial({ side: DoubleSide }))
 
 /**
  * The structure whose cut face (drawn by SectionCaps) lies under `ray`, or null.
@@ -42,7 +44,12 @@ export function cutFaceAt<Id extends string>(
     const beyond = raycaster
       .intersectObject(probe, false)
       .filter((hit) => hit.distance > distance).length
-    if (beyond % 2 === 1) return { id, mesh, point: crossing.clone(), distance }
+    if (beyond % 2 === 1) {
+      probe.geometry = idle
+      return { id, mesh, point: crossing.clone(), distance }
+    }
   }
+  // Let go of the last geometry, so the probe never keeps a disposed model alive.
+  probe.geometry = idle
   return null
 }
