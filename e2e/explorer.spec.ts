@@ -311,4 +311,32 @@ test('frames the organ of Corti in the Section close-up, and a link restores it'
     'aria-checked',
     'true',
   )
+  // The new Structure's Display survives the reload too.
+  await expect(other.getByRole('slider', { name: 'Opacity of Tectorial membrane' })).toHaveValue(
+    '0.2',
+  )
+})
+
+test('restores a link written before the visual-detail milestone unchanged', async ({
+  context,
+}) => {
+  // Hard-coded, as an old bookmark would be: it must keep its meaning and its exact text.
+  const link = '/#v=1&view=section&op=modiolus:0.5&labels=0&sec=1'
+  const old = await context.newPage()
+  const errors: string[] = []
+  old.on('pageerror', (e) => errors.push(e.message))
+  await old.goto(link)
+  await expect(old.getByRole('switch', { name: 'Section' })).toHaveAttribute('aria-checked', 'true')
+  // The Section view has no button in the bar (the Section switch leads to it), so none is
+  // pressed; the Section close-up in particular stays off. The link below, rewritten from the
+  // restored state, shows the view is Section.
+  await expect(
+    old.getByRole('navigation', { name: 'Camera views' }).locator('[aria-pressed="true"]'),
+  ).toHaveCount(0)
+  await expect(old.getByRole('switch', { name: 'Labels' })).toHaveAttribute('aria-checked', 'false')
+  await expect(old.getByRole('slider', { name: 'Opacity of Modiolus' })).toHaveValue('0.5')
+  // New Structures keep their defaults: nothing about them is written into the link.
+  await expect(old.getByRole('slider', { name: 'Opacity of Organ of Corti' })).toHaveValue('1')
+  expect(new URL(old.url()).hash).toBe(link.slice(1))
+  expect(errors).toEqual([])
 })
