@@ -202,8 +202,13 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
 - **The otic capsule** is a smooth shell of illustrative thickness. In reality it is not a
   separate object: it merges into the petrous part of the temporal bone. Its outer shape here
   (a convex hull of the turns) is a visual choice. It has no canals for nerves or vessels.
-- The **mid-modiolar section** shows each cut structure as a flat, uniformly coloured face.
-  It inherits the simplifications above (smooth illustrative outlines, no organ of Corti). The otic
+- The **mid-modiolar section** shows each cut structure as a flat face in its colour. Tissue
+  faces carry a faint procedural texture in the style of a histological illustration
+  (`src/scene/cutPattern.ts`): bone with mottling and small lacunae, fibrous bundles in the
+  spiral ligament, limbus and membranes, cells with nuclei in the stria and the ganglion, and
+  fibres along the modiolar axis in the nerve; fluid spaces stay plain. These textures are
+  **illustrative**: their scales are chosen to read on screen, not measured, and their
+  directions (fibres along or across the axis) are not traced from histology. It inherits the simplifications above (smooth illustrative outlines, no organ of Corti). The otic
   capsule always gets a solid cut face, even at its faint default opacity, so the canals read
   as tunnels in bone; other structures get one from 20 % opacity. Its plane lies 5° from the round window azimuth for rendering reasons (the canal's
   basal end at 0° would coincide with it), not for anatomical ones.
