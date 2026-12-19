@@ -54,6 +54,11 @@ export interface StructureContent {
    * close-up view, and wherever it is selected or hovered.
    */
   micro?: boolean
+  /**
+   * Carries the tonotopic map: its mesh's uv.x is the fraction along the partition from the base,
+   * so the Tonotopy overlay colours it and the frequency probe reads it.
+   */
+  tonotopic?: boolean
   summary: string
   details: string[]
   clinical?: string
@@ -132,6 +137,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Cochlear partition',
     color: '#ec6b73',
     tissue: 'membrane',
+    tonotopic: true,
     summary:
       'The flexible partition supporting the organ of Corti. Its mechanics sort sound by frequency along the spiral (tonotopy).',
     details: [
@@ -190,6 +196,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     color: '#f59ea8',
     tissue: 'soft-tissue',
     micro: true,
+    tonotopic: true,
     summary:
       'The sensory epithelium of the cochlea, on the basilar membrane: the hair cells and the cells that hold them.',
     details: [
