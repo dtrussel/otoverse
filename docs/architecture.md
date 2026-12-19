@@ -99,6 +99,28 @@ documented transform into OCF (see roadmap).
   so `CochleaModel` skips hits on the clipped side and picks a cut face by the same parity test
   the caps use (`scene/sectionPick.ts`). Shells below 20 % opacity get no cap, like picking. Labels move to the generated section anchors.
 
+## Performance budget
+
+Spec #17: GLB ≤ 10 MB gzipped, 60 fps on a recent iPad and on a laptop with an integrated GPU,
+first render ≤ 3 s on broadband.
+
+| Measure                     | Value (2026-12-19)                   | How                                    |
+| --------------------------- | ------------------------------------ | -------------------------------------- |
+| `cochlea.glb`               | 4.6 MB raw, 3.0 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
+| Before compression          | 9.2 MB raw, 4.7 MB gzipped           | generator output                       |
+| Main JS chunk               | 1.44 MB raw, 0.40 MB gzipped         | `npm run build`                        |
+| Frame rate, target hardware | not measured yet                     | manual, see below                      |
+| First render on broadband   | not measured yet                     | manual, see below                      |
+
+Frame rate and first render can only be measured on real devices; CI and the agent containers
+render with SwiftShader (software WebGL), whose timings say nothing about a GPU. To measure:
+open the production build (`npm run build && npm run preview -- --host`) on the device, orbit
+continuously for 10 s in Overview and in Section close-up, and read the frame rate from the
+browser's performance tools (Safari Web Inspector on iPad, Chrome DevTools "Frame rendering
+stats" on a laptop). For first render, load with the cache disabled and the network throttled
+to a broadband profile and note the time to the first frame of the model. Record the device,
+browser and result in this table.
+
 ## Testing
 
 | What                        | Tool                                                 | Where                    |
