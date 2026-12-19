@@ -45,7 +45,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from glb import Mesh, write_glb  # noqa: E402
 
-GENERATOR_VERSION = "0.4.0"
+GENERATOR_VERSION = "0.5.0"
 
 
 @dataclass(frozen=True)
@@ -75,41 +75,21 @@ PARAMETERS: dict[str, Param] = {
     "apex_lateral_radius": Param(
         1.0, "mm", "illustrative", "Lateral-wall radius at the apex; sets the spiral's taper."
     ),
-    "canal_half_width_base": Param(
-        0.95, "mm", "illustrative", "Half radial width of the cochlear canal at the base."
-    ),
-    "canal_half_width_apex": Param(
-        0.45, "mm", "illustrative", "Half radial width of the cochlear canal at the apex."
-    ),
-    "canal_aspect": Param(
-        0.85, "ratio", "illustrative", "Canal half-height / half-width (elliptical section)."
-    ),
     "centerline_rise": Param(
         3.0,
         "mm",
         "illustrative",
-        "Axial rise of the canal centre from base to apex. Overall height of the "
-        "model (~4.3 mm) is of the order reported for micro-CT specimens.",
+        "Axial rise of the canal centre from base to apex. With the scalae's heights it makes the "
+        "canal about 4.5 mm tall, within the bony height of 100 human cochleae (4.12 +/- 0.26 mm, "
+        "range 3.52-4.62; Agrawal et al. 2026).",
     ),
     "rise_exponent": Param(
-        1.25, "-", "illustrative", ">1 keeps the basal turn flatter than the apical turns."
-    ),
-    "osl_fraction_base": Param(
-        0.55,
-        "ratio",
-        "qualitative",
-        "Fraction of canal width spanned by the osseous spiral lamina at the base. "
-        "The basilar membrane widens from base to apex (qualitative trend).",
-    ),
-    "osl_fraction_apex": Param(
-        0.25, "ratio", "qualitative", "Fraction of canal width spanned by the lamina at the apex."
-    ),
-    "reissner_height": Param(
-        0.55,
-        "ratio",
+        1.05,
+        "-",
         "illustrative",
-        "Where Reissner's membrane meets the lateral wall, as a fraction of the "
-        "upper half-height of the canal.",
+        "Near 1, the turns rise about evenly: the basal turn rises enough for the modiolus to "
+        "carry its lamina under the second turn, and the middle turn leaves room for the apical "
+        "turn stacked above it. >1 keeps the basal turn flatter.",
     ),
     "helicotrema_extent": Param(
         25.0,
@@ -118,8 +98,26 @@ PARAMETERS: dict[str, Param] = {
         "Apical angular segment beyond the end of the cochlear partition where "
         "scala vestibuli and scala tympani communicate.",
     ),
-    "partition_thickness": Param(
-        0.04, "mm", "illustrative", "Rendering thickness of the lamina / basilar membrane plates."
+    "lamina_thickness": Param(
+        0.1,
+        "mm",
+        "sourced",
+        "Thickness of the osseous spiral lamina: about 0.1 mm throughout, micro-CT of n = 3 human "
+        "bones (Bom Braga et al. 2023). Drawn as one plate; its two porous bony plates are not.",
+    ),
+    "basilar_membrane_thickness": Param(
+        0.03,
+        "mm",
+        "illustrative",
+        "Drawn thickness of the basilar membrane plate. The real membrane is about 1 um thick "
+        "(Liu et al. 2015): drawn thicker so it stays visible.",
+    ),
+    "lamina_min_share": Param(
+        0.3,
+        "ratio",
+        "illustrative",
+        "Least share of the canal width left to the osseous spiral lamina where the canal is narrow "
+        "near the apex: the basilar membrane and the bridge give way to it there.",
     ),
     "spiral_ligament_thickness_base": Param(
         0.25,
@@ -140,14 +138,22 @@ PARAMETERS: dict[str, Param] = {
         "deg",
         "illustrative",
         "How far the spiral ligament reaches round the canal, above and below the partition, as an "
-        "angle on the elliptical section.",
+        "angle of the section's parametrisation (0 at the partition, 90 at the top or bottom).",
+    ),
+    "spiral_ligament_extent_below": Param(
+        45.0,
+        "deg",
+        "illustrative",
+        "As spiral_ligament_extent, below the partition: shorter, so the ligament lines the scala "
+        "tympani's lateral wall but not its floor, which is shallow and nearly flat laterally in "
+        "the upper turns.",
     ),
     "spiral_ligament_taper": Param(
         0.3,
         "ratio",
         "illustrative",
-        "Extra half-height of the spiral ligament's outer boundary, as a fraction of its thickness at "
-        "the partition: sets how much the crescent thins towards its ends.",
+        "Thickness of the spiral ligament at its upper and lower ends, as a fraction of its "
+        "thickness at the partition: the crescent thins towards its ends.",
     ),
     "stria_thickness": Param(
         0.03,
@@ -168,7 +174,8 @@ PARAMETERS: dict[str, Param] = {
         0.35,
         "ratio",
         "illustrative",
-        "Width of the spiral limbus as a fraction of the lamina's width. No measured human value.",
+        "Width of the spiral limbus as a fraction of the lamina's width medial to Reissner's "
+        "attachment. No measured human value.",
     ),
     "limbus_height": Param(
         0.08, "mm", "illustrative", "Height of the spiral limbus above the lamina. No measured human value."
@@ -278,12 +285,128 @@ PARAMETERS: dict[str, Param] = {
     ),
 }
 
+
+@dataclass(frozen=True)
+class Keyframes:
+    """A quantity that varies along the spiral: values at KEYFRAME_DEG, interpolated smoothly."""
+
+    values: tuple[float, ...]
+    unit: str
+    status: str  # "sourced" | "qualitative" | "illustrative"
+    note: str
+
+
+# Angles from the round window of the keyframes below: those of the per-angle measurements of
+# Agrawal et al. 2026, the basal end and the apex (the angular length).
+KEYFRAME_DEG = (0.0, 180.0, 360.0, 540.0, 720.0, 929.0)
+
+KEYFRAMES: dict[str, Keyframes] = {
+    "scala_tympani_area": Keyframes(
+        (1.3, 1.35, 1.01, 0.73, 0.68, 0.3),
+        "mm2",
+        "sourced",
+        "Sectional area of the scala tympani. 180-720 deg: means of 100 human bones (SD 0.13-0.23 "
+        "mm2), Agrawal et al. 2026. 0 deg and apex are illustrative: the area peaks at 2.3 mm2 "
+        "within the first 20 deg (Avci et al. 2014), in the hook region, which is not modelled; "
+        "at both ends the canal's height is kept down so the model stays as tall as measured.",
+    ),
+    "scala_vestibuli_media_area": Keyframes(
+        (1.2, 1.19, 1.24, 1.07, 0.88, 0.35),
+        "mm2",
+        "sourced",
+        "Sectional area of the scala vestibuli and scala media together (above the partition). "
+        "180-720 deg: means of 100 human bones (SD 0.17-0.25 mm2), Agrawal et al. 2026. 0 deg and "
+        "apex are illustrative extrapolations (no data below 180 deg or beyond 720 deg).",
+    ),
+    "canal_width": Keyframes(
+        (1.75, 1.7, 1.6, 1.45, 1.45, 1.2),
+        "mm",
+        "qualitative",
+        "Radial width of the canal: the larger of the two scalae's long-axis widths (Agrawal et al. "
+        "2026), rounded and read as a radial width. Near the apex the spiral's narrowing room caps "
+        "it (at most 80 % of the lateral-wall radius, leaving room for the modiolus).",
+    ),
+    "scala_tympani_exponent": Keyframes(
+        (2.3, 2.3, 2.0, 1.8, 1.7, 1.7),
+        "-",
+        "illustrative",
+        "Superellipse exponent of the scala tympani's floor: above 2 a fuller, rounded-box section "
+        "at the base, below 2 a narrower wedge apically. With the width it sets the fill "
+        "(area / (width x central depth)), 0.82 -> 0.73, near the derived values of the research "
+        "note; the central depth follows from the area.",
+    ),
+    "scala_tympani_lateral_ratio": Keyframes(
+        (1.0, 1.0, 1.0, 0.8, 0.5, 0.4),
+        "ratio",
+        "qualitative",
+        "Depth of the scala tympani 0.2 mm from the lateral wall over that 0.2 mm from the "
+        "modiolar wall: about 1 at the round window (0.86 / 0.82 mm) and about 0.5 by the end of "
+        "the second turn (0.35 / 0.72 mm), after it flattens laterally from 450 deg (Avci et al. "
+        "2014). The apical scala tympani is a wedge, deepest next to the modiolus. The apex value "
+        "(0.4) is illustrative.",
+    ),
+    "scala_vestibuli_exponent": Keyframes(
+        (2.0, 2.0, 2.0, 2.0, 2.0, 2.0),
+        "-",
+        "illustrative",
+        "Superellipse exponent of the roof of the scala vestibuli: an elliptical dome. Its shape "
+        "was not found in a source; only 'ovoid or triangular in the apex' (Agrawal et al. 2026).",
+    ),
+    "scala_vestibuli_lateral_ratio": Keyframes(
+        (1.0, 1.0, 1.4, 1.8, 1.8, 1.0),
+        "ratio",
+        "illustrative",
+        "Height of the dome of the scala vestibuli 0.2 mm from the lateral wall over that 0.2 mm "
+        "from the modiolar wall. No human value found. Above 1 from the second turn on, so the "
+        "dome is lowest beside the modiolus, under the shallow lateral edge of the scala tympani "
+        "of the turn above: the turns nest without colliding. Back to 1 at the apex, where no turn "
+        "lies above. The scalae's long axes are tilted in real sections (Agrawal et al. 2026, "
+        "reported as a plot only).",
+    ),
+    "basilar_membrane_width": Keyframes(
+        (0.13, 0.15, 0.23, 0.28, 0.35, 0.42),
+        "mm",
+        "qualitative",
+        "Width of the basilar membrane, tympanic lip to basilar crest: 0.13-0.14 mm at the base to "
+        "0.42 mm at the apex in one human specimen (Liu et al. 2015), mapped by its turn labels. "
+        "The widening is confirmed by Raufer et al. 2020.",
+    ),
+    "reissner_angle": Keyframes(
+        (40.0, 38.0, 36.0, 34.0, 32.0, 30.0),
+        "deg",
+        "illustrative",
+        "Angle of Reissner's membrane to the basilar membrane, from the limbus up to the lateral "
+        "wall. No human value found; chosen so the scala media reads as a triangle and the scala "
+        "vestibuli as rounded-triangular.",
+    ),
+}
+
 ANGULAR_STEP_DEG = 2.5
 ARC_SAMPLES = 24
 
 
 def p(name: str) -> float:
     return PARAMETERS[name].value
+
+
+def _pchip(xs: tuple[float, ...], ys: tuple[float, ...], x: float) -> float:
+    """Monotone piecewise-cubic interpolation (Fritsch-Carlson): smooth, without overshoot."""
+    x = min(max(x, xs[0]), xs[-1])
+    h = [xs[i + 1] - xs[i] for i in range(len(xs) - 1)]
+    d = [(ys[i + 1] - ys[i]) / h[i] for i in range(len(h))]
+    m = [d[0]]
+    for i in range(1, len(d)):
+        m.append(0.0 if d[i - 1] * d[i] <= 0 else (h[i - 1] + 2 * h[i] + 2 * h[i - 1] + h[i]) / ((2 * h[i] + h[i - 1]) / d[i - 1] + (h[i] + 2 * h[i - 1]) / d[i]))
+    m.append(d[-1])
+    k = next(i for i in range(len(h)) if x <= xs[i + 1])
+    s = (x - xs[k]) / h[k]
+    h00, h10, h01, h11 = 2 * s**3 - 3 * s**2 + 1, s**3 - 2 * s**2 + s, -2 * s**3 + 3 * s**2, s**3 - s**2
+    return h00 * ys[k] + h10 * h[k] * m[k] + h01 * ys[k + 1] + h11 * h[k] * m[k + 1]
+
+
+def kf(name: str, t: float) -> float:
+    """A keyframed quantity at angle t (radians)."""
+    return _pchip(KEYFRAME_DEG, KEYFRAMES[name].values, math.degrees(float(t)))
 
 
 # --------------------------------------------------------------------------
@@ -323,12 +446,10 @@ class Spiral:
         return np.clip(np.asarray(t) / self.theta_max, 0.0, 1.0)
 
     def half_width(self, t: np.ndarray | float) -> np.ndarray:
-        s = self.fraction(t)
-        w = p("canal_half_width_base") + (p("canal_half_width_apex") - p("canal_half_width_base")) * s
-        return np.minimum(w, 0.42 * self.lateral_radius(t))
-
-    def half_height(self, t: np.ndarray | float) -> np.ndarray:
-        return p("canal_aspect") * self.half_width(t)
+        """Half the canal's radial width: from its keyframes, capped by the room near the apex."""
+        ts = np.asarray(t, dtype=float)
+        w = np.vectorize(lambda x: 0.5 * kf("canal_width", x), otypes=[float])(ts)
+        return np.minimum(w, 0.4 * self.lateral_radius(ts))
 
     def center_radius(self, t: np.ndarray | float) -> np.ndarray:
         return self.lateral_radius(t) - self.half_width(t)
@@ -337,10 +458,6 @@ class Spiral:
         s = self.fraction(t)
         return p("centerline_rise") * s ** p("rise_exponent")
 
-    def osl_fraction(self, t: np.ndarray | float) -> np.ndarray:
-        s = self.fraction(t)
-        return p("osl_fraction_base") + (p("osl_fraction_apex") - p("osl_fraction_base")) * s
-
     def point(self, t: float, u: float, v: float) -> np.ndarray:
         """OCF point at angle t with in-section offsets (u radial, v axial)."""
         r = float(self.center_radius(t)) + u
@@ -348,9 +465,15 @@ class Spiral:
 
 
 # --------------------------------------------------------------------------
-# Cross-section profiles, in units of (half_width, half_height) at angle t.
-# A profile is a list of segments; each segment is a polyline. Vertices are not
-# shared between segments, giving crisp edges where segments meet.
+# Cross-sections, in the section frame at angle t: u radial (outward) from the canal's centre
+# line, v axial (up) from the middle of the cochlear partition. A profile is a list of segments;
+# each segment is a polyline. Vertices are not shared between segments, giving crisp edges
+# where segments meet.
+#
+# The canal is the lamina's thickness tall at its lateral and modiolar walls. Above it the upper
+# scalae (vestibuli and media) are a superellipse dome; below it the scala tympani is a
+# superellipse floor. Each is as tall as its measured sectional area requires for the canal's
+# width, and its depth may tilt so it is shallower laterally (a wedge).
 # --------------------------------------------------------------------------
 
 Profile = list[list[tuple[float, float]]]
@@ -360,43 +483,145 @@ def _arc(a0: float, a1: float, n: int, w: float, h: float) -> list[tuple[float, 
     return [(w * math.cos(a), h * math.sin(a)) for a in np.linspace(a0, a1, n)]
 
 
-def profile_scala_tympani(spiral: Spiral, t: float) -> Profile:
-    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
-    g = p("partition_thickness") / 2
-    arc = _arc(math.pi, 2 * math.pi, ARC_SAMPLES, w, h)
-    arc = [(u, min(v, -g)) for u, v in arc]
-    return [arc, [arc[-1], arc[0]]]
+def _fill(n: float) -> float:
+    """Area of the superellipse |x|^n + |y|^n <= 1 over that of its bounding box."""
+    return math.gamma(1 + 1 / n) ** 2 / math.gamma(1 + 2 / n)
 
 
-def _reissner_lateral(spiral: Spiral, t: float) -> tuple[float, float, float]:
-    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
-    phi = math.asin(p("reissner_height"))
-    return w * math.cos(phi), h * math.sin(phi), phi
-
-
-def _limbus_u(spiral: Spiral, t: float) -> float:
-    w = float(spiral.half_width(t))
-    return -w + 2 * w * float(spiral.osl_fraction(t))
+def _tilt(lateral_ratio: float, w: float) -> float:
+    """Slope b of the depth factor 1 + b*x (x = u / half width): it makes the depth 0.2 mm from
+    the lateral wall ``lateral_ratio`` times that 0.2 mm from the modiolar wall, the stations of
+    Avci et al. 2014. Being odd in x, it leaves the area unchanged."""
+    x0 = max(1.0 - 0.2 / w, 0.3)
+    return (lateral_ratio - 1.0) / ((lateral_ratio + 1.0) * x0)
 
 
 def _thick(value: float) -> float:
     return max(value, p("min_drawn_thickness"))
 
 
+@dataclass(frozen=True)
+class Section:
+    """The canal's cross-section at one angle."""
+
+    w: float  # half the radial width
+    lamina: float  # half the thickness of the osseous spiral lamina
+    membrane: float  # half the drawn thickness of the basilar membrane
+    st_depth: float  # central depth of the scala tympani below the lamina
+    st_n: float
+    st_tilt: float
+    sv_height: float  # central height of the upper scalae above the lamina
+    sv_n: float
+    sv_tilt: float
+    bm_width: float
+    bridge: float
+    reissner: float  # angle of Reissner's membrane to the partition, radians
+
+    @property
+    def bm_edge(self) -> float:
+        """Where the basilar membrane begins: the lamina's lateral end."""
+        return self.w - self.bm_width
+
+    @property
+    def lip(self) -> float:
+        """The lateral end of the spiral limbus, medial to the bridge."""
+        return self.bm_edge - self.bridge
+
+
+@functools.lru_cache(maxsize=None)
+def section(spiral: Spiral, t: float) -> Section:
+    w = float(spiral.half_width(t))
+    st_n, sv_n = kf("scala_tympani_exponent", t), kf("scala_vestibuli_exponent", t)
+    # The basilar membrane and the bridge to the lamina have similar widths (Raufer et al. 2020).
+    bm = min(kf("basilar_membrane_width", t), (1.0 - p("lamina_min_share")) * w)
+    return Section(
+        w=w,
+        lamina=p("lamina_thickness") / 2,
+        membrane=_thick(p("basilar_membrane_thickness")) / 2,
+        st_depth=kf("scala_tympani_area", t) / (2 * w * _fill(st_n)),
+        st_n=st_n,
+        st_tilt=_tilt(kf("scala_tympani_lateral_ratio", t), w),
+        sv_height=kf("scala_vestibuli_media_area", t) / (2 * w * _fill(sv_n)),
+        sv_n=sv_n,
+        sv_tilt=_tilt(kf("scala_vestibuli_lateral_ratio", t), w),
+        bm_width=bm,
+        bridge=bm,
+        reissner=math.radians(kf("reissner_angle", t)),
+    )
+
+
+def _wall(sec: Section, upper: bool, a: float, grow: float) -> tuple[float, float]:
+    """A point of the canal's wall, grown by ``grow`` (negative: inset), at parameter a in
+    [0, pi]: 0 at the lateral wall, pi/2 at the top (or bottom), pi at the modiolar wall."""
+    n = sec.sv_n if upper else sec.st_n
+    c, s = math.cos(a), abs(math.sin(a))
+    x = math.copysign(abs(c) ** (2 / n), c)
+    y = s ** (2 / n)
+    if upper:
+        return (sec.w + grow) * x, sec.lamina + (sec.sv_height + grow) * y * (1 + sec.sv_tilt * x)
+    return (sec.w + grow) * x, -sec.lamina - (sec.st_depth + grow) * y * (1 + sec.st_tilt * x)
+
+
+def _dome(sec: Section, a0: float, a1: float, n: int, grow: float = 0.0) -> list[tuple[float, float]]:
+    return [_wall(sec, True, float(a), grow) for a in np.linspace(a0, a1, n)]
+
+
+def _floor(sec: Section, a0: float, a1: float, n: int, grow: float = 0.0) -> list[tuple[float, float]]:
+    return [_wall(sec, False, float(a), grow) for a in np.linspace(a0, a1, n)]
+
+
+def canal_outline(spiral: Spiral, t: float, grow: float = 0.0, samples: int = ARC_SAMPLES) -> list[tuple[float, float]]:
+    """The whole canal, closed (its first point repeated), counter-clockwise from the lateral
+    wall at the top of the lamina."""
+    sec = section(spiral, t)
+    ring = [*_dome(sec, 0.0, math.pi, samples, grow), *_floor(sec, math.pi, 0.0, samples, grow)]
+    return [*ring, ring[0]]
+
+
+def section_extent(spiral: Spiral, t: float) -> tuple[float, float, float]:
+    """Half width, height above the partition and depth below it, at the canal's middle."""
+    sec = section(spiral, t)
+    return sec.w, sec.lamina + sec.sv_height, sec.lamina + sec.st_depth
+
+
 def _limbus(spiral: Spiral, t: float) -> list[tuple[float, float]]:
-    """Spiral limbus outline on the lamina, medial to the limbus point: foot, crest, lip, heel.
+    """Spiral limbus outline on the lamina, medial to the bridge: foot, crest, lip, heel.
 
     Reissner's membrane attaches at the lip, its upper lateral corner.
     """
-    w = float(spiral.half_width(t))
-    g, c = p("partition_thickness") / 2, p("contact_gap")
-    lu = _limbus_u(spiral, t)
-    width = p("limbus_width") * 2 * w * float(spiral.osl_fraction(t))
+    sec = section(spiral, t)
+    c = p("contact_gap")
+    lu = sec.lip
+    width = p("limbus_width") * (lu + sec.w)
     # Never taller than half its width, so it stays a mound where the lamina narrows near the apex.
     height = _thick(min(p("limbus_height"), 0.5 * width))
-    base = g + c
+    base = sec.lamina + c
     # Illustrative shape: the crest 45 % of the way in from the lateral side, the lip at 75 % height.
     return [(lu - width, base), (lu - 0.45 * width, base + height), (lu - c, base + 0.75 * height), (lu - c, base)]
+
+
+def _reissner_meets(spiral: Spiral, t: float, inset: float, shift: float) -> tuple[float, tuple[float, float]]:
+    """Where Reissner's membrane, moved down by ``shift`` (perpendicular to it), meets the dome
+    inset by ``inset``: the parameter and the point. The membrane runs straight from the
+    limbus's lip up to the lateral wall at its angle to the partition."""
+    sec = section(spiral, t)
+    lip = _limbus(spiral, t)[2]
+    ca, sa = math.cos(sec.reissner), math.sin(sec.reissner)
+    lu, lv = lip[0] + shift * sa, lip[1] - shift * ca
+
+    def above(a: float) -> float:
+        u, v = _wall(sec, True, a, -inset)
+        return (v - lv) * ca - (u - lu) * sa
+
+    # Over the lip the dome lies above the membrane; at the lateral wall, below it.
+    r = min(max(lu / (sec.w - inset), -1.0), 1.0)
+    lo, hi = 0.0, math.acos(math.copysign(abs(r) ** (sec.sv_n / 2), r))
+    assert above(lo) < 0 < above(hi), "Reissner's membrane misses the lateral wall"
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if above(mid) < 0 else (lo, mid)
+    a = 0.5 * (lo + hi)
+    return a, _wall(sec, True, a, -inset)
 
 
 def _stria_inset(spiral: Spiral, t: float) -> float:
@@ -404,17 +629,26 @@ def _stria_inset(spiral: Spiral, t: float) -> float:
     return _thick(p("stria_thickness")) + 2 * p("contact_gap")
 
 
+def profile_scala_tympani(spiral: Spiral, t: float) -> Profile:
+    """The floor from the modiolar to the lateral wall; the roof is the partition, a step
+    thinner under the basilar membrane than under the lamina."""
+    sec = section(spiral, t)
+    g, m, e, w = sec.lamina, sec.membrane, sec.bm_edge, sec.w
+    floor = _floor(sec, math.pi, 0.0, ARC_SAMPLES)
+    return [floor, [floor[-1], (w, -m), (e, -m), (e, -g), floor[0]]]
+
+
 def profile_scala_vestibuli(spiral: Spiral, t: float) -> Profile:
-    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
-    g, c = p("partition_thickness") / 2, p("contact_gap")
-    ru, rv, phi = _reissner_lateral(spiral, t)
-    arc = _arc(phi, math.pi, ARC_SAMPLES, w, h)
-    arc[-1] = (arc[-1][0], g)
+    sec = section(spiral, t)
+    c = p("contact_gap")
+    a_r, attach = _reissner_meets(spiral, t, 0.0, 0.0)
+    arc = _dome(sec, a_r, math.pi, ARC_SAMPLES)
+    arc[0] = attach
     foot, crest, lip, _ = _limbus(spiral, t)
     # Over the limbus, a contact gap above it, to Reissner's attachment on its lip.
     over = _offset_polyline([foot, crest, lip], c)
-    over = [(over[0][0], g), *over]
-    return [arc, [arc[-1], over[0]], over, [over[-1], (ru, rv)]]
+    over = [(over[0][0], sec.lamina), *over]
+    return [arc, [arc[-1], over[0]], over, [over[-1], attach]]
 
 
 def _offset_polyline(pts: list[tuple[float, float]], d: float) -> list[tuple[float, float]]:
@@ -432,14 +666,16 @@ def _offset_polyline(pts: list[tuple[float, float]], d: float) -> list[tuple[flo
 
 
 def profile_scala_media(spiral: Spiral, t: float) -> Profile:
-    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
-    g, c = p("partition_thickness") / 2, p("contact_gap")
-    _, _, phi = _reissner_lateral(spiral, t)
+    """Bounded by the partition (lamina, then basilar membrane), the stria on the lateral wall,
+    Reissner's membrane (a contact gap below the scala vestibuli's) and the limbus."""
+    sec = section(spiral, t)
+    c = p("contact_gap")
     d = _stria_inset(spiral, t)
-    lateral = [(u, max(v, g)) for u, v in _arc(0.0, phi, 10, w - d, h - d)]
-    _, _, lip, heel = _limbus(spiral, t)
-    lip, heel = (lip[0] + 2 * c, lip[1]), (heel[0] + 2 * c, g)
-    return [[heel, lateral[0]], lateral, [lateral[-1], lip], [lip, heel]]
+    a_top, _ = _reissner_meets(spiral, t, d, c)
+    floor = [(sec.lip + c, sec.lamina), (sec.bm_edge, sec.lamina), (sec.bm_edge, sec.membrane), (sec.w - d, sec.membrane)]
+    lateral = [floor[-1], *_dome(sec, 0.0, a_top, 10, -d)]
+    lip = (sec.lip + c, _limbus(spiral, t)[2][1])
+    return [floor, lateral, [lateral[-1], lip], [lip, floor[0]]]
 
 
 STRIA_SAMPLES = 10
@@ -448,13 +684,21 @@ STRIA_SAMPLES = 10
 def profile_stria(spiral: Spiral, t: float) -> Profile:
     """A band on the lateral wall of the scala media, from above the spiral prominence to Reissner's
     membrane."""
-    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
+    sec = section(spiral, t)
     c = p("contact_gap")
-    _, _, phi = _reissner_lateral(spiral, t)
     d = _stria_inset(spiral, t)
-    a0 = math.asin(p("stria_lower_end") * math.sin(phi))
-    inner = _arc(a0, phi, STRIA_SAMPLES, w - d + c, h - d + c)
-    outer = _arc(a0, phi, STRIA_SAMPLES, w - c, h - c)[::-1]
+    a_in, _ = _reissner_meets(spiral, t, d - c, c)
+    a_out, _ = _reissner_meets(spiral, t, c, c)
+    # The lower end, a fraction of the way from the basilar membrane up to Reissner's attachment.
+    top = _reissner_meets(spiral, t, 0.0, 0.0)[1][1]
+    target = sec.membrane + p("stria_lower_end") * (top - sec.membrane)
+    lo, hi = 0.0, a_out
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if _wall(sec, True, mid, -c)[1] < target else (lo, mid)
+    a0 = 0.5 * (lo + hi)
+    inner = _dome(sec, a0, a_in, STRIA_SAMPLES, -(d - c))
+    outer = _dome(sec, a0, a_out, STRIA_SAMPLES, -c)[::-1]
     return [inner, [inner[-1], outer[0]], outer, [outer[-1], inner[0]]]
 
 
@@ -466,18 +710,12 @@ def band_midpoint(profile: Profile, k: int) -> tuple[float, float]:
     return (u0 + u1) / 2, (v0 + v1) / 2
 
 
-def _lateral_wall(spiral: Spiral, t: float) -> tuple[float, float, float]:
-    """The outer boundary of the spiral ligament: an ellipse (centre u, half width, half height)
-    shifted laterally so it is the ligament's thickness wide at the partition and meets the canal's
-    medial side."""
-    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
-    c = p("contact_gap")
+def _ligament_thickness(spiral: Spiral, t: float) -> float:
     s = float(spiral.fraction(t))
-    thickness = _thick(
+    return _thick(
         p("spiral_ligament_thickness_base")
         + (p("spiral_ligament_thickness_apex") - p("spiral_ligament_thickness_base")) * s
     )
-    return thickness / 2, w + c + thickness / 2, h + c + p("spiral_ligament_taper") * thickness
 
 
 LIGAMENT_SAMPLES = 16
@@ -486,24 +724,45 @@ LIGAMENT_SAMPLES = 16
 def _ligament_sides(spiral: Spiral, t: float, grow: float = 0.0):
     """Inner and outer side of the spiral ligament, bottom to top, the outer one grown by ``grow``.
 
-    The outer side lies on a laterally shifted ellipse, the ligament's thickness wide at the
-    partition; each outer point is where the ray from the canal centre through the inner point
-    meets it, so the crescent thins towards its ends.
+    The inner side lines the canal's lateral wall, a contact gap away; the outer side lies the
+    ligament's thickness further out along the wall's normal, thickest at the partition and
+    thinning towards both ends.
     """
-    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
+    sec = section(spiral, t)
     c = p("contact_gap")
-    centre, a_out, b_out = _lateral_wall(spiral, t)
-    a_out, b_out = a_out + grow, b_out + grow
-    extent = math.radians(p("spiral_ligament_extent"))
-    inner = [((w + c) * math.cos(a), (h + c) * math.sin(a)) for a in np.linspace(-extent, extent, LIGAMENT_SAMPLES)]
-    outer = []
-    for du, dv in inner:
-        qa = (du / a_out) ** 2 + (dv / b_out) ** 2
-        qb = -2 * centre * du / a_out**2
-        qc = (centre / a_out) ** 2 - 1
-        k = (-qb + math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa)
-        outer.append((k * du, k * dv))
+    above, below = math.radians(p("spiral_ligament_extent")), math.radians(p("spiral_ligament_extent_below"))
+    thickness, taper = _ligament_thickness(spiral, t), p("spiral_ligament_taper")
+    half = LIGAMENT_SAMPLES // 2
+    params = [(False, float(a)) for a in np.linspace(below, 0.0, half)] + [
+        (True, float(a)) for a in np.linspace(0.0, above, half)
+    ]
+    eps = 1e-4
+    inner, outer, tangents = [], [], []
+    for upper, a in params:
+        u, v = _wall(sec, upper, a, c)
+        # Tangent along the outline's counter-clockwise direction: up the lateral wall.
+        a_lo, a_hi = max(a - eps, 0.0), a + eps
+        (u0, v0), (u1, v1) = _wall(sec, upper, a_lo, c), _wall(sec, upper, a_hi, c)
+        du, dv = (u1 - u0, v1 - v0) if upper else (u0 - u1, v0 - v1)
+        norm = math.hypot(du, dv)
+        nu, nv = dv / norm, -du / norm
+        k = thickness * (taper + (1 - taper) * math.cos(0.5 * math.pi * a / (above if upper else below))) + grow
+        inner.append((u, v))
+        outer.append((u + k * nu, v + k * nv))
+        tangents.append((du / norm, dv / norm))
+    # Grown, the ends also move out along the wall, so the grown outline clears the end faces.
+    (u0, v0), (t0u, t0v) = outer[0], tangents[0]
+    (u1, v1), (t1u, t1v) = outer[-1], tangents[-1]
+    outer[0], outer[-1] = (u0 - grow * t0u, v0 - grow * t0v), (u1 + grow * t1u, v1 + grow * t1v)
     return inner, outer
+
+
+def _beyond(sec: Section, upper: bool, a: float, grow: float, distance: float) -> float:
+    """The wall parameter about ``distance`` further along the wall (grown by ``grow``) than a."""
+    eps = 1e-4
+    (u0, v0), (u1, v1) = _wall(sec, upper, a - eps, grow), _wall(sec, upper, a + eps, grow)
+    speed = math.hypot(u1 - u0, v1 - v0) / (2 * eps)
+    return min(a + distance / speed, 0.5 * (a + math.pi))
 
 
 def profile_spiral_ligament(spiral: Spiral, t: float) -> Profile:
@@ -516,11 +775,13 @@ def profile_spiral_ligament(spiral: Spiral, t: float) -> Profile:
 def bony_canal_outline(spiral: Spiral, t: float, grow: float) -> list[tuple[float, float]]:
     """The canal and the spiral ligament together, grown by ``grow``: the outline of the bone's
     cavity. It hugs the canal except where the ligament lies on its lateral side."""
-    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
+    sec = section(spiral, t)
     c = p("contact_gap")
     _, outer = _ligament_sides(spiral, t, grow)
-    extent = math.radians(p("spiral_ligament_extent"))
-    rest = _arc(extent, 2 * math.pi - extent, 24, w + c + grow, h + c + grow)
+    above, below = math.radians(p("spiral_ligament_extent")), math.radians(p("spiral_ligament_extent_below"))
+    # The rest of the wall starts past the ligament's ends, by more than the growth.
+    above, below = (_beyond(sec, up, a, c + grow, 1.5 * grow) for up, a in ((True, above), (False, below)))
+    rest = [*_dome(sec, above, math.pi, 12, c + grow), *_floor(sec, math.pi, below, 12, c + grow)]
     return [*outer, *rest]
 
 
@@ -536,18 +797,17 @@ def _plate(u0: float, u1: float, thickness: float) -> Profile:
 
 
 def profile_osl(spiral: Spiral, t: float) -> Profile:
-    w = float(spiral.half_width(t))
-    return _plate(-w * 0.995, _limbus_u(spiral, t), p("partition_thickness"))
+    sec = section(spiral, t)
+    return _plate(-sec.w * 0.995, sec.bm_edge, 2 * sec.lamina)
 
 
 def profile_basilar_membrane(spiral: Spiral, t: float) -> Profile:
-    w = float(spiral.half_width(t))
-    return _plate(_limbus_u(spiral, t), w * 0.995, p("partition_thickness") * 0.75)
+    sec = section(spiral, t)
+    return _plate(sec.bm_edge, sec.w * 0.995, 2 * sec.membrane)
 
 
 def profile_full(spiral: Spiral, t: float) -> Profile:
-    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
-    return [_arc(0.0, 2 * math.pi, 2 * ARC_SAMPLES, w, h)]
+    return [canal_outline(spiral, t)]
 
 
 def profile_round_window(spiral: Spiral, t: float) -> Profile:
@@ -734,9 +994,13 @@ def modiolus_reach(spiral: Spiral, t: float) -> float:
 def modiolus_level(spiral: Spiral, t: float) -> float:
     """Top of the modiolus beside turn t: the canal's own top, or just under the next turn up."""
     own = float(spiral.center_z(t)) + float(np.array(bony_canal_outline(spiral, t, 0.0))[:, 1].max())
-    above = t + 2 * math.pi
-    if above > spiral.theta_max:
+    above, end = t + 2 * math.pi, spiral.theta_max
+    # Just past the canal's apical end the step stays under it: the capsule's cavity reaches
+    # beyond the end, and the meshes interpolate between rings.
+    margin = (p("modiolus_clearance") + 2 * p("capsule_clearance")) / float(spiral.center_radius(end))
+    if above > end + margin + math.radians(ANGULAR_STEP_DEG):
         return own
+    above = min(above, end)
     under = float(spiral.center_z(above)) + float(np.array(bony_canal_outline(spiral, above, 0.0))[:, 1].min())
     return min(own, under - p("modiolus_clearance"))
 
@@ -749,7 +1013,7 @@ def modiolus_step_floor(spiral: Spiral, t: float) -> float:
 
 def modiolus_floor(spiral: Spiral) -> float:
     """Height of the modiolus's flat base, a little below the basal turn."""
-    return float(spiral.center_z(0.0) - spiral.half_height(0.0)) - 0.4
+    return float(spiral.center_z(0.0)) - section_extent(spiral, 0.0)[2] - 0.4
 
 
 class Modiolus:
@@ -1088,8 +1352,9 @@ def _ray_hits(hull: np.ndarray, origin: np.ndarray, angles: np.ndarray) -> np.nd
     return origin + d * dist[:, None]
 
 
-# Structures around the canal rather than in it, left out of the canal's derived metrics.
-OUTSIDE_CANAL = ("otic-capsule", "spiral-ligament", "cochlear-nerve")
+# Structures around the canal rather than in it, left out of the canal's derived metrics. The
+# modiolus's base reaches below the basal turn, so the model height is the canal's own.
+OUTSIDE_CANAL = ("otic-capsule", "spiral-ligament", "cochlear-nerve", "modiolus")
 
 # Angular extent of the round window membrane, just before the canal's basal end at 0°.
 ROUND_WINDOW_DEG = (-2.0, -0.6)
@@ -1116,7 +1381,7 @@ class Capsule:
         wall = p("capsule_wall")
         self.modiolus = Modiolus(spiral, t_part)
         self.z_bot = self.modiolus.z_bot - wall
-        top = float(spiral.center_z(spiral.theta_max) + spiral.half_height(spiral.theta_max))
+        top = float(spiral.center_z(spiral.theta_max)) + section_extent(spiral, spiral.theta_max)[1]
         self.z_top = max(top, self.modiolus.top()) + wall
         self.origin = np.array([0.5, 0.5 * (self.z_bot + self.z_top)])
         down = math.atan2(self.z_bot - self.origin[1], -self.origin[0])
@@ -1124,11 +1389,10 @@ class Capsule:
         self.angles = np.linspace(down, up, CAPSULE_RAYS)
 
     def _section(self, t: float) -> np.ndarray:
-        s, wall = self.spiral, p("capsule_wall")
-        centre, a_out, b_out = _lateral_wall(s, t)
-        a = np.linspace(0, 2 * math.pi, 32, endpoint=False)
-        r = float(s.center_radius(t)) + centre + (a_out + wall) * np.cos(a)
-        z = float(s.center_z(t)) + (b_out + wall) * np.sin(a)
+        s = self.spiral
+        uv = np.array(bony_canal_outline(s, t, p("capsule_wall")))
+        r = float(s.center_radius(t)) + uv[:, 0]
+        z = float(s.center_z(t)) + uv[:, 1]
         return np.column_stack([np.maximum(r, 0.0), z])
 
     def profile(self, phi: float) -> np.ndarray:
@@ -1281,13 +1545,13 @@ STRUCTURE_COLORS = {
 }
 
 
-# Labels of the canal structures: in-section offsets (u, v as fractions of the half width and
-# half height) and the angle of the ordinary label. Illustrative: chosen for legibility.
+# Labels of the canal structures: in-section offsets (u, v as fractions of the half width and of
+# the height above or depth below the partition) and the angle of the ordinary label. The scala
+# media and the basilar membrane, narrow at the base, are placed on their own sections instead.
+# Illustrative: chosen for legibility.
 CANAL_LABEL_OFFSETS = {
     "scala-tympani": (0.0, -1.0),
     "scala-vestibuli": (-0.2, 1.0),
-    "scala-media": (0.6, 0.25),
-    "basilar-membrane": (0.6, 0.0),
     "osseous-spiral-lamina": (-0.6, 0.0),
 }
 CANAL_LABEL_ANGLES_DEG = {
@@ -1309,8 +1573,8 @@ SECTION_AZIMUTH_DEG = 5.0
 SECTION_LABEL_ANGLES_DEG = {
     "scala-tympani": 185.0,
     "scala-vestibuli": 185.0,
-    "scala-media": 185.0,
-    "basilar-membrane": 545.0,
+    "scala-media": 545.0,
+    "basilar-membrane": 185.0,
     "osseous-spiral-lamina": 365.0,
 }
 # The otic capsule is labelled in the bone above and lateral to the middle turn, on the cut face
@@ -1325,6 +1589,28 @@ def section_plane() -> dict:
     # OCF normal (sin φ, -cos φ, 0): perpendicular to the azimuth, pointing to the kept half.
     normal = ocf_to_gltf(np.array([math.sin(phi), -math.cos(phi), 0.0]))[0]
     return {"normal": [float(x) for x in snap(normal, 6)], "constant": 0.0}
+
+
+def _scala_media_label(spiral: Spiral, t: float) -> tuple[float, float]:
+    """A point in the lateral, taller part of the scala media, halfway up: a click a little
+    medial to it and below it still lands in the duct."""
+    sec = section(spiral, t)
+    c = p("contact_gap")
+    lip = (sec.lip + c, _limbus(spiral, t)[2][1])
+    u = lip[0] + 0.75 * (sec.w - _stria_inset(spiral, t) - lip[0])
+    top = lip[1] + (u - lip[0]) * math.tan(sec.reissner) - c / math.cos(sec.reissner)
+    floor = sec.membrane if u > sec.bm_edge else sec.lamina
+    return u, floor + 0.5 * (top - floor)
+
+
+def _in_the_wall(spiral: Spiral, t: float, angle_deg: float) -> tuple[float, float]:
+    """A point in the bone beyond the canal and its ligament, 0.8 of the capsule wall out along
+    the direction ``angle_deg`` from the canal's centre (0 lateral, 90 up)."""
+    a = math.radians(angle_deg)
+    # The outline is star-shaped about the centre, so the ray leaves it once.
+    hit = _ray_hits(np.array(bony_canal_outline(spiral, t, 0.0)), np.zeros(2), np.array([a]))[0]
+    out = float(np.linalg.norm(hit)) + 0.8 * p("capsule_wall")
+    return out * math.cos(a), out * math.sin(a)
 
 
 def snap(values: np.ndarray, decimals: int) -> np.ndarray:
@@ -1361,15 +1647,21 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         pt = spiral.point(deg(t_deg), u, v)
         return [float(x) for x in snap(ocf_to_gltf(pt)[0], 4)]
 
-    def wh(t_deg: float) -> tuple[float, float]:
-        t = deg(t_deg)
-        return float(spiral.half_width(t)), float(spiral.half_height(t))
+    def wh(t_deg: float) -> tuple[float, float, float]:
+        """Half width, height above and depth below the partition."""
+        return section_extent(spiral, deg(t_deg))
 
     def canal_anchor(name: str, t_deg: float) -> list[float]:
         """The label point of a canal structure at angle t, from its in-section offsets."""
+        if name == "scala-media":
+            return anchor(t_deg, *_scala_media_label(spiral, deg(t_deg)))
+        if name == "basilar-membrane":
+            # On the membrane, which is narrow at the base.
+            sec = section(spiral, deg(t_deg))
+            return anchor(t_deg, sec.w - 0.5 * sec.bm_width, 0.0)
         u_frac, v_frac = CANAL_LABEL_OFFSETS[name]
-        w, h = wh(t_deg)
-        return anchor(t_deg, u_frac * w, v_frac * h)
+        w, up, down = wh(t_deg)
+        return anchor(t_deg, u_frac * w, v_frac * (up if v_frac > 0 else down))
 
     def ligament_anchor(t_deg: float, k: int) -> list[float]:
         # Across the band at its k-th point from the bottom.
@@ -1400,11 +1692,11 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     facing = math.degrees(math.atan2(-15.0, 13.0))
 
     t_hel = math.degrees((t_part + theta_max) / 2)
-    _, h_hel = wh(t_hel)
+    _, h_hel, _ = wh(t_hel)
     anchors = {
         **{name: canal_anchor(name, t) for name, t in CANAL_LABEL_ANGLES_DEG.items()},
         "helicotrema": anchor(t_hel, 0.0, h_hel),
-        "round-window": anchor(-1.3, 0.0, -0.5 * wh(0)[1]),
+        "round-window": anchor(-1.3, 0.0, -0.5 * wh(0)[2]),
         # On the flank of its base, below the basal turn and facing the default camera (its core
         # holds the cochlear nerve).
         "modiolus": axial(modiolus_reach(spiral, deg(facing % 360.0)), facing, 0.5 * modiolus.z_bot),
@@ -1424,21 +1716,20 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "spiral-ligament": ligament_anchor(365.0, 4),
         "stria-vascularis": stria_anchor(365.0),
         "spiral-limbus": limbus_anchor(725.0),
-        # Neural labels in the core: the ganglion on the middle turn's cut, the nerve low in its
-        # trunk on the other cut, and the bone between the trunk and the basal ganglion.
-        "spiral-ganglion": ganglion_anchor(545.0),
+        # Neural labels in the core: the ganglion beside the basal turn's cut (the middle turn's
+        # carries the scala media's label), the nerve low in its trunk on the other cut, and the
+        # bone below the basal ganglion, between the trunk and the basal turn.
+        "spiral-ganglion": ganglion_anchor(185.0),
         "cochlear-nerve": axial(0.5 * float(nerve_radii[len(nerve_radii) // 4]), SECTION_AZIMUTH_DEG, float(nerve_zs[len(nerve_zs) // 4])),
         "modiolus": axial(
-            # Midway between the nerve's trunk and the inner edge of the basal ganglion.
+            # Midway between the nerve's trunk and the inner edge of the basal ganglion, and
+            # between the bottom of the basal turn and the modiolus's floor.
             0.5 * (float(nerve_radii[0]) + float(spiral.center_radius(deg(185.0))) + basal_ganglion[0] - basal_ganglion[2]),
             185.0,
-            float(spiral.center_z(deg(185.0))),
+            0.5 * (float(spiral.center_z(deg(185.0))) - wh(185.0)[2] + modiolus.z_bot),
         ),
         # In the bone, diagonally above and lateral to the canal.
-        "otic-capsule": anchor(
-            CAPSULE_SECTION_LABEL_DEG,
-            *(0.7 * (x + 0.8 * p("capsule_wall")) for x in wh(CAPSULE_SECTION_LABEL_DEG)),
-        ),
+        "otic-capsule": anchor(CAPSULE_SECTION_LABEL_DEG, *_in_the_wall(spiral, deg(CAPSULE_SECTION_LABEL_DEG), 60.0)),
     }
 
     meshes = []
@@ -1470,10 +1761,10 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         [[float(spiral.lateral_radius(t)) * math.cos(t), float(spiral.lateral_radius(t)) * math.sin(t), float(spiral.center_z(t))] for t in ts]
     )
     bm_mid = np.array(
-        [spiral.point(t, 0.5 * (_limbus_u(spiral, t) + float(spiral.half_width(t))), 0.0) for t in ts]
+        [spiral.point(t, section(spiral, t).w - 0.5 * section(spiral, t).bm_width, 0.0) for t in ts]
     )
     # The bone and the ligament lining it are not part of the canal: they would inflate its height.
-    all_points = np.vstack([g.positions for name, g in geometries.items() if name not in OUTSIDE_CANAL])
+    all_points = snap(np.vstack([g.positions for name, g in geometries.items() if name not in OUTSIDE_CANAL]), 4)
     derived = {
         "spiralCoefficientC_mm": round(spiral.c, 4),
         "spiralDecayB_perRad": round(spiral.b, 5),
@@ -1500,6 +1791,12 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
             "angularZero": "+X = basal end of the canal (round window)",
         },
         "parameters": {k: asdict(v) for k, v in PARAMETERS.items()},
+        # Quantities that vary along the spiral: values at the listed angles, interpolated
+        # smoothly (monotone cubic) in between.
+        "keyframes": {
+            "angles_deg": list(KEYFRAME_DEG),
+            "parameters": {k: {**asdict(v), "values": list(v.values)} for k, v in KEYFRAMES.items()},
+        },
         "derived": derived,
         "section": section_plane(),
         "structures": structures,

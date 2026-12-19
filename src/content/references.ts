@@ -49,15 +49,43 @@ export const REFERENCES = {
     id: 'avci2014',
     citation:
       'Avci E, Nauwelaers T, Lenarz T, Hamacher V, Kral A. Variations in microanatomy of the human cochlea. J Comp Neurol. 2014;522(14):3245–3261.',
-    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4265794/',
-    verified: 'bibliographic',
+    url: 'https://doi.org/10.1002/cne.23594',
+    verified: 'values-from-full-text',
   },
   wysocki1999: {
     id: 'wysocki1999',
     citation:
       'Wysocki J. Dimensions of the human vestibular and tympanic scalae. Hear Res. 1999;135(1–2):39–46.',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/?term=Wysocki+Dimensions+of+the+human+vestibular+and+tympanic+scalae',
-    verified: 'bibliographic',
+    url: 'https://doi.org/10.1016/s0378-5955(99)00088-x',
+    verified: 'values-from-abstract',
+  },
+  agrawal2026: {
+    id: 'agrawal2026',
+    citation:
+      'Agrawal SK, Li H, Spedaliere C, Rask-Andersen H, Ladak HM. The cochlear morphometry compendium: high-resolution synchrotron measurements and normative reference values. J Anat. 2026;249(6):1290–1308.',
+    url: 'https://doi.org/10.1111/joa.70175',
+    verified: 'values-from-full-text',
+  },
+  liu2015bm: {
+    id: 'liu2015bm',
+    citation:
+      'Liu W, Atturo F, Aldaya R, Santi P, Cureoglu S, Obwegeser S, Glueckert R, Pfaller K, Schrott-Fischer A, Rask-Andersen H. Macromolecular organization and fine structure of the human basilar membrane – RELEVANCE for cochlear implantation. Cell Tissue Res. 2015;360(2):245–262.',
+    url: 'https://doi.org/10.1007/s00441-014-2098-z',
+    verified: 'values-from-full-text',
+  },
+  raufer2020: {
+    id: 'raufer2020',
+    citation:
+      "Raufer S, Idoff C, Zosuls A, Marino G, Blanke N, Bigio IJ, O'Malley JT, Burgess BJ, Nadol JB, Guinan JJ Jr, Nakajima HH. Anatomy of the human osseous spiral lamina and cochlear partition bridge: relevance for cochlear partition motion. J Assoc Res Otolaryngol. 2020;21(2):171–182.",
+    url: 'https://doi.org/10.1007/s10162-020-00748-1',
+    verified: 'values-from-abstract',
+  },
+  bombraga2023: {
+    id: 'bombraga2023',
+    citation:
+      'Bom Braga GO, Parrilli A, Zboray R, Bulatović M, Wagner F. Quantitative evaluation of the 3D anatomy of the human osseous spiral lamina using microCT. J Assoc Res Otolaryngol. 2023;24(4):441–452.',
+    url: 'https://doi.org/10.1007/s10162-023-00904-3',
+    verified: 'values-from-full-text',
   },
   kurata2016: {
     id: 'kurata2016',

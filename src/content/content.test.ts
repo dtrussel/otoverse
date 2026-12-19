@@ -35,6 +35,10 @@ describe('cochlea content', () => {
     for (const param of Object.values(cochleaManifest.parameters)) {
       expect(['sourced', 'qualitative', 'illustrative']).toContain(param.status)
     }
+    for (const frames of Object.values(cochleaManifest.keyframes.parameters)) {
+      expect(['sourced', 'qualitative', 'illustrative']).toContain(frames.status)
+      expect(frames.values).toHaveLength(cochleaManifest.keyframes.angles_deg.length)
+    }
   })
 
   it('restores deep links written before a structure was added unchanged', () => {

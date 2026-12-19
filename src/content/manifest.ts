@@ -19,11 +19,20 @@ export interface ManifestParameter {
   note: string
 }
 
+/** A quantity that varies along the spiral: values at `keyframes.angles_deg`. */
+export interface ManifestKeyframes {
+  values: number[]
+  unit: string
+  status: 'sourced' | 'qualitative' | 'illustrative'
+  note: string
+}
+
 export interface CochleaManifest {
   generator: { script: string; version: string }
   asset: { path: string; sha256: string; bytes: number }
   frame: Record<string, string>
   parameters: Record<string, ManifestParameter>
+  keyframes: { angles_deg: number[]; parameters: Record<string, ManifestKeyframes> }
   derived: Record<string, number>
   /** The mid-modiolar section plane: points with normal · p + constant < 0 are clipped. */
   section: { normal: Vec3; constant: number }

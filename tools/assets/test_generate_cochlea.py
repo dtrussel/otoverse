@@ -71,10 +71,9 @@ class SpiralModelTest(unittest.TestCase):
         # Room for the otic capsule's two cavities, each grown by the capsule clearance, between.
         s = model_spiral()
         modiolus = gen.Modiolus(s, s.theta_max - math.radians(gen.p("helicotrema_extent")))
-        a = np.linspace(0, 2 * math.pi, 120)
         for t in np.radians(np.arange(0, gen.p("angular_length"), 1.0)):
-            r = s.center_radius(t) + s.half_width(t) * np.cos(a)
-            z = s.center_z(t) + s.half_height(t) * np.sin(a)
+            uv = np.array(gen.canal_outline(s, t, samples=60))
+            r, z = s.center_radius(t) + uv[:, 0], s.center_z(t) + uv[:, 1]
             reach = np.array([modiolus.radius_at(t, zi) for zi in z])
             self.assertTrue(np.all(r - reach >= gen.p("modiolus_clearance") - 1e-3), math.degrees(t))
         self.assertGreater(gen.p("modiolus_clearance"), 2 * gen.p("capsule_clearance"))
@@ -94,11 +93,110 @@ class SpiralModelTest(unittest.TestCase):
             self.assertIn(param.status, {"sourced", "qualitative", "illustrative"}, name)
             self.assertTrue(param.note, name)
 
+    def test_every_keyframed_parameter_declares_provenance(self):
+        for name, frames in gen.KEYFRAMES.items():
+            self.assertIn(frames.status, {"sourced", "qualitative", "illustrative"}, name)
+            self.assertTrue(frames.note, name)
+            self.assertEqual(len(frames.values), len(gen.KEYFRAME_DEG), name)
+
     def test_frame_conversion_is_a_proper_rotation(self):
         m = gen.ocf_to_gltf(np.eye(3))
         self.assertAlmostEqual(float(np.linalg.det(m)), 1.0)
         # modiolar axis (+z) becomes glTF up (+y)
         np.testing.assert_allclose(gen.ocf_to_gltf(np.array([0, 0, 1.0]))[0], [0, 1, 0])
+
+
+def polygon_area(profile) -> float:
+    ring = np.array([pt for seg in profile for pt in seg])
+    return 0.5 * abs(float(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1])))
+
+
+# Agrawal et al. 2026 (100 human bones, SR-PCI), Table 7: per-angle mean and SD of the sectional
+# area (mm2) of the scala tympani and of the scala vestibuli and media together.
+AGRAWAL_ST = {180: (1.35, 0.23), 360: (1.01, 0.14), 540: (0.73, 0.13), 720: (0.68, 0.14)}
+AGRAWAL_SVM = {180: (1.19, 0.22), 360: (1.24, 0.25), 540: (1.07, 0.21), 720: (0.88, 0.17)}
+
+
+class ScalaCrossSectionTest(unittest.TestCase):
+    """The scalae's outlines follow measured human sections along the spiral."""
+
+    def test_scala_tympani_area_lies_within_one_sd_of_the_measured_mean(self):
+        s = model_spiral()
+        for deg, (mean, sd) in AGRAWAL_ST.items():
+            area = polygon_area(gen.profile_scala_tympani(s, math.radians(deg)))
+            self.assertLessEqual(abs(area - mean), sd, f"{deg} deg: {area:.3f} mm2")
+
+    def test_scala_vestibuli_and_media_area_lies_within_one_sd_of_the_measured_mean(self):
+        s = model_spiral()
+        for deg, (mean, sd) in AGRAWAL_SVM.items():
+            t = math.radians(deg)
+            area = polygon_area(gen.profile_scala_vestibuli(s, t)) + polygon_area(gen.profile_scala_media(s, t))
+            self.assertLessEqual(abs(area - mean), sd, f"{deg} deg: {area:.3f} mm2")
+
+    def test_upper_scalae_outgrow_the_scala_tympani_beyond_the_first_turn(self):
+        # Agrawal et al. 2026: ST larger at 180 deg, SV + SM larger from 360 deg on.
+        s = model_spiral()
+        for deg in (180, 360, 540, 720):
+            t = math.radians(deg)
+            st = polygon_area(gen.profile_scala_tympani(s, t))
+            svm = polygon_area(gen.profile_scala_vestibuli(s, t)) + polygon_area(gen.profile_scala_media(s, t))
+            self.assertEqual(svm > st, deg >= 360, f"{deg} deg: ST {st:.3f}, SV + SM {svm:.3f}")
+
+    def test_scala_tympani_becomes_a_wedge_deepest_next_to_the_modiolus(self):
+        # Avci et al. 2014: lateral/modiolar depth 0.2 mm from the walls ~1 at the base, ~0.5
+        # by the end of the second turn.
+        s = model_spiral()
+
+        def depth(t, u):
+            floor = np.array(gen.profile_scala_tympani(s, t)[0])
+            return -float(np.interp(u, floor[:, 0], floor[:, 1]))
+
+        for deg, lo, hi in ((180, 0.9, 1.1), (720, 0.4, 0.7)):
+            t = math.radians(deg)
+            w = float(s.half_width(t))
+            ratio = depth(t, w - 0.2) / depth(t, -w + 0.2)
+            self.assertTrue(lo <= ratio <= hi, f"{deg} deg: {ratio:.2f}")
+
+    def test_basilar_membrane_widens_from_base_to_apex(self):
+        # Liu et al. 2015: 0.13-0.14 mm at the base to 0.42 mm at the apex.
+        s = model_spiral()
+
+        def width(deg):
+            (a, b), *_ = gen.profile_basilar_membrane(s, math.radians(deg))
+            return b[0] - a[0]
+
+        self.assertTrue(0.1 <= width(10) <= 0.2, width(10))
+        self.assertGreater(width(720), 2 * width(10))
+
+    def test_turns_stacked_in_a_section_keep_bone_between_them(self):
+        # Each turn's bony canal (canal and spiral ligament) stays clear of the turn above it by
+        # more than the capsule's two cavity clearances.
+        s = model_spiral()
+
+        def outline(t):
+            uv = np.array(gen.bony_canal_outline(s, t, 0.0))
+            return np.column_stack([s.center_radius(t) + uv[:, 0], s.center_z(t) + uv[:, 1]])
+
+        def gap(a, b):
+            ends = np.roll(b, -1, axis=0)
+            e = ends - b
+            best = math.inf
+            for q in a:
+                k = np.clip(((q - b) * e).sum(1) / (e * e).sum(1), 0, 1)
+                best = min(best, float(np.linalg.norm(q - b - e * k[:, None], axis=1).min()))
+            return best
+
+        for deg in range(0, int(gen.p("angular_length")) - 360 + 1, 10):
+            t = math.radians(deg)
+            low, high = outline(t), outline(t + 2 * math.pi)
+            self.assertGreater(min(gap(low, high), gap(high, low)), 2 * gen.p("capsule_clearance") + 0.05, deg)
+
+    def test_canal_height_stays_within_the_measured_cochlear_height(self):
+        # Agrawal et al. 2026: bony height 4.12 +/- 0.26 mm (3.52-4.62), bone included.
+        s = model_spiral()
+        ts = np.radians(np.arange(0.0, gen.p("angular_length") + 1, 5.0))
+        z = np.concatenate([s.center_z(t) + np.array(gen.canal_outline(s, t))[:, 1] for t in ts])
+        self.assertTrue(3.52 <= z.max() - z.min() <= 4.62, z.max() - z.min())
 
 
 class GlbOutputTest(BuildFixture):
@@ -187,10 +285,29 @@ class GlbOutputTest(BuildFixture):
             if s["id"] in gen.SECTIONED:
                 self.assertAlmostEqual(self.signed_distance(s["sectionAnchor"]), 0.0, places=3, msg=s["id"])
 
+    def test_manifest_lists_the_keyframed_parameters(self):
+        frames = self.manifest["keyframes"]
+        self.assertEqual(frames["angles_deg"], list(gen.KEYFRAME_DEG))
+        self.assertEqual(set(frames["parameters"]), set(gen.KEYFRAMES))
+
     def test_output_is_deterministic(self):
         with tempfile.TemporaryDirectory() as tmp:
             again = gen.build(Path(tmp) / "c.glb", Path(tmp) / "m.json")
         self.assertEqual(again["asset"]["sha256"], self.manifest["asset"]["sha256"])
+
+
+class ScalaVolumeTest(BuildFixture):
+    def volume(self, name):
+        pos, tri = self.mesh(name)
+        return float(np.einsum("ij,ij->i", pos[tri[:, 0]], np.cross(pos[tri[:, 1]], pos[tri[:, 2]])).sum() / 6)
+
+    def test_scala_volumes_lie_in_the_measured_human_range(self):
+        # Agrawal et al. 2026, 100 bones: ST 33.0 +/- 5.3 mm3 (21.7-45.5), SV + SM 30.7 +/- 4.7
+        # mm3 (21.2-43.8).
+        st = self.volume("scala-tympani")
+        svm = self.volume("scala-vestibuli") + self.volume("scala-media")
+        self.assertTrue(21.7 <= st <= 45.5, st)
+        self.assertTrue(21.2 <= svm <= 43.8, svm)
 
 
 def crossings(points: np.ndarray, pos: np.ndarray, tri: np.ndarray) -> np.ndarray:
@@ -233,8 +350,8 @@ class OticCapsuleTest(BuildFixture):
         mid = 0.5 * (gen.p("capsule_wall") + gen.p("capsule_clearance"))
 
         def lateral(t):
-            centre, a_out, _ = gen._lateral_wall(s, t)
-            return s.point(t, centre + a_out + mid, 0.0)
+            outer = max(u for u, _ in gen.bony_canal_outline(s, t, 0.0))
+            return s.point(t, outer + mid, 0.0)
 
         pts = gen.ocf_to_gltf(np.array([lateral(math.radians(a)) for a in (90, 450, 800)]))
         np.testing.assert_array_equal(crossings(pts, *self.mesh("otic-capsule")) % 2, 1)
@@ -285,6 +402,23 @@ class SoftTissueTest(BuildFixture):
             middle = gen.LIGAMENT_SAMPLES // 2
             self.assertIn(int(np.argmax(thickness)), (middle - 1, middle))
             self.assertGreaterEqual(float(thickness.min()), gen.p("min_drawn_thickness"))
+
+    def test_scala_media_labels_lie_inside_the_scala_media(self):
+        # It is narrow at the base: a fixed offset in the canal would miss it.
+        s = next(s for s in self.manifest["structures"] if s["id"] == "scala-media")
+        n = crossings(np.array([s["anchor"], s["sectionAnchor"]]), *self.mesh("scala-media"))
+        np.testing.assert_array_equal(n % 2, 1)
+
+    def test_capsule_section_label_lies_well_inside_the_bone(self):
+        # Clicking just beside the label must still hit bone, not the canal or the ligament.
+        s = model_spiral()
+        anchor = next(x["sectionAnchor"] for x in self.manifest["structures"] if x["id"] == "otic-capsule")
+        ocf = np.array([anchor[0], -anchor[2], anchor[1]])
+        t = math.radians(gen.CAPSULE_SECTION_LABEL_DEG)
+        uv = np.array(gen.bony_canal_outline(s, t, 0.0))
+        pts = np.column_stack([s.center_radius(t) + uv[:, 0], s.center_z(t) + uv[:, 1]])
+        here = np.array([math.hypot(ocf[0], ocf[1]), ocf[2]])
+        self.assertGreater(float(np.linalg.norm(pts - here, axis=1).min()), 0.15)
 
     def test_section_labels_lie_inside_their_own_cut_face(self):
         for name in ("otic-capsule", *self.NEIGHBOURS):
