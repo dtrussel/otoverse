@@ -607,6 +607,47 @@ class NeuralTest(BuildFixture):
             self.assertEqual(int(crossings(np.array([anchor]), *self.mesh(name))[0]) % 2, 1, name)
 
 
+class NerveShapeTest(unittest.TestCase):
+    """The cochlear nerve reads as a rounded bundle: no flat ends, no pinched top."""
+
+    def setUp(self):
+        self.modiolus = gen.core(model_spiral())
+
+    @staticmethod
+    def flat_area(g) -> float:
+        """Area of the faces that lie flat, across the modiolar axis (a flat end's faces)."""
+        tri = g.positions[g.indices.reshape(-1, 3)]
+        n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        area = 0.5 * np.linalg.norm(n, axis=1)
+        flat = np.abs(n[:, 2]) > 0.995 * np.linalg.norm(n, axis=1)
+        return float(area[flat].sum())
+
+    def test_nerve_has_no_flat_ends(self):
+        # Two flat ends of the 1.2 mm nerve would be over 2 mm2; rounded ends leave only the
+        # crowns of their domes, a tenth of that.
+        flat_ends = 2 * math.pi * (0.5 * gen.p("cochlear_nerve_diameter")) ** 2
+        for name, g in (("trunk", gen.nerve_geometry(self.modiolus)), ("below", gen.nerve_below(-3.0))):
+            self.assertLess(self.flat_area(g), 0.1 * flat_ends, name)
+
+    def test_trunk_closes_on_the_axis_at_both_ends(self):
+        zs, radii = gen.nerve_profile(self.modiolus)
+        np.testing.assert_allclose(radii[0], 0.0)
+        np.testing.assert_allclose(radii[-1], 0.0)
+
+    def test_trunk_rounds_off_to_a_dome_at_the_top(self):
+        # Above its widest, the trunk narrows steadily and its outline bulges outward (concave
+        # radius), like a dome: no pinch into a spike.
+        zs, radii = gen.nerve_profile(self.modiolus)
+        mean = radii.mean(axis=1)
+        top = int(np.argmax(mean))
+        self.assertTrue(np.all(np.diff(mean[top:]) <= 1e-9))
+        z = np.linspace(zs[-1] - 0.4, zs[-1], 41)
+        r = np.interp(z, zs, mean)
+        self.assertLessEqual(float(np.diff(r, 2).max()), 1e-6)
+        # Round, not pointed: 0.1 mm below the tip it is still well over half as wide as 0.2 mm below.
+        self.assertGreater(float(np.interp(zs[-1] - 0.1, zs, mean)), 0.6 * float(np.interp(zs[-1] - 0.2, zs, mean)))
+
+
 def inside_polygon(points: np.ndarray, poly: np.ndarray) -> np.ndarray:
     """Even-odd test of (u, v) points against a closed polygon (not repeating its first point)."""
     u, v = points[:, 0:1], points[:, 1:2]
@@ -729,6 +770,50 @@ class OrganOfCortiShapeTest(unittest.TestCase):
             if np.allclose(ring[0], ring[-1]):
                 ring = ring[:-1]
             self.assertTrue(is_simple(ring), deg)
+
+
+class PartitionShapeTest(unittest.TestCase):
+    """The lamina thins to the basilar membrane, so the partition under the organ is continuous."""
+
+    def setUp(self):
+        self.s = model_spiral()
+
+    def plate(self, profile, deg):
+        ring = [pt for seg in profile(self.s, math.radians(deg)) for pt in seg]
+        return np.array(ring)
+
+    def test_lamina_keeps_its_thickness_medially_and_thins_to_the_membrane_at_its_edge(self):
+        for deg in ORGAN_DEGS:
+            sec = gen.section(self.s, math.radians(deg))
+            osl, bm = self.plate(gen.profile_osl, deg), self.plate(gen.profile_basilar_membrane, deg)
+
+            def thickness(poly, u):
+                return top_at(poly, u) - bottom_at(poly, u)
+
+            # The sourced 0.1 mm, out to the limbus's lip.
+            for u in np.linspace(-0.9 * sec.w, sec.lip, 5):
+                self.assertAlmostEqual(thickness(osl, u), gen.p("lamina_thickness"), places=6, msg=f"{deg} deg")
+            # Then thinner and thinner, to the membrane's thickness where the membrane begins.
+            us = np.linspace(sec.lip, sec.bm_edge - 1e-6, 30)
+            th = np.array([thickness(osl, u) for u in us])
+            self.assertTrue(np.all(np.diff(th) <= 1e-9), deg)
+            edge = sec.bm_edge
+            self.assertAlmostEqual(top_at(osl, edge - 1e-6), top_at(bm, edge + 1e-6), places=4, msg=f"{deg} deg")
+            self.assertAlmostEqual(bottom_at(osl, edge - 1e-6), bottom_at(bm, edge + 1e-6), places=4, msg=f"{deg} deg")
+
+    def test_organ_rests_on_the_partition_without_a_step(self):
+        # Its floor follows the partition a contact gap above it, never steeper than 45 deg.
+        c = gen.p("contact_gap")
+        for deg in ORGAN_DEGS:
+            o = gen.organ_of_corti(self.s, math.radians(deg))
+            floor = np.array(o.floor)
+            d = np.diff(floor, axis=0)
+            self.assertTrue(np.all(np.abs(d[:, 1]) <= np.abs(d[:, 0]) + 1e-12), f"{deg} deg: a step in the floor")
+            osl, bm = self.plate(gen.profile_osl, deg), self.plate(gen.profile_basilar_membrane, deg)
+            sec = gen.section(self.s, math.radians(deg))
+            for u, v in floor:
+                below = top_at(osl, u) if u < sec.bm_edge else top_at(bm, u)
+                self.assertAlmostEqual(v - below, c, delta=1e-3, msg=f"{deg} deg, u={u:.4f}")
 
 
 class OrganOfCortiTest(BuildFixture):
