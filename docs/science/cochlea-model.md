@@ -25,6 +25,15 @@ Each parameter is tagged in code and in the generated manifest:
 | Reissner's membrane lateral attachment     | 55 % of upper half-height | illustrative |                                                                 |
 | Helicotrema extent                         | 25°                       | illustrative |                                                                 |
 | Partition thickness                        | 0.04 mm                   | illustrative | Rendering only                                                  |
+| Stria vascularis thickness                 | 0.03 mm                   | qualitative  | Human strial areas (Kurata et al. 2016) ÷ drawn strial height   |
+| Stria lower end                            | 25 % of Reissner's height | illustrative | Leaves room for the spiral prominence below                     |
+| Spiral ligament thickness (base → apex)    | 0.25 → 0.12 mm            | illustrative | No measured human value; clearly thicker than the stria         |
+| Spiral ligament extent                     | ±70° round the section    | illustrative | Reaches above Reissner's attachment and below the partition     |
+| Spiral ligament taper                      | 0.3                       | illustrative | Crescent, thickest at the partition                             |
+| Spiral limbus width                        | 35 % of the lamina        | illustrative | No measured human value                                         |
+| Spiral limbus height                       | 0.08 mm                   | illustrative | No measured human value                                         |
+| Minimum drawn thickness                    | 0.03 mm                   | illustrative | Keeps thin soft tissue visible                                  |
+| Contact gap                                | 0.005 mm                  | illustrative | Rendering only: keeps neighbouring surfaces apart               |
 | Modiolus clearance from the canal          | 0.1 mm                    | illustrative | Room for the otic capsule between the two                       |
 | Otic capsule wall beyond the canal         | 0.5 mm                    | illustrative | Legible shell; the real capsule has no outer surface            |
 | Otic capsule clearance                     | 0.03 mm                   | illustrative | Rendering only: keeps bone and fluid surfaces apart             |
@@ -42,8 +51,18 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   modiolar axis to the opposite lateral wall.
 - **Cross-sections** lie in the meridional (mid-modiolar) plane. They are ellipses split at the
   cochlear partition. The scala vestibuli is the upper half minus the scala media. The scala
-  tympani is the lower half. The scala media is a triangle bounded by the partition, the lateral
-  wall and a straight Reissner's membrane.
+  tympani is the lower half. The scala media is bounded by the partition, the stria vascularis
+  on its lateral wall, a straight Reissner's membrane and the lateral face of the spiral limbus.
+- **Lateral wall.** The stria vascularis is a band of constant thickness on the scala media's
+  lateral wall, from a quarter of the way up to Reissner's attachment; the scala media gives up
+  that band. The spiral ligament is a crescent outside the elliptical canal, reaching ±70° above
+  and below the partition and thickest at it: its outer side lies on an ellipse shifted
+  laterally by half its thickness. The bone's canal cavity follows the canal and the ligament
+  together, so the bone keeps its thickness. See
+  [the research note](./research/lateral-wall-and-limbus.md).
+- **Spiral limbus.** A low four-sided mound on the lamina, just medial to the point where the
+  basilar membrane begins. Reissner's membrane attaches at its upper lateral corner (standard
+  anatomy, not verified in a source we opened), and the scala vestibuli is carved over it.
 - **Partition.** It is made of two thin plates, the osseous spiral lamina (medial) and the
   basilar membrane (lateral). They end 25° before the canal end. The remaining segment is the
   helicotrema.
@@ -89,8 +108,12 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   just before it, where the hook and the vestibule would continue.
 - The **vestibule, oval window and semicircular canals** are not included. The scala vestibuli
   simply ends at the base.
-- The **organ of Corti, tectorial membrane, stria vascularis, spiral ligament, spiral limbus,
-  Rosenthal's canal and the cochlear nerve** are not modelled individually.
+- The **organ of Corti, tectorial membrane, Rosenthal's canal and the cochlear nerve** are not
+  modelled individually. The spiral prominence, the inner sulcus and the cell layers of the
+  stria are not modelled. Only the stria's thickness is roughly true; the sizes of the spiral
+  ligament and the spiral limbus are illustrative, as no human measurement was found.
+- The **canal metrics** (lengths, model height) leave out the otic capsule and the spiral
+  ligament, which lie around the canal rather than in it.
 - **Cross-sections** are idealised ellipses with constant aspect ratio. Real scalae vary in size
   and shape along the spiral and between individuals (Wysocki 1999; Avci et al. 2014). Real
   sections are not elliptical, and the scala tympani rises and falls vertically along its course.

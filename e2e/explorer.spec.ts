@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
   // Labels are rendered once the model has loaded.
   await expect(page.getByRole('button', { name: 'Select Modiolus' })).toBeVisible()
   // Every structure is labelled, the first one too (it once mounted blank on fast loads).
-  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(9)
+  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(12)
   expect(errors).toEqual([])
 })
 
@@ -83,6 +83,16 @@ test('hides a structure and removes its label', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Select Scala vestibuli' })).toBeHidden()
   await page.getByRole('button', { name: 'Show all' }).click()
   await expect(page.getByRole('button', { name: 'Select Scala vestibuli' })).toBeVisible()
+})
+
+test('folds a structure group from the keyboard', async ({ page }) => {
+  const group = page.getByRole('button', { name: 'Lateral wall' })
+  await group.focus()
+  await page.keyboard.press('Enter')
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('button', { name: 'Spiral ligament', exact: true })).toBeHidden()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('button', { name: 'Spiral ligament', exact: true })).toBeVisible()
 })
 
 test('switches camera views and toggles overlays', async ({ page }) => {

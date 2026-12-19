@@ -6,8 +6,8 @@
   },
   "asset": {
     "path": "models/cochlea.glb",
-    "sha256": "01aece1460361e6d2f89532fe90443fce111fe16bca35e66c3abc6c8dc65569e",
-    "bytes": 2482140
+    "sha256": "286a695ac5612098da762ec3a323796f9b95451d381e415f74a7123ffcf2c127",
+    "bytes": 3971632
   },
   "frame": {
     "name": "Otoverse Cochlear Frame (OCF), exported Y-up",
@@ -93,6 +93,66 @@
       "unit": "mm",
       "status": "illustrative",
       "note": "Rendering thickness of the lamina / basilar membrane plates."
+    },
+    "spiral_ligament_thickness_base": {
+      "value": 0.25,
+      "unit": "mm",
+      "status": "illustrative",
+      "note": "Radial thickness of the spiral ligament at the base. No measured human value; chosen for legibility, clearly thicker than the stria."
+    },
+    "spiral_ligament_thickness_apex": {
+      "value": 0.12,
+      "unit": "mm",
+      "status": "illustrative",
+      "note": "Radial thickness of the spiral ligament at the apex. No measured human value; thinner than at the base for legibility (a base-to-apex trend in thickness is not verified)."
+    },
+    "spiral_ligament_extent": {
+      "value": 70.0,
+      "unit": "deg",
+      "status": "illustrative",
+      "note": "How far the spiral ligament reaches round the canal, above and below the partition, as an angle on the elliptical section."
+    },
+    "spiral_ligament_taper": {
+      "value": 0.3,
+      "unit": "ratio",
+      "status": "illustrative",
+      "note": "Thickness of the spiral ligament at its upper and lower ends, relative to its thickness at the partition: a crescent."
+    },
+    "stria_thickness": {
+      "value": 0.03,
+      "unit": "mm",
+      "status": "qualitative",
+      "note": "Thickness of the stria vascularis: roughly true. Human strial cross-sectional areas of 6535-9105 um2 (Kurata et al. 2016, controls aged 67-94) divided by the drawn strial height give about 0.026 mm at the base and 0.04 mm at the apex."
+    },
+    "stria_lower_end": {
+      "value": 0.25,
+      "unit": "ratio",
+      "status": "illustrative",
+      "note": "Where the stria starts above the basilar membrane, as a fraction of the height of Reissner's attachment; the spiral prominence lies below it."
+    },
+    "limbus_width": {
+      "value": 0.35,
+      "unit": "ratio",
+      "status": "illustrative",
+      "note": "Width of the spiral limbus as a fraction of the lamina's width. No measured human value."
+    },
+    "limbus_height": {
+      "value": 0.08,
+      "unit": "mm",
+      "status": "illustrative",
+      "note": "Height of the spiral limbus above the lamina. No measured human value."
+    },
+    "min_drawn_thickness": {
+      "value": 0.03,
+      "unit": "mm",
+      "status": "illustrative",
+      "note": "Thinnest a soft-tissue layer is drawn, so it stays visible at the model's scale."
+    },
+    "contact_gap": {
+      "value": 0.005,
+      "unit": "mm",
+      "status": "illustrative",
+      "note": "Gap between neighbouring soft tissues and the fluid spaces they border, so their surfaces do not coincide (rendering only)."
     },
     "modiolus_clearance": {
       "value": 0.1,
@@ -190,7 +250,7 @@
           3.1749
         ]
       },
-      "triangles": 18150
+      "triangles": 20324
     },
     {
       "id": "scala-media",
@@ -207,17 +267,17 @@
       ],
       "bounds": {
         "min": [
-          -3.8654,
+          -3.8512,
           0.0223,
-          -4.5512
+          -4.5385
         ],
         "max": [
-          5.2943,
-          3.0841,
-          3.2827
+          5.2828,
+          3.0683,
+          3.2671
         ]
       },
-      "triangles": 7920
+      "triangles": 8640
     },
     {
       "id": "basilar-membrane",
@@ -369,17 +429,98 @@
       ],
       "bounds": {
         "min": [
-          -4.3823,
+          -4.6068,
           -1.7075,
-          -5.0744
+          -5.3157
         ],
         "max": [
-          5.884,
-          3.857,
-          3.8037
+          6.1349,
+          3.897,
+          4.0175
         ]
       },
-      "triangles": 25742
+      "triangles": 28766
+    },
+    {
+      "id": "spiral-ligament",
+      "meshName": "spiral-ligament",
+      "anchor": [
+        2.6462,
+        0.8836,
+        1.5278
+      ],
+      "sectionAnchor": [
+        2.7175,
+        0.5455,
+        -0.2378
+      ],
+      "bounds": {
+        "min": [
+          -4.1167,
+          -0.8644,
+          -4.8162
+        ],
+        "max": [
+          5.6093,
+          3.3884,
+          3.5204
+        ]
+      },
+      "triangles": 23868
+    },
+    {
+      "id": "stria-vascularis",
+      "meshName": "stria-vascularis",
+      "anchor": [
+        0.7906,
+        0.4218,
+        -4.4836
+      ],
+      "sectionAnchor": [
+        2.687,
+        1.1661,
+        -0.2351
+      ],
+      "bounds": {
+        "min": [
+          -3.8779,
+          0.1083,
+          -4.5647
+        ],
+        "max": [
+          5.3088,
+          3.0876,
+          3.2943
+        ]
+      },
+      "triangles": 14398
+    },
+    {
+      "id": "spiral-limbus",
+      "meshName": "spiral-limbus",
+      "anchor": [
+        -1.1509,
+        0.2634,
+        -3.1621
+      ],
+      "sectionAnchor": [
+        0.6131,
+        2.2555,
+        -0.0536
+      ],
+      "bounds": {
+        "min": [
+          -3.0257,
+          0.025,
+          -3.7164
+        ],
+        "max": [
+          4.499,
+          3.0044,
+          2.4438
+        ]
+      },
+      "triangles": 2904
     }
   ]
 }

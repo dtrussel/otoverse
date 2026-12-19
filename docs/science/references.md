@@ -10,6 +10,8 @@ Canonical list: `src/content/references.ts`. Shown in the app's information pane
   - `bibliographic`: title, journal, year, volume and pages were confirmed.
   - `values-from-abstract`: in addition, the numbers we use were read from the abstract or a
     published summary. The full text was not read.
+  - `values-from-full-text`: the numbers or statements we use were read in the open-access full
+    text (for example through PMC's OAI-PMH service).
 - Use a DOI or PMC link only if it was confirmed. Otherwise link a PubMed search for the exact
   title.
 - Author lists for Escudé 2006, Erixon 2009, Avci 2014 and Verbist 2010 were not checked one by
@@ -26,6 +28,13 @@ Canonical list: `src/content/references.ts`. Shown in the app's information pane
 | stakhovskaya2007 | Stakhovskaya O et al. _Frequency map for the human cochlear spiral ganglion…_ JARO 2007;8(2):220–233. doi:10.1007/s10162-007-0076-9                          | Context: the organ of Corti and the spiral ganglion have different maps | bibliographic                                           |
 | avci2014         | Avci E et al. _Variations in microanatomy of the human cochlea._ J Comp Neurol 2014;522(14):3245–3261. PMC4265794                                            | Context: variability of the scala tympani                               | bibliographic                                           |
 | wysocki1999      | Wysocki J. _Dimensions of the human vestibular and tympanic scalae._ Hear Res 1999;135(1–2):39–46.                                                           | Context: dimensions of the scalae                                       | bibliographic                                           |
+
+References added for the otic capsule, the lateral wall and the spiral limbus (kurata2016,
+pillutla2019, thulasiram2022, liu2017, spicer1996, doherty2004, schuknecht1993, wu2020,
+andrade2016, raufer2019, declau1989, babcock2018) were confirmed on their PubMed records, with
+DOI; what each one supports and how far it was read is recorded in
+[research/lateral-wall-and-limbus.md](./research/lateral-wall-and-limbus.md). Spicer 1996 and
+Andrade 2016 report animal data (gerbil, mouse) and are cited for function, not dimensions.
 
 ## Asset provenance and licensing
 

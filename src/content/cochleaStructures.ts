@@ -11,6 +11,9 @@ export const COCHLEA_STRUCTURE_IDS = [
   'scala-tympani',
   'basilar-membrane',
   'osseous-spiral-lamina',
+  'spiral-limbus',
+  'spiral-ligament',
+  'stria-vascularis',
   'helicotrema',
   'otic-capsule',
   'modiolus',
@@ -22,7 +25,12 @@ export type CochleaStructureId = (typeof COCHLEA_STRUCTURE_IDS)[number]
 /** What a structure is made of; sets its material response in the scene. */
 export type Tissue = 'bone' | 'fluid' | 'membrane' | 'soft-tissue'
 
-export const STRUCTURE_GROUPS = ['Fluid spaces', 'Cochlear partition', 'Bone & openings'] as const
+export const STRUCTURE_GROUPS = [
+  'Fluid spaces',
+  'Cochlear partition',
+  'Lateral wall',
+  'Bone & openings',
+] as const
 export type StructureGroup = (typeof STRUCTURE_GROUPS)[number]
 
 export type GeometryStatus = 'research-informed' | 'illustrative'
@@ -146,6 +154,67 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     references: [],
     defaultDisplay: { visible: true, opacity: 1 },
   },
+  'spiral-limbus': {
+    id: 'spiral-limbus',
+    name: 'Spiral limbus',
+    group: 'Cochlear partition',
+    color: '#f2cc8c',
+    tissue: 'soft-tissue',
+    summary:
+      'A thickened pad of connective tissue on the osseous spiral lamina, at the inner edge of the cochlear duct.',
+    details: [
+      'The tectorial membrane, the gel layer that lies over the hair cells, is anchored to it by its surface (interdental) cells.',
+      "In this model Reissner's membrane attaches at its upper lateral edge.",
+    ],
+    geometry: {
+      status: 'illustrative',
+      note: 'A low mound on the lamina; its width and height are illustrative, as no human measurement was found. The inner sulcus is not modelled.',
+    },
+    references: ['andrade2016', 'raufer2019'],
+    defaultDisplay: { visible: true, opacity: 1 },
+  },
+  'spiral-ligament': {
+    id: 'spiral-ligament',
+    name: 'Spiral ligament',
+    group: 'Lateral wall',
+    color: '#cc9980',
+    tissue: 'soft-tissue',
+    summary:
+      'A band of fibrous connective tissue lining the bony outer wall of the cochlear canal, above and below the cochlear duct.',
+    details: [
+      'Its cells (fibrocytes) take potassium back up from the fluid around the hair cells and pass it towards the stria vascularis, to be used again.',
+      'The basilar membrane is anchored to it on the outer side.',
+    ],
+    clinical:
+      'In cochlear otosclerosis the spiral ligament can become scarred (hyalinized), together with atrophy of the stria vascularis and sensorineural hearing loss.',
+    geometry: {
+      status: 'illustrative',
+      note: 'A crescent on the outer side of the canal, thickest at the partition. Its thickness is illustrative: no human measurement was found. The spiral prominence is not modelled.',
+    },
+    references: ['liu2017', 'spicer1996', 'doherty2004'],
+    defaultDisplay: { visible: true, opacity: 0.35 },
+  },
+  'stria-vascularis': {
+    id: 'stria-vascularis',
+    name: 'Stria vascularis',
+    group: 'Lateral wall',
+    color: '#c74073',
+    tissue: 'soft-tissue',
+    summary:
+      'A thin layer of three cell types, rich in blood vessels, on the outer wall of the cochlear duct.',
+    details: [
+      'It pumps potassium into the endolymph and creates the endocochlear potential, about +80 to +100 mV: the “battery” that drives the hair cells.',
+      'Drawn at roughly true thickness, a few hundredths of a millimetre, derived from measured human cross-sectional areas.',
+    ],
+    clinical:
+      'With age the stria can shrink (strial presbycusis), classically linked to a flat hearing loss; a large human study found, however, that loss of hair cells explains most age-related hearing loss.',
+    geometry: {
+      status: 'illustrative',
+      note: 'A band of constant thickness, from above the spiral prominence up to Reissner’s membrane. Its thickness is roughly true (human strial areas, Kurata 2016, divided by the drawn height); its height is illustrative.',
+    },
+    references: ['thulasiram2022', 'pillutla2019', 'kurata2016', 'schuknecht1993', 'wu2020'],
+    defaultDisplay: { visible: true, opacity: 0.9 },
+  },
   helicotrema: {
     id: 'helicotrema',
     name: 'Helicotrema',
@@ -176,7 +245,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'The hard bone that encloses the inner ear. The cochlea is a spiral tunnel inside it, not a free-floating tube.',
     details: [
       'The modiolus and the osseous spiral lamina belong to the same bony framework.',
-      'It forms before birth, when a cartilage model of the inner ear turns into bone (endochondral ossification).',
+      'Most of it forms from a cartilage model that turns into bone (endochondral ossification), before birth and continuing into childhood.',
       'Turn on the section to see the canal as a tunnel in bone; its slider fades the outer shell in and out.',
     ],
     clinical:
@@ -185,7 +254,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       status: 'illustrative',
       note: 'A shell of illustrative thickness around the turns and the modiolus. The real capsule merges into the temporal bone without an outer surface of its own. It ends in a flat face at the basal end of the canal: the hook region, round window niche and vestibule are not modelled.',
     },
-    references: [],
+    references: ['declau1989', 'babcock2018'],
     defaultDisplay: { visible: true, opacity: 0.15 },
   },
   modiolus: {

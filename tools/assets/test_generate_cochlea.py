@@ -22,6 +22,9 @@ EXPECTED = {
     "helicotrema",
     "round-window",
     "otic-capsule",
+    "spiral-ligament",
+    "stria-vascularis",
+    "spiral-limbus",
 }
 
 
@@ -212,19 +215,63 @@ class OticCapsuleTest(BuildFixture):
         theta_max = math.radians(gen.p("angular_length"))
         s = gen.Spiral.fit(gen.p("basal_turn_diameter"), theta_max, gen.p("apex_lateral_radius"))
         mid = 0.5 * (gen.p("capsule_wall") + gen.p("capsule_clearance"))
-        pts = gen.ocf_to_gltf(np.array([s.point(math.radians(a), float(s.half_width(math.radians(a))) + mid, 0.0) for a in (90, 450, 800)]))
+
+        def lateral(t):
+            centre, a_out, _ = gen._lateral_wall(s, t)
+            return s.point(t, centre + a_out + mid, 0.0)
+
+        pts = gen.ocf_to_gltf(np.array([lateral(math.radians(a)) for a in (90, 450, 800)]))
         np.testing.assert_array_equal(crossings(pts, *self.mesh("otic-capsule")) % 2, 1)
 
     def test_capsule_section_label_lies_in_the_bone(self):
         anchor = next(s["sectionAnchor"] for s in self.manifest["structures"] if s["id"] == "otic-capsule")
         self.assertEqual(int(crossings(np.array([anchor]), *self.mesh("otic-capsule"))[0]) % 2, 1)
 
-    def test_model_height_leaves_out_the_capsule(self):
+    def test_model_height_leaves_out_what_lies_outside_the_canal(self):
         # The capsule is context around the canal; the reported height is the canal's own.
-        others = [s for s in self.manifest["structures"] if s["id"] != "otic-capsule"]
+        others = [s for s in self.manifest["structures"] if s["id"] not in gen.OUTSIDE_CANAL]
         top = max(s["bounds"]["max"][1] for s in others)
         bottom = min(s["bounds"]["min"][1] for s in others)
         self.assertAlmostEqual(self.manifest["derived"]["modelHeight_mm"], top - bottom, places=2)
+
+
+class SoftTissueTest(OticCapsuleTest):
+    """The lateral wall and the limbus sit between the fluid spaces and the bone."""
+
+    NEIGHBOURS = {
+        "spiral-ligament": ["scala-tympani", "scala-vestibuli", "scala-media", "basilar-membrane", "helicotrema", "stria-vascularis"],
+        "stria-vascularis": ["scala-media", "scala-vestibuli", "scala-tympani", "basilar-membrane"],
+        "spiral-limbus": ["scala-vestibuli", "scala-media", "osseous-spiral-lamina", "basilar-membrane"],
+    }
+
+    def assert_apart(self, a, b):
+        # No sampled vertex of one lies inside the other (an odd crossing count), both ways.
+        for x, y in ((a, b), (b, a)):
+            pos, _ = self.mesh(x)
+            n = crossings(pos[:: max(1, len(pos) // 250)], *self.mesh(y))
+            self.assertEqual(int((n % 2).sum()), 0, f"{x} inside {y}")
+
+    def test_new_structures_do_not_intersect_their_neighbours(self):
+        for name, neighbours in self.NEIGHBOURS.items():
+            for other in neighbours:
+                with self.subTest(name=name, other=other):
+                    self.assert_apart(name, other)
+
+    def test_strial_area_falls_in_the_measured_human_range(self):
+        # Kurata et al. 2016 (6535-9105 um2) and Pillutla et al. 2019 bracket about 0.005-0.02 mm2.
+        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), math.radians(gen.p("angular_length")), gen.p("apex_lateral_radius"))
+        for deg in (10, 360, 720, 880):
+            ring = np.array([pt for seg in gen.profile_stria(s, math.radians(deg)) for pt in seg])
+            area = 0.5 * abs(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1]))
+            self.assertTrue(0.005 <= area <= 0.02, f"{deg} deg: {area:.4f} mm2")
+
+    def test_spiral_ligament_is_thickest_at_the_partition(self):
+        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), math.radians(gen.p("angular_length")), gen.p("apex_lateral_radius"))
+        prof = [pt for seg in gen.profile_spiral_ligament(s, 1.0) for pt in seg]
+        inner, outer = np.array(prof[:16]), np.array(prof[18:34][::-1])
+        thickness = np.linalg.norm(outer - inner, axis=1)
+        self.assertEqual(int(np.argmax(thickness)), 7 if thickness[7] >= thickness[8] else 8)
+        self.assertGreaterEqual(float(thickness.min()), gen.p("min_drawn_thickness") * 0.5)
 
 
 class CpuIndependenceTest(unittest.TestCase):

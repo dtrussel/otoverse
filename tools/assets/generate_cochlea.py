@@ -120,6 +120,71 @@ PARAMETERS: dict[str, Param] = {
     "partition_thickness": Param(
         0.04, "mm", "illustrative", "Rendering thickness of the lamina / basilar membrane plates."
     ),
+    "spiral_ligament_thickness_base": Param(
+        0.25,
+        "mm",
+        "illustrative",
+        "Radial thickness of the spiral ligament at the base. No measured human value; chosen for "
+        "legibility, clearly thicker than the stria.",
+    ),
+    "spiral_ligament_thickness_apex": Param(
+        0.12,
+        "mm",
+        "illustrative",
+        "Radial thickness of the spiral ligament at the apex. No measured human value; thinner than "
+        "at the base for legibility (a base-to-apex trend in thickness is not verified).",
+    ),
+    "spiral_ligament_extent": Param(
+        70.0,
+        "deg",
+        "illustrative",
+        "How far the spiral ligament reaches round the canal, above and below the partition, as an "
+        "angle on the elliptical section.",
+    ),
+    "spiral_ligament_taper": Param(
+        0.3,
+        "ratio",
+        "illustrative",
+        "Thickness of the spiral ligament at its upper and lower ends, relative to its thickness at "
+        "the partition: a crescent.",
+    ),
+    "stria_thickness": Param(
+        0.03,
+        "mm",
+        "qualitative",
+        "Thickness of the stria vascularis: roughly true. Human strial cross-sectional areas of "
+        "6535-9105 um2 (Kurata et al. 2016, controls aged 67-94) divided by the drawn strial height "
+        "give about 0.026 mm at the base and 0.04 mm at the apex.",
+    ),
+    "stria_lower_end": Param(
+        0.25,
+        "ratio",
+        "illustrative",
+        "Where the stria starts above the basilar membrane, as a fraction of the height of Reissner's "
+        "attachment; the spiral prominence lies below it.",
+    ),
+    "limbus_width": Param(
+        0.35,
+        "ratio",
+        "illustrative",
+        "Width of the spiral limbus as a fraction of the lamina's width. No measured human value.",
+    ),
+    "limbus_height": Param(
+        0.08, "mm", "illustrative", "Height of the spiral limbus above the lamina. No measured human value."
+    ),
+    "min_drawn_thickness": Param(
+        0.03,
+        "mm",
+        "illustrative",
+        "Thinnest a soft-tissue layer is drawn, so it stays visible at the model's scale.",
+    ),
+    "contact_gap": Param(
+        0.005,
+        "mm",
+        "illustrative",
+        "Gap between neighbouring soft tissues and the fluid spaces they border, so their surfaces do "
+        "not coincide (rendering only).",
+    ),
     "modiolus_clearance": Param(
         0.1,
         "mm",
@@ -251,24 +316,140 @@ def _limbus_u(spiral: Spiral, t: float) -> float:
     return -w + 2 * w * float(spiral.osl_fraction(t))
 
 
+def _thick(value: float) -> float:
+    return max(value, p("min_drawn_thickness"))
+
+
+def _limbus(spiral: Spiral, t: float) -> list[tuple[float, float]]:
+    """Spiral limbus outline on the lamina, medial to the limbus point: foot, crest, lip, heel.
+
+    Reissner's membrane attaches at the lip, its upper lateral corner.
+    """
+    w = float(spiral.half_width(t))
+    g, c = p("partition_thickness") / 2, p("contact_gap")
+    lu = _limbus_u(spiral, t)
+    width = p("limbus_width") * 2 * w * float(spiral.osl_fraction(t))
+    height = _thick(p("limbus_height"))
+    base = g + c
+    return [(lu - width, base), (lu - 0.45 * width, base + height), (lu - c, base + 0.75 * height), (lu - c, base)]
+
+
+def _stria_inset(spiral: Spiral, t: float) -> float:
+    """How far the scala media's lateral wall lies inside the canal: room for the stria."""
+    return _thick(p("stria_thickness")) + 2 * p("contact_gap")
+
+
 def profile_scala_vestibuli(spiral: Spiral, t: float) -> Profile:
     w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
-    g = p("partition_thickness") / 2
+    g, c = p("partition_thickness") / 2, p("contact_gap")
     ru, rv, phi = _reissner_lateral(spiral, t)
     arc = _arc(phi, math.pi, ARC_SAMPLES, w, h)
     arc[-1] = (arc[-1][0], g)
-    limbus = (_limbus_u(spiral, t), g)
-    return [arc, [arc[-1], limbus], [limbus, (ru, rv)]]
+    foot, crest, lip, _ = _limbus(spiral, t)
+    # Over the limbus, a contact gap above it, to Reissner's attachment on its lip.
+    over = _offset_polyline([foot, crest, lip], c)
+    over = [(over[0][0], g), *over]
+    return [arc, [arc[-1], over[0]], over, [over[-1], (ru, rv)]]
+
+
+def _offset_polyline(pts: list[tuple[float, float]], d: float) -> list[tuple[float, float]]:
+    """The polyline moved by d to its left (above, for one running towards +u), mitred at corners."""
+    q = np.array(pts, dtype=float)
+    e = np.diff(q, axis=0)
+    n = np.column_stack([-e[:, 1], e[:, 0]]) / np.linalg.norm(e, axis=1, keepdims=True)
+    out = [q[0] + d * n[0]]
+    for k in range(1, len(q) - 1):
+        m = n[k - 1] + n[k]
+        out.append(q[k] + d * m / np.dot(m, n[k]))
+    out.append(q[-1] + d * n[-1])
+    return [(float(u), float(v)) for u, v in out]
 
 
 def profile_scala_media(spiral: Spiral, t: float) -> Profile:
     w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
-    g = p("partition_thickness") / 2
-    ru, rv, phi = _reissner_lateral(spiral, t)
-    inset = 0.97
-    stria = [(inset * u, max(inset * v, g)) for u, v in _arc(0.0, phi, 10, w, h)]
-    limbus = (_limbus_u(spiral, t) + 0.02, g)
-    return [[limbus, stria[0]], stria, [stria[-1], limbus]]
+    g, c = p("partition_thickness") / 2, p("contact_gap")
+    _, _, phi = _reissner_lateral(spiral, t)
+    d = _stria_inset(spiral, t)
+    lateral = [(u, max(v, g)) for u, v in _arc(0.0, phi, 10, w - d, h - d)]
+    _, _, lip, heel = _limbus(spiral, t)
+    lip, heel = (lip[0] + 2 * c, lip[1]), (heel[0] + 2 * c, g)
+    return [[heel, lateral[0]], lateral, [lateral[-1], lip], [lip, heel]]
+
+
+def profile_stria(spiral: Spiral, t: float) -> Profile:
+    """A band on the lateral wall of the scala media, from above the spiral prominence to Reissner's
+    membrane."""
+    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
+    c = p("contact_gap")
+    _, _, phi = _reissner_lateral(spiral, t)
+    d = _stria_inset(spiral, t)
+    a0 = math.asin(p("stria_lower_end") * math.sin(phi))
+    inner = _arc(a0, phi, 10, w - d + c, h - d + c)
+    outer = _arc(phi, a0, 10, w - c, h - c)
+    return [inner, [inner[-1], outer[0]], outer, [outer[-1], inner[0]]]
+
+
+def _lateral_wall(spiral: Spiral, t: float) -> tuple[float, float, float]:
+    """The outer boundary of the spiral ligament: an ellipse (centre u, half width, half height)
+    shifted laterally so it is the ligament's thickness wide at the partition and meets the canal's
+    medial side."""
+    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
+    c = p("contact_gap")
+    s = float(spiral.fraction(t))
+    thickness = _thick(
+        p("spiral_ligament_thickness_base")
+        + (p("spiral_ligament_thickness_apex") - p("spiral_ligament_thickness_base")) * s
+    )
+    return thickness / 2, w + c + thickness / 2, h + c + p("spiral_ligament_taper") * thickness
+
+
+LIGAMENT_SAMPLES = 16
+
+
+def _ligament_sides(spiral: Spiral, t: float, grow: float = 0.0):
+    """Inner and outer side of the spiral ligament, bottom to top, the outer one grown by ``grow``.
+
+    The outer side lies on a laterally shifted ellipse, the ligament's thickness wide at the
+    partition; each outer point is where the ray from the canal centre through the inner point
+    meets it, so the crescent thins towards its ends.
+    """
+    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
+    c = p("contact_gap")
+    centre, a_out, b_out = _lateral_wall(spiral, t)
+    a_out, b_out = a_out + grow, b_out + grow
+    extent = math.radians(p("spiral_ligament_extent"))
+    inner = [((w + c) * math.cos(a), (h + c) * math.sin(a)) for a in np.linspace(-extent, extent, LIGAMENT_SAMPLES)]
+    outer = []
+    for du, dv in inner:
+        qa = (du / a_out) ** 2 + (dv / b_out) ** 2
+        qb = -2 * centre * du / a_out**2
+        qc = (centre / a_out) ** 2 - 1
+        k = (-qb + math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa)
+        outer.append((k * du, k * dv))
+    return inner, outer
+
+
+def profile_spiral_ligament(spiral: Spiral, t: float) -> Profile:
+    """A crescent between the canal's lateral wall and the bone."""
+    inner, outer = _ligament_sides(spiral, t)
+    outer = outer[::-1]
+    return [inner, [inner[-1], outer[0]], outer, [outer[-1], inner[0]]]
+
+
+def bony_canal_outline(spiral: Spiral, t: float, grow: float) -> list[tuple[float, float]]:
+    """The canal and the spiral ligament together, grown by ``grow``: the outline of the bone's
+    cavity. It hugs the canal except where the ligament lies on its lateral side."""
+    w, h = float(spiral.half_width(t)), float(spiral.half_height(t))
+    c = p("contact_gap")
+    _, outer = _ligament_sides(spiral, t, grow)
+    extent = math.radians(p("spiral_ligament_extent"))
+    rest = _arc(extent, 2 * math.pi - extent, 24, w + c + grow, h + c + grow)
+    return [*outer, *rest]
+
+
+def profile_limbus(spiral: Spiral, t: float) -> Profile:
+    pts = _limbus(spiral, t)
+    return [[pts[i], pts[(i + 1) % 4]] for i in range(4)]
 
 
 def _plate(u0: float, u1: float, thickness: float) -> Profile:
@@ -328,6 +509,44 @@ def _vertex_normals(pos: np.ndarray, tris: np.ndarray) -> np.ndarray:
     return acc / np.where(length == 0, 1, length)
 
 
+def _cross2(o: np.ndarray, a: np.ndarray, b: np.ndarray) -> float:
+    return float((a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]))
+
+
+def _star_shaped(poly: np.ndarray, centre: np.ndarray) -> bool:
+    """Whether every edge of the polygon faces the centre the same way (a fan from it is valid)."""
+    signs = [_cross2(centre, poly[j], poly[(j + 1) % len(poly)]) for j in range(len(poly))]
+    return all(x > 0 for x in signs) or all(x < 0 for x in signs)
+
+
+def _ear_clip(poly: np.ndarray) -> list[tuple[int, int, int]]:
+    """Triangulates a simple polygon (any winding) by ear clipping."""
+    idx = list(range(len(poly)))
+    area = sum(_cross2(np.zeros(2), poly[j], poly[(j + 1) % len(poly)]) for j in idx)
+    wind = 1.0 if area > 0 else -1.0
+    tris: list[tuple[int, int, int]] = []
+    while len(idx) > 3:
+        for k in range(len(idx)):
+            a, b, c = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
+            if wind * _cross2(poly[a], poly[b], poly[c]) <= 1e-12:
+                continue  # reflex or degenerate corner
+            inside = any(
+                wind * _cross2(poly[a], poly[b], poly[q]) >= 0
+                and wind * _cross2(poly[b], poly[c], poly[q]) >= 0
+                and wind * _cross2(poly[c], poly[a], poly[q]) >= 0
+                for q in idx
+                if q not in (a, b, c)
+            )
+            if not inside:
+                tris.append((a, b, c))
+                idx.pop(k)
+                break
+        else:
+            raise ValueError("polygon is not simple")
+    tris.append((idx[0], idx[1], idx[2]))
+    return tris
+
+
 def sweep(
     spiral: Spiral, profile_fn, t0: float, t1: float, caps: bool = True, step_deg: float = ANGULAR_STEP_DEG
 ) -> Geometry:
@@ -361,16 +580,26 @@ def sweep(
             uvs[k + j] = (along[i], perim[j])
             out_hint_v[k + j] = (u - cu) * er + (v - cv) * ez
 
+    # Outward normals of each profile edge, from the winding of the closed outline: unlike the
+    # direction from the centroid, this holds for non-convex outlines too.
     tris: list[tuple[int, int, int]] = []
     hints: list[np.ndarray] = []
     for i in range(steps - 1):
+        flat = np.array([pt for seg in profiles[i] for pt in seg])
+        area = np.sum(flat[:, 0] * np.roll(flat[:, 1], -1) - np.roll(flat[:, 0], -1) * flat[:, 1])
+        er = np.array([math.cos(ts[i]), math.sin(ts[i]), 0.0])
+        ez = np.array([0.0, 0.0, 1.0])
         offset = 0
         for size in seg_sizes:
             for j in range(size - 1):
                 a = i * ring + offset + j
                 b, c, d = a + 1, a + ring, a + ring + 1
                 tris += [(a, c, b), (b, c, d)]
-                hint = out_hint_v[a] + out_hint_v[b]
+                du, dv = flat[offset + j + 1] - flat[offset + j]
+                nu, nv = (dv, -du) if area > 0 else (-dv, du)
+                hint = nu * er + nv * ez
+                if not np.any(hint):  # a zero-length edge: fall back to the centroid direction
+                    hint = out_hint_v[a] + out_hint_v[b]
                 hints += [hint, hint]
             offset += size
     strip = _orient(tris, pos, np.asarray(hints))
@@ -393,15 +622,22 @@ def sweep(
             center = ring_arr.mean(axis=0)
             tangent = centers[min(i + 1, steps - 1)] - centers[max(i - 1, 0)]
             tangent = sign * tangent / np.linalg.norm(tangent)
-            cap_pos = np.vstack([center, ring_arr])
             n = len(ring_arr)
-            cap_tris = [(base, base + 1 + j, base + 1 + (j + 1) % n) for j in range(n)]
+            er = np.array([math.cos(ts[i]), math.sin(ts[i]), 0.0])
+            flat = np.column_stack([ring_arr @ er, ring_arr[:, 2]])
+            if _star_shaped(flat, flat.mean(axis=0)):
+                # A fan from the centre, on a vertex of its own.
+                cap_pos = np.vstack([center, ring_arr])
+                cap_tris = [(base, base + 1 + j, base + 1 + (j + 1) % n) for j in range(n)]
+            else:
+                cap_pos = ring_arr
+                cap_tris = [(base + a, base + b, base + c) for a, b, c in _ear_clip(flat)]
             local = np.vstack(all_pos + [cap_pos])
-            oriented = _orient(cap_tris, local, np.tile(tangent, (n, 1)))
+            oriented = _orient(cap_tris, local, np.tile(tangent, (len(cap_tris), 1)))
             all_pos.append(cap_pos)
-            all_uv.append(np.tile([along[i], 0.5], (n + 1, 1)))
+            all_uv.append(np.tile([along[i], 0.5], (len(cap_pos), 1)))
             all_tris.append(oriented)
-            base += n + 1
+            base += len(cap_pos)
 
     positions = np.vstack(all_pos)
     indices = np.vstack(all_tris)
@@ -510,6 +746,9 @@ def _ray_hits(hull: np.ndarray, origin: np.ndarray, angles: np.ndarray) -> np.nd
     return origin + d * dist[:, None]
 
 
+# Structures around the canal rather than in it, left out of the canal's derived metrics.
+OUTSIDE_CANAL = ("otic-capsule", "spiral-ligament")
+
 # Angular extent of the round window membrane, just before the canal's basal end at 0°.
 ROUND_WINDOW_DEG = (-2.0, -0.6)
 
@@ -544,9 +783,10 @@ class Capsule:
 
     def _section(self, t: float) -> np.ndarray:
         s, wall = self.spiral, p("capsule_wall")
+        centre, a_out, b_out = _lateral_wall(s, t)
         a = np.linspace(0, 2 * math.pi, 32, endpoint=False)
-        r = float(s.center_radius(t)) + (float(s.half_width(t)) + wall) * np.cos(a)
-        z = float(s.center_z(t)) + (float(s.half_height(t)) + wall) * np.sin(a)
+        r = float(s.center_radius(t)) + centre + (a_out + wall) * np.cos(a)
+        z = float(s.center_z(t)) + (b_out + wall) * np.sin(a)
         return np.column_stack([np.maximum(r, 0.0), z])
 
     def profile(self, phi: float) -> np.ndarray:
@@ -636,8 +876,9 @@ class Capsule:
         s, gap = self.spiral, p("capsule_clearance")
 
         def grown_canal(spiral: Spiral, t: float) -> Profile:
-            w, h = float(spiral.half_width(t)) + gap, float(spiral.half_height(t)) + gap
-            return [_arc(0.0, 2 * math.pi, 33, w, h)]
+            # The bony canal: the fluid spaces and the spiral ligament on their lateral side.
+            outline = bony_canal_outline(spiral, t, gap)
+            return [[*outline, outline[0]]]
 
         # Past both ends of the canal far enough to clear its end caps and the round window, but
         # short of the basal cut, which must stay solid bone for the surface to be closed.
@@ -687,6 +928,9 @@ STRUCTURE_COLORS = {
     "helicotrema": (0.70, 0.60, 0.90, 1.0),
     "round-window": (0.75, 0.50, 0.85, 1.0),
     "otic-capsule": (0.85, 0.78, 0.64, 1.0),
+    "spiral-ligament": (0.80, 0.60, 0.50, 1.0),
+    "stria-vascularis": (0.78, 0.25, 0.45, 1.0),
+    "spiral-limbus": (0.95, 0.80, 0.55, 1.0),
 }
 
 
@@ -725,7 +969,7 @@ SECTION_LABEL_ANGLES_DEG = {
 # The otic capsule is labelled in the bone above and lateral to the middle turn, where the 185°
 # cut meets it: clear of the canal labels, which sit inside or beside the canal.
 CAPSULE_SECTION_LABEL_DEG = 545.0
-SECTIONED = (*SECTION_LABEL_ANGLES_DEG, "otic-capsule")
+SECTIONED = (*SECTION_LABEL_ANGLES_DEG, "otic-capsule", "spiral-ligament", "stria-vascularis", "spiral-limbus")
 
 
 def section_plane() -> dict:
@@ -757,6 +1001,9 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "round-window": sweep(spiral, profile_round_window, *map(deg, ROUND_WINDOW_DEG)),
         "modiolus": lathe_modiolus(spiral, t_part),
         "otic-capsule": Capsule(spiral, t_part).geometry(),
+        "spiral-ligament": sweep(spiral, profile_spiral_ligament, 0.0, theta_max),
+        "stria-vascularis": sweep(spiral, profile_stria, deg(3.0), t_part - deg(4.0)),
+        "spiral-limbus": sweep(spiral, profile_limbus, 0.0, t_part),
     }
 
     def anchor(t_deg: float, u: float, v: float) -> list[float]:
@@ -773,6 +1020,24 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         w, h = wh(t_deg)
         return anchor(t_deg, u_frac * w, v_frac * h)
 
+    def outline_anchor(profile_fn, t_deg: float, i: int, j: int) -> list[float]:
+        """Midway between two points of a structure's outline at angle t: a point inside it."""
+        pts = [pt for seg in profile_fn(spiral, deg(t_deg)) for pt in seg]
+        (u0, v0), (u1, v1) = pts[i], pts[j]
+        return anchor(t_deg, (u0 + u1) / 2, (v0 + v1) / 2)
+
+    def ligament_anchor(t_deg: float, k: int) -> list[float]:
+        # The k-th inner point (of 16, from the bottom) and the outer point facing it.
+        return outline_anchor(profile_spiral_ligament, t_deg, k, 16 + 2 + (15 - k))
+
+    def stria_anchor(t_deg: float) -> list[float]:
+        # Halfway up: inner point 5 of 10 and the outer point facing it.
+        return outline_anchor(profile_stria, t_deg, 5, 10 + 2 + 4)
+
+    def limbus_anchor(t_deg: float) -> list[float]:
+        # The middle of the limbus: between its foot and its lip.
+        return outline_anchor(profile_limbus, t_deg, 0, 4)
+
     t_hel = math.degrees((t_part + theta_max) / 2)
     _, h_hel = wh(t_hel)
     anchors = {
@@ -782,11 +1047,18 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "modiolus": [0.0, round(float(spiral.center_z(t_part)) * 0.55, 4), 0.0],
         # On the outer surface, lateral to the basal turn and facing the default camera.
         "otic-capsule": anchor(45.0, wh(45.0)[0] + p("capsule_wall"), 0.0),
+        "spiral-ligament": ligament_anchor(330.0, 8),
+        "stria-vascularis": stria_anchor(80.0),
+        "spiral-limbus": limbus_anchor(110.0),
     }
     # Same in-section offsets, moved to where the canal crosses the section plane.
     section_anchors = {
         **anchors,
         **{name: canal_anchor(name, t) for name, t in SECTION_LABEL_ANGLES_DEG.items()},
+        # Lateral wall labels on the left cut (365°), one below the other; the limbus higher up.
+        "spiral-ligament": ligament_anchor(365.0, 4),
+        "stria-vascularis": stria_anchor(365.0),
+        "spiral-limbus": limbus_anchor(725.0),
         # In the bone, diagonally above and lateral to the canal.
         "otic-capsule": anchor(
             CAPSULE_SECTION_LABEL_DEG,
@@ -825,8 +1097,8 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     bm_mid = np.array(
         [spiral.point(t, 0.5 * (_limbus_u(spiral, t) + float(spiral.half_width(t))), 0.0) for t in ts]
     )
-    # The capsule is context, not part of the canal: it would inflate the model height.
-    all_points = np.vstack([g.positions for name, g in geometries.items() if name != "otic-capsule"])
+    # The bone and the ligament lining it are not part of the canal: they would inflate its height.
+    all_points = np.vstack([g.positions for name, g in geometries.items() if name not in OUTSIDE_CANAL])
     derived = {
         "spiralCoefficientC_mm": round(spiral.c, 4),
         "spiralDecayB_perRad": round(spiral.b, 5),
