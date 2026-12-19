@@ -94,8 +94,9 @@ at low opacity so the scalae stay visible.
 
 ## Implementation Decisions
 
-- **Scope.** Anatomical detail and rendering only. Reshaping existing Structures (basal hook,
-  cross-sections that vary along the spiral, roadmap M2.3 and M2.4) is out of scope.
+- **Scope.** Anatomical detail and rendering only. The basal hook (roadmap M2.3) is out of
+  scope. Cross-sections that vary along the spiral (M2.4) were brought in by the addendum
+  below.
 - **Geometry stays procedural** (ADR-0001): new meshes come from the Python generator, are
   committed in the GLB, and are described in the Manifest. No hand-modelled or µCT meshes.
 - **Every addition is a full Structure.** No "context geometry" category: the mesh name ↔
@@ -157,7 +158,8 @@ at low opacity so the scalae stay visible.
 
 ## Out of Scope
 
-- Basal hook, round window orientation, variable cross-sections (roadmap M2.3, M2.4).
+- Basal hook and round window orientation (roadmap M2.3). Variable cross-sections (M2.4) were
+  brought into scope by the addendum below.
 - Vestibule, oval window, semicircular canals, ossicles (M5).
 - Individual hair cells and other cellular detail (a possible later micro-anatomy scene).
 - µCT-derived or hand-modelled meshes (licensing unresolved).
@@ -173,3 +175,41 @@ Work order (one ticket each, linear):
 4. Spiral ganglion and cochlear nerve.
 5. Organ of Corti, tectorial membrane and the Section close-up View.
 6. Polish and performance check against the budget.
+
+## Addendum: anatomical shape (2026-12-19)
+
+After #21 the owner judged the model "a bit too geometrical and not so anatomical", especially
+in the cross-section view. Reference images: a medical-illustration cochlea render, an
+illustrated mid-modiolar section with textured tissues, and a segmented µCT inner ear. The
+owner chose all four improvements below, to be done **before** the organ of Corti (#22), so it
+is built once on the final cross-section.
+
+### Decisions
+
+- **Anatomical canal cross-sections.** The scalae get research-informed outlines that vary
+  along the spiral instead of a constant ellipse split in half: a rounded-triangular scala
+  vestibuli, a scala tympani with a flatter floor, a slanted Reissner's membrane, and sizes
+  that change from base to apex, from measured human data where it exists (e.g. Wysocki 1999;
+  Avci et al. 2014). The limbus, stria, ligament, modiolus and bone cavities follow the new
+  outlines. Parameters stay tagged; shapes without a source are `illustrative`.
+- **One continuous bone.** The modiolus follows the canal walls with curves rather than steps,
+  the capsule's outer surface bulges over each turn like a snail shell rather than a straight
+  hull, and in the section the capsule and modiolus read as one bone face, without seams.
+  The capsule and the modiolus stay separate Structures (the mesh ↔ content contract holds).
+- **Tissue textures on cut faces.** Section caps get procedural, tissue-specific patterns
+  (bone grain, fibrous ligament, cellular stria, nerve fibres), in the spirit of a
+  histological illustration. Shader only: no texture files, no model size.
+- **Organic surface detail.** Outer surfaces get subtle irregularity and softer shading, so
+  shells stop looking machine-smooth, while staying deterministic and watertight.
+- Defaults, deep links and the performance budget rules above still apply. Changed shapes
+  are documented in `docs/science/cochlea-model.md`.
+
+### Work order (added)
+
+A. Anatomical canal cross-sections (no blockers).
+B. One continuous bone (after A).
+C. Tissue textures on cut faces (no blockers).
+D. Organic surface detail (after A and B).
+
+Then the organ of Corti, tectorial membrane and Section close-up View (after A and B), and the
+polish and performance check last.
