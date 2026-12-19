@@ -70,10 +70,10 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       "It is separated from the scala media by Reissner's membrane and communicates with the scala tympani at the helicotrema.",
     ],
     geometry: {
-      status: 'illustrative',
-      note: "Elliptical canal section split at the partition; Reissner's membrane is a straight line. Real scalar cross-sections vary in shape and size along the spiral and between individuals.",
+      status: 'research-informed',
+      note: "Its sectional area together with the scala media follows the human means of Agrawal 2026 at 180–720° (both ends extrapolated), so it outgrows the scala tympani from the second half of the basal turn on. The dome's shape, its tilt (higher laterally from the second turn, so the turns nest) and the straight Reissner's membrane are illustrative. Real sections vary between individuals.",
     },
-    references: ['wysocki1999', 'avci2014'],
+    references: ['agrawal2026', 'wysocki1999'],
     defaultDisplay: { visible: true, opacity: 0.28 },
   },
   'scala-media': {
@@ -92,7 +92,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     ],
     geometry: {
       status: 'illustrative',
-      note: 'Simplified triangular section. The organ of Corti, tectorial membrane and stria vascularis are not modelled individually.',
+      note: "A triangle over the basilar membrane and the bridge to the lamina, under a straight Reissner's membrane. Its size and the membrane's angle are illustrative: no human measurement was found (the scala media is measured together with the scala vestibuli). The organ of Corti and the tectorial membrane are not modelled.",
     },
     references: [],
     defaultDisplay: { visible: true, opacity: 0.85 },
@@ -113,10 +113,10 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     clinical:
       'The scala tympani is the usual target compartment for cochlear implant electrode arrays, inserted through the round window or a cochleostomy.',
     geometry: {
-      status: 'illustrative',
-      note: 'Lower half of an elliptical canal section. The basal "hook" region is not modelled.',
+      status: 'research-informed',
+      note: 'Its sectional area follows the human means of Agrawal 2026 at 180–720° (both ends extrapolated), from rounded at the base to a wedge apically, deepest next to the modiolus and shallow laterally (Avci 2014). The exact curve of its floor is illustrative, and its vertical dips and jumps are not modelled. The basal "hook" region is not modelled.',
     },
-    references: ['wysocki1999', 'avci2014'],
+    references: ['agrawal2026', 'avci2014', 'wysocki1999'],
     defaultDisplay: { visible: true, opacity: 0.28 },
   },
   'basilar-membrane': {
@@ -133,9 +133,9 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     ],
     geometry: {
       status: 'research-informed',
-      note: 'Widens from base to apex (qualitative trend). Frequencies use the Greenwood (1990) human function applied by relative length along the modelled membrane.',
+      note: 'About 0.13 mm wide at the base to 0.42 mm at the apex, after one human specimen (Liu 2015); the widening is confirmed by Raufer 2020. Drawn 0.03 mm thick (the real membrane is far thinner). Frequencies use the Greenwood (1990) human function applied by relative length along the modelled membrane.',
     },
-    references: ['greenwood1990', 'stakhovskaya2007'],
+    references: ['liu2015bm', 'raufer2020', 'greenwood1990', 'stakhovskaya2007'],
     defaultDisplay: { visible: true, opacity: 1 },
   },
   'osseous-spiral-lamina': {
@@ -152,9 +152,9 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     ],
     geometry: {
       status: 'illustrative',
-      note: 'Flat plate of constant rendering thickness; the spiral limbus is not modelled.',
+      note: 'A flat plate 0.1 mm thick, as measured (Bom Braga 2023, three bones); its two bony plates are not drawn. It reaches to the basilar membrane, so it also stands for the soft-tissue bridge between the two, and it narrows towards the apex as the membrane widens.',
     },
-    references: [],
+    references: ['bombraga2023', 'raufer2020'],
     defaultDisplay: { visible: true, opacity: 1 },
   },
   'spiral-limbus': {

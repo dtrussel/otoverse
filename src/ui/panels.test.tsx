@@ -25,7 +25,7 @@ describe('structure list and information panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Scala tympani' }))
     const details = screen.getByRole('complementary', { name: 'Scala tympani details' })
     expect(within(details).getByText(/Clinical relevance/i)).toBeTruthy()
-    expect(within(details).getByText('Illustrative')).toBeTruthy()
+    expect(within(details).getByText('Research-informed')).toBeTruthy()
 
     fireEvent.click(within(details).getByRole('button', { name: 'Close details' }))
     expect(screen.queryByRole('complementary', { name: 'Scala tympani details' })).toBeNull()
