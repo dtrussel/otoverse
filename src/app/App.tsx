@@ -38,9 +38,10 @@ function Explorer() {
       {/* z-40 keeps panels above the 3D labels, which use z-index up to 30. */}
       <div className="pointer-events-none absolute inset-0 z-40 flex flex-col gap-3 p-3 sm:p-4">
         <header className="flex items-start justify-between gap-3">
-          <div className="pointer-events-auto px-1">
+          {/* A faint plate keeps the title and notice legible over bright cut faces. */}
+          <div className="pointer-events-auto rounded-lg bg-ink-950/45 px-2 py-1 backdrop-blur-sm">
             <h1 className="text-sm font-semibold tracking-[0.3em]">OTOVERSE</h1>
-            <p className="text-xs text-ink-400">Cochlea Explorer · prototype</p>
+            <p className="text-xs text-ink-300">Cochlea Explorer · prototype</p>
           </div>
           <Toolbar />
         </header>
@@ -57,7 +58,7 @@ function Explorer() {
 
         <footer className="flex flex-col items-center gap-2">
           <ViewBar />
-          <p className="pointer-events-auto text-center text-[10px] text-ink-400">
+          <p className="pointer-events-auto rounded-full bg-ink-950/45 px-2 py-0.5 text-center text-[10px] text-ink-300 backdrop-blur-sm">
             For education and visualization only · simplified geometry, not for clinical use
           </p>
         </footer>
