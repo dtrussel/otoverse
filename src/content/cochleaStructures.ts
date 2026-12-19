@@ -31,6 +31,8 @@ export interface StructureContent {
   color: string
   tissue: Tissue
   fluid?: 'perilymph' | 'endolymph'
+  /** Shown as a solid cut face in the section even when faint, like bone in a histological slice. */
+  solidCutFace?: boolean
   summary: string
   details: string[]
   clinical?: string
@@ -166,12 +168,13 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     group: 'Bone & openings',
     color: '#d9c7a3',
     tissue: 'bone',
+    solidCutFace: true,
     summary:
       'The hard bone that encloses the inner ear. The cochlea is a spiral tunnel inside it, not a free-floating tube.',
     details: [
       'The modiolus and the osseous spiral lamina belong to the same bony framework.',
       'It forms before birth, when a cartilage model of the inner ear turns into bone (endochondral ossification).',
-      'Fade it in with its slider, and turn on the section to see the canal as a tunnel in bone.',
+      'Turn on the section to see the canal as a tunnel in bone; its slider fades the outer shell in and out.',
     ],
     clinical:
       'Otosclerosis, a cause of conductive hearing loss, is a disorder of bone remodelling in the otic capsule.',

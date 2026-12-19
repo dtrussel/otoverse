@@ -102,8 +102,8 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   (a convex hull of the turns) is a visual choice. It has no canals for nerves or vessels.
 - The **mid-modiolar section** shows each cut structure as a flat, uniformly coloured face.
   It inherits the simplifications above (elliptical scalae, no organ of Corti). The otic
-  capsule gets a cut face only when faded in to at least 20 % opacity, like any other
-  structure. Its plane lies 5° from the round window azimuth for rendering reasons (the canal's
+  capsule always gets a solid cut face, even at its faint default opacity, so the canals read
+  as tunnels in bone; other structures get one from 20 % opacity. Its plane lies 5° from the round window azimuth for rendering reasons (the canal's
   basal end at 0° would coincide with it), not for anatomical ones.
 
 ## Open questions

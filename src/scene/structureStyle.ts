@@ -13,6 +13,13 @@ export const isDrawn = (d: StructureDisplay) => d.visible && d.opacity > 0.001
  */
 export const isProminent = (d: StructureDisplay) => isDrawn(d) && d.opacity >= PICK_MIN_OPACITY
 
+/**
+ * Whether a structure gets a cut face while the section is shown: when it is prominent, or at
+ * any opacity when its content asks for a solid cut face (bone that should read as bone).
+ */
+export const hasCutFace = (d: StructureDisplay, { solidCutFace }: { solidCutFace?: boolean }) =>
+  isDrawn(d) && (solidCutFace === true || isProminent(d))
+
 /** Whether a structure is the selected or the hovered one. */
 export function isEmphasised<Id>(
   id: Id,

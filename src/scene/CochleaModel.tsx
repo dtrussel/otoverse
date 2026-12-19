@@ -24,7 +24,7 @@ import { formatFrequency, frequencyFromBase } from '../domain/greenwood'
 import { FrequencyProbe } from './FrequencyProbe'
 import { SectionCaps } from './SectionCaps'
 import { surfaceColor, TISSUE_MATERIAL } from './structureLook'
-import { emphasis, isDrawn, isEmphasised, isProminent, PICK_MIN_OPACITY } from './structureStyle'
+import { emphasis, hasCutFace, isDrawn, isEmphasised, PICK_MIN_OPACITY } from './structureStyle'
 import { cutFaceAt } from './sectionPick'
 import { tonotopicColors } from './tonotopy'
 
@@ -144,7 +144,9 @@ export function CochleaModel() {
     }
     if (!showSection) return nearest
     // Later caps are drawn over earlier ones on the shared plane: test them first.
-    const capped = structures.filter((s) => isProminent(display[s.id])).reverse()
+    const capped = structures
+      .filter((s) => hasCutFace(display[s.id], COCHLEA_STRUCTURES[s.id]))
+      .reverse()
     const cut = cutFaceAt(e.ray, SECTION, capped)
     if (cut && (!nearest || cut.distance < nearest.hit.distance)) {
       return { id: cut.id, hit: { distance: cut.distance, point: cut.point, object: cut.mesh } }

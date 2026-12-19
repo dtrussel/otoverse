@@ -722,8 +722,9 @@ SECTION_LABEL_ANGLES_DEG = {
     "basilar-membrane": 545.0,
     "osseous-spiral-lamina": 365.0,
 }
-# The otic capsule is labelled in the bone lateral to the basal turn, where the 185° cut meets it.
-CAPSULE_SECTION_LABEL_DEG = 185.0
+# The otic capsule is labelled in the bone above and lateral to the middle turn, where the 185°
+# cut meets it: clear of the canal labels, which sit inside or beside the canal.
+CAPSULE_SECTION_LABEL_DEG = 545.0
 SECTIONED = (*SECTION_LABEL_ANGLES_DEG, "otic-capsule")
 
 
@@ -786,11 +787,10 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     section_anchors = {
         **anchors,
         **{name: canal_anchor(name, t) for name, t in SECTION_LABEL_ANGLES_DEG.items()},
-        # Midway through the bone between the canal and the outer surface.
+        # In the bone, diagonally above and lateral to the canal.
         "otic-capsule": anchor(
             CAPSULE_SECTION_LABEL_DEG,
-            wh(CAPSULE_SECTION_LABEL_DEG)[0] + 0.5 * (p("capsule_wall") + p("capsule_clearance")),
-            0.0,
+            *(0.7 * (x + 0.8 * p("capsule_wall")) for x in wh(CAPSULE_SECTION_LABEL_DEG)),
         ),
     }
 

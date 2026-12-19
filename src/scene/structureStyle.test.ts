@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emphasis, isDrawn, isEmphasised, isProminent } from './structureStyle'
+import { emphasis, hasCutFace, isDrawn, isEmphasised, isProminent } from './structureStyle'
 
 describe('structure style', () => {
   it('treats only drawn, non-faint structures as prominent (cut face, outline)', () => {
@@ -8,6 +8,15 @@ describe('structure style', () => {
     expect(isProminent({ visible: true, opacity: 0.15 })).toBe(false)
     expect(isDrawn({ visible: true, opacity: 0.15 })).toBe(true)
     expect(isProminent({ visible: false, opacity: 1 })).toBe(false)
+  })
+
+  it('gives a cut face to prominent structures, and to solid ones at any opacity', () => {
+    const faint = { visible: true, opacity: 0.15 }
+    expect(hasCutFace(faint, { solidCutFace: false })).toBe(false)
+    // Faint bone still reads as bone in section: the canals show as tunnels in it.
+    expect(hasCutFace(faint, { solidCutFace: true })).toBe(true)
+    expect(hasCutFace({ visible: true, opacity: 0.28 }, { solidCutFace: false })).toBe(true)
+    expect(hasCutFace({ visible: false, opacity: 1 }, { solidCutFace: true })).toBe(false)
   })
 
   it('emphasises a structure that is selected or hovered', () => {

@@ -1,16 +1,27 @@
-import { Box3, type Mesh, type Plane, type Ray, Raycaster, Vector3 } from 'three'
+import {
+  Box3,
+  DoubleSide,
+  Mesh,
+  MeshBasicMaterial,
+  type Plane,
+  type Ray,
+  Raycaster,
+  Vector3,
+} from 'three'
 
 const raycaster = new Raycaster()
 const crossing = new Vector3()
 const box = new Box3()
+/** Stands in for each candidate while counting, so back faces count whatever its material. */
+const probe = new Mesh(undefined, new MeshBasicMaterial({ side: DoubleSide }))
 
 /**
  * The structure whose cut face (drawn by SectionCaps) lies under `ray`, or null.
  *
  * The point where the ray crosses the plane is inside a closed mesh exactly when the ray, past
  * that point, crosses the mesh an odd number of times. That is the same test the stencil caps
- * draw with, so picking matches what is on screen. Meshes must be closed and use a double-sided
- * material, so that the raycaster reports back faces too.
+ * draw with, so picking matches what is on screen. Meshes must be closed; their own material's
+ * side does not matter, as the count uses a double-sided stand-in.
  */
 export function cutFaceAt<Id extends string>(
   ray: Ray,
@@ -26,8 +37,10 @@ export function cutFaceAt<Id extends string>(
     const bounds = geometry.boundingBox
     if (!bounds || !box.copy(bounds).applyMatrix4(mesh.matrixWorld).containsPoint(crossing))
       continue
+    probe.geometry = geometry
+    probe.matrixWorld.copy(mesh.matrixWorld)
     const beyond = raycaster
-      .intersectObject(mesh, false)
+      .intersectObject(probe, false)
       .filter((hit) => hit.distance > distance).length
     if (beyond % 2 === 1) return { id, mesh, point: crossing.clone(), distance }
   }

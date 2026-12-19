@@ -215,6 +215,10 @@ class OticCapsuleTest(BuildFixture):
         pts = gen.ocf_to_gltf(np.array([s.point(math.radians(a), float(s.half_width(math.radians(a))) + mid, 0.0) for a in (90, 450, 800)]))
         np.testing.assert_array_equal(crossings(pts, *self.mesh("otic-capsule")) % 2, 1)
 
+    def test_capsule_section_label_lies_in_the_bone(self):
+        anchor = next(s["sectionAnchor"] for s in self.manifest["structures"] if s["id"] == "otic-capsule")
+        self.assertEqual(int(crossings(np.array([anchor]), *self.mesh("otic-capsule"))[0]) % 2, 1)
+
     def test_model_height_leaves_out_the_capsule(self):
         # The capsule is context around the canal; the reported height is the canal's own.
         others = [s for s in self.manifest["structures"] if s["id"] != "otic-capsule"]
