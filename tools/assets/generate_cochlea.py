@@ -1404,9 +1404,14 @@ def duct_span(t_part: float) -> tuple[float, float]:
     return math.radians(p("duct_start")), t_part - math.radians(p("duct_end_trim"))
 
 
-def organ_geometry(spiral: Spiral, t0: float, t1: float) -> Geometry:
-    """The organ of Corti, with the tunnel of Corti as a cavity inside it."""
-    return _merge([sweep(spiral, profile_organ_of_corti, t0, t1), _inward(sweep(spiral, profile_tunnel, t0, t1))])
+def organ_geometry(spiral: Spiral, t_part: float) -> Geometry:
+    """The organ of Corti, with the tunnel of Corti as a cavity inside it, over the duct's span.
+    It carries the tonotopic map too, so its uv.x is that of the basilar membrane under it (swept
+    from 0 to t_part)."""
+    t0, t1 = duct_span(t_part)
+    span = (0.0, t_part)
+    organ = sweep(spiral, profile_organ_of_corti, t0, t1, uv_span=span)
+    return _merge([organ, _inward(sweep(spiral, profile_tunnel, t0, t1, uv_span=span))])
 
 
 # --------------------------------------------------------------------------
@@ -1494,17 +1499,39 @@ def _grid_strip(index: np.ndarray, hint) -> tuple[list[tuple[int, int, int]], li
     return tris, hints
 
 
+def _centre_length(spiral: Spiral, ts: np.ndarray) -> np.ndarray:
+    """Length of the canal's centre line from the basal end (0) to each angle in ts (mm)."""
+    fine = np.radians(np.arange(0.0, math.degrees(float(np.max(ts))) + 0.25, 0.25))
+    centers = np.array([spiral.point(t, 0.0, 0.0) for t in fine])
+    length = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(centers, axis=0), axis=1))])
+    return np.interp(ts, fine, length)
+
+
 def sweep(
-    spiral: Spiral, profile_fn, t0: float, t1: float, caps: bool = True, step_deg: float = ANGULAR_STEP_DEG
+    spiral: Spiral,
+    profile_fn,
+    t0: float,
+    t1: float,
+    caps: bool = True,
+    step_deg: float = ANGULAR_STEP_DEG,
+    uv_span: tuple[float, float] | None = None,
 ) -> Geometry:
-    """Sweep a (possibly angle-dependent) profile along the spiral from t0 to t1."""
+    """Sweep a (possibly angle-dependent) profile along the spiral from t0 to t1.
+
+    uv.x is the fraction of the way along the sweep, by the length of the canal's centre line;
+    with ``uv_span`` (angles), the fraction of the way through that span instead, so a structure
+    swept over part of another's stretch shares its uv.x at each angle."""
     steps = max(2, int(math.ceil(math.degrees(t1 - t0) / step_deg)) + 1)
     ts = np.linspace(t0, t1, steps)
 
     centers = np.array([spiral.point(t, 0.0, 0.0) for t in ts])
-    seglen = np.linalg.norm(np.diff(centers, axis=0), axis=1)
-    arclen = np.concatenate([[0.0], np.cumsum(seglen)])
-    along = arclen / arclen[-1]
+    if uv_span is None:
+        seglen = np.linalg.norm(np.diff(centers, axis=0), axis=1)
+        arclen = np.concatenate([[0.0], np.cumsum(seglen)])
+        along = arclen / arclen[-1]
+    else:
+        lo, hi = _centre_length(spiral, np.array(uv_span))
+        along = np.clip((_centre_length(spiral, ts) - lo) / (hi - lo), 0.0, 1.0)
 
     profiles = [profile_fn(spiral, t) for t in ts]
     seg_sizes = [len(seg) for seg in profiles[0]]
@@ -2500,8 +2527,8 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "spiral-limbus": sweep(spiral, profile_limbus, 0.0, t_part),
         "spiral-ganglion": ganglion_geometry(spiral),
         "cochlear-nerve": _merge([nerve_geometry(modiolus), nerve_below(capsule.z_bot)]),
-        # In the scala media, over the same stretch of the spiral.
-        "organ-of-corti": organ_geometry(spiral, *duct),
+        # In the scala media, over the same stretch of the spiral; its uv.x is the membrane's.
+        "organ-of-corti": organ_geometry(spiral, t_part),
         "tectorial-membrane": sweep(spiral, profile_tectorial, *duct),
     }
 

@@ -762,6 +762,24 @@ class OrganOfCortiShapeTest(unittest.TestCase):
             for u in np.linspace(o[:, 0].min() + 1e-4, tm[:, 0].max() - 1e-4, 25):
                 self.assertGreaterEqual(bottom_at(tm, u) - top_at(o, u), gap - 1e-6, f"{deg} deg, u={u:.3f}")
 
+    def test_organ_carries_the_tonotopic_map_of_the_basilar_membrane_under_it(self):
+        # The app colours both by uv.x and reads frequencies from it (`tonotopic` in content), so
+        # a point of the organ must read the fraction along the partition of the membrane under it.
+        t_part = math.radians(gen.p("angular_length") - gen.p("helicotrema_extent"))
+        # The membrane sampled finely, so the nearest vertex of the organ's underside lies at
+        # nearly the same angle (higher up, the membrane's end caps can be nearer).
+        bm = gen.sweep(self.s, gen.profile_basilar_membrane, 0.0, t_part, step_deg=0.25)
+        organ = gen.organ_geometry(self.s, t_part)
+        pts, xs = organ.positions[::5], organ.uvs[::5, 0]
+        errors = []
+        for chunk in np.array_split(np.arange(len(pts)), 40):
+            d = np.linalg.norm(pts[chunk, None, :] - bm.positions[None, :, :], axis=2)
+            near = d.min(axis=1) < 0.05
+            errors.append(np.abs(xs[chunk] - bm.uvs[d.argmin(axis=1), 0])[near])
+        errors = np.concatenate(errors)
+        self.assertGreater(len(errors), 100)
+        self.assertLess(float(errors.max()), 0.001)
+
     def test_scala_media_stays_one_simple_outline_round_them(self):
         for deg in ORGAN_DEGS:
             ring = np.array([pt for seg in gen.profile_scala_media(self.s, math.radians(deg)) for pt in seg])
