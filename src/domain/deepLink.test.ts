@@ -14,6 +14,14 @@ describe('deep link', () => {
     expect(deserialize('v=1&sec=yes', fresh()).showSection).toBe(false)
   })
 
+  it('writes the Section close-up view with its section', () => {
+    const s = viewerReducer(fresh(), { type: 'requestView', view: 'section-detail' })
+    expect(serialize(s)).toBe('v=1&view=section-detail&sec=1')
+    const back = deserialize('v=1&view=section-detail&sec=1', fresh())
+    expect(back.viewRequest.view).toBe('section-detail')
+    expect(back.showSection).toBe(true)
+  })
+
   it('writes nothing for the default state', () => {
     expect(serialize(fresh())).toBe('')
   })
@@ -61,7 +69,7 @@ describe('deep link', () => {
       ['section', viewerReducer(fresh(), { type: 'toggleSection', view: 'section' })],
       [
         'tonotopy reveal',
-        viewerReducer(fresh(), { type: 'toggleTonotopy', reveal: { id: 'a', maxOpacity: 0.15 } }),
+        viewerReducer(fresh(), { type: 'toggleTonotopy', reveal: [{ id: 'a', maxOpacity: 0.15 }] }),
       ],
       [
         'show a default-hidden structure',

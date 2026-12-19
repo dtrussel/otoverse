@@ -24,6 +24,22 @@ const sectionEye: Vec3 = [
   sectionTarget[2] - 20 * snz,
 ]
 
+// The close-up looks at the middle turn's cut face (545°), between the organ of Corti and the
+// middle of the scala media, from close enough to tell the micro-structures apart.
+const organ = manifestStructure('organ-of-corti').sectionAnchor
+const duct = manifestStructure('scala-media').sectionAnchor
+const detailTarget: Vec3 = [
+  (organ[0] + duct[0]) / 2,
+  (organ[1] + duct[1]) / 2,
+  (organ[2] + duct[2]) / 2,
+]
+const DETAIL_DISTANCE = 2.2
+const detailEye: Vec3 = [
+  detailTarget[0] - DETAIL_DISTANCE * snx,
+  detailTarget[1] - DETAIL_DISTANCE * sny,
+  detailTarget[2] - DETAIL_DISTANCE * snz,
+]
+
 export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
   overview: {
     id: 'overview',
@@ -66,6 +82,13 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     description: 'Facing the cut face of the mid-modiolar section',
     position: sectionEye,
     target: sectionTarget,
+  },
+  'section-detail': {
+    id: 'section-detail',
+    label: 'Section close-up',
+    description: 'The section, close up on the cochlear duct of the middle turn',
+    position: detailEye,
+    target: detailTarget,
   },
 }
 

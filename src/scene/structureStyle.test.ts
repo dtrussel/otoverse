@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { emphasis, hasCutFace, isDrawn, isEmphasised, isProminent } from './structureStyle'
+import {
+  emphasis,
+  hasCutFace,
+  isDrawn,
+  isEmphasised,
+  isLabelled,
+  isProminent,
+} from './structureStyle'
 
 describe('structure style', () => {
   it('treats only drawn, non-faint structures as prominent (cut face, outline)', () => {
@@ -30,5 +37,24 @@ describe('structure style', () => {
     expect(emphasis('a', { selected: 'a', hovered: 'a' }, strength)).toBe(0.3)
     expect(emphasis('a', { selected: 'b', hovered: 'a' }, strength)).toBe(0.1)
     expect(emphasis('a', { selected: null, hovered: null }, strength)).toBe(0)
+  })
+})
+
+describe('isLabelled', () => {
+  const rest = { visible: true, closeUp: false, selected: null, hovered: null }
+
+  it('labels visible structures, not hidden ones', () => {
+    expect(isLabelled('modiolus', rest)).toBe(true)
+    expect(isLabelled('modiolus', { ...rest, visible: false })).toBe(false)
+  })
+
+  it('labels the micro-structures in the Section close-up, or when selected or hovered', () => {
+    for (const id of ['organ-of-corti', 'tectorial-membrane'] as const) {
+      expect(isLabelled(id, rest)).toBe(false)
+      expect(isLabelled(id, { ...rest, closeUp: true })).toBe(true)
+      expect(isLabelled(id, { ...rest, selected: id })).toBe(true)
+      expect(isLabelled(id, { ...rest, hovered: id })).toBe(true)
+      expect(isLabelled(id, { ...rest, closeUp: true, visible: false })).toBe(false)
+    }
   })
 })
