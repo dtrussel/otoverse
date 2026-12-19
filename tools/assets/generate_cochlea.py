@@ -294,7 +294,7 @@ PARAMETERS: dict[str, Param] = {
         "Drawn round; on MRI the nerve's section is slightly oval.",
     ),
     "cochlear_nerve_fan": Param(
-        0.8,
+        0.5,
         "mm/mm",
         "illustrative",
         "How fast the nerve's trunk widens from its width in the internal auditory canal as it "
@@ -303,7 +303,7 @@ PARAMETERS: dict[str, Param] = {
         "canal; this rate is a drawing choice.",
     ),
     "cochlear_nerve_fill": Param(
-        0.6,
+        0.45,
         "ratio",
         "illustrative",
         "Share of the room in the modiolus (out to its side, or to the ganglion where it lies at "

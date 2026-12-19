@@ -6,8 +6,8 @@
   },
   "asset": {
     "path": "models/cochlea.glb",
-    "sha256": "d3847ba810e479cd28e4083b963b0e9cd80d5f2475a29de4d5c737e162ce5583",
-    "bytes": 5754704
+    "sha256": "4de900e427bad083ef03c6efc81c82a6285afd243d3d7f1f9f8097d3c7149652",
+    "bytes": 5746640
   },
   "frame": {
     "name": "Otoverse Cochlear Frame (OCF), exported Y-up",
@@ -215,13 +215,13 @@
       "note": "Diameter of the cochlear nerve in the internal auditory canal: about 1.0-1.4 mm on MRI in normal-hearing adults (Jaryszak et al. 2009; Kang et al. 2012; Nakamichi et al. 2013). Drawn round; on MRI the nerve's section is slightly oval."
     },
     "cochlear_nerve_fan": {
-      "value": 0.8,
+      "value": 0.5,
       "unit": "mm/mm",
       "status": "illustrative",
       "note": "How fast the nerve's trunk widens from its width in the internal auditory canal as it rises into the modiolus (radius gained per mm), fanning out towards the spiral ganglion. The real fibres spread through the bony base (tractus spiralis foraminosus) to Rosenthal's canal; this rate is a drawing choice."
     },
     "cochlear_nerve_fill": {
-      "value": 0.6,
+      "value": 0.45,
       "unit": "ratio",
       "status": "illustrative",
       "note": "Share of the room in the modiolus (out to its side, or to the ganglion where it lies at that height) that the trunk takes at most, leaving bone visible around it."
@@ -603,9 +603,9 @@
         1.2987
       ],
       "sectionAnchor": [
-        -1.6678,
+        -1.6089,
         -0.9067,
-        0.1459
+        0.1408
       ],
       "bounds": {
         "min": [
@@ -619,7 +619,7 @@
           1.9525
         ]
       },
-      "triangles": 30298
+      "triangles": 30154
     },
     {
       "id": "otic-capsule",
@@ -765,23 +765,23 @@
         0.4534
       ],
       "sectionAnchor": [
-        0.5662,
+        0.4659,
         -0.6299,
-        -0.0495
+        -0.0408
       ],
       "bounds": {
         "min": [
-          -1.1715,
+          -0.9238,
           -3.8808,
-          -1.2842
+          -0.9797
         ],
         "max": [
-          1.3331,
-          1.4161,
-          1.0921
+          1.0408,
+          1.3491,
+          0.8342
         ]
       },
-      "triangles": 7632
+      "triangles": 7488
     }
   ]
 }

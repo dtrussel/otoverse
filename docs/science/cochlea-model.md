@@ -45,8 +45,8 @@ Each parameter is tagged in code and in the generated manifest:
 | Spiral ganglion end                     | 700°                                               | sourced      | 720° (662–799°), Li et al. 2021; 695° (684–704°), Danielian et al. 2020    |
 | Spiral ganglion half-size (base → apex) | 0.2 → 0.1 mm                                       | illustrative | Apex: a coil about 0.2 mm across (Li et al. 2025, one specimen)            |
 | Cochlear nerve diameter                 | 1.2 mm                                             | sourced      | 1.0–1.4 mm on MRI (Jaryszak 2009; Kang 2012; Nakamichi 2013)               |
-| Cochlear nerve fan in the modiolus      | 0.8 mm per mm                                      | illustrative | Widening from its base towards the ganglion                                |
-| Cochlear nerve share of the core        | 60 %                                               | illustrative | Leaves bone visible round the trunk                                        |
+| Cochlear nerve fan in the modiolus      | 0.5 mm per mm                                      | illustrative | Widening from its base towards the ganglion                                |
+| Cochlear nerve share of the core        | 45 %                                               | illustrative | Leaves bone visible round the trunk                                        |
 | Cochlear nerve twist below the capsule  | 40° per mm                                         | illustrative | Turning of its slight oval; suggests the twisted fibres                    |
 | Cochlear nerve drawn below the capsule  | 2.0 mm                                             | illustrative | A stub towards the internal auditory canal                                 |
 | Neural clearance                        | 0.02 mm                                            | illustrative | Rendering only: keeps the neural tissue and its bony canals apart          |
@@ -150,8 +150,8 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   its height and its cross-section are illustrative (no human measurement found).
   See [the research note](./research/spiral-ganglion-and-nerve.md).
 - **Cochlear nerve.** In the modiolus, a trunk round the axis: 1.2 mm across at its base (the
-  MRI diameter in the internal auditory canal), fanning out upwards (0.8 mm of radius per mm)
-  towards the ganglion. At each height and azimuth it takes at most 60 % of the room the core
+  MRI diameter in the internal auditory canal), fanning out upwards (0.5 mm of radius per mm)
+  towards the ganglion. At each height and azimuth it takes at most 45 % of the room the core
   leaves it, out to the core's side or to the ganglion's inner edge, so it is lobed where the
   ganglion winds round it and twists with the turns as it rises; it tapers with the core and
   ends where the room runs out, in its own cavity in the modiolus. Below the capsule a 2 mm
