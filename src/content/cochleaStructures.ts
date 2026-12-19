@@ -12,6 +12,8 @@ export const COCHLEA_STRUCTURE_IDS = [
   'basilar-membrane',
   'osseous-spiral-lamina',
   'spiral-limbus',
+  'organ-of-corti',
+  'tectorial-membrane',
   'spiral-ligament',
   'stria-vascularis',
   'helicotrema',
@@ -47,6 +49,11 @@ export interface StructureContent {
   fluid?: 'perilymph' | 'endolymph'
   /** Shown as a solid cut face in the section even when faint, like bone in a histological slice. */
   solidCutFace?: boolean
+  /**
+   * Too small to label legibly at the scale of the whole cochlea: its label shows in the Section
+   * close-up view, and wherever it is selected or hovered.
+   */
+  micro?: boolean
   summary: string
   details: string[]
   clinical?: string
@@ -171,10 +178,55 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     ],
     geometry: {
       status: 'illustrative',
-      note: 'A low mound on the lamina; its width and height are illustrative, as no human measurement was found. The inner sulcus is not modelled.',
+      note: 'A low mound on the lamina; its width and height are illustrative, as no human measurement was found. The tectorial membrane hangs from its lateral face; the inner sulcus beside it is drawn as part of the scala media.',
     },
     references: ['andrade2016', 'raufer2019'],
     defaultDisplay: { visible: true, opacity: 1 },
+  },
+  'organ-of-corti': {
+    id: 'organ-of-corti',
+    name: 'Organ of Corti',
+    group: 'Cochlear partition',
+    color: '#f59ea8',
+    tissue: 'soft-tissue',
+    micro: true,
+    summary:
+      'The sensory epithelium of the cochlea, on the basilar membrane: the hair cells and the cells that hold them.',
+    details: [
+      'One row of inner hair cells, the true sensory receptors, sits over the bony lip of the lamina; three rows of outer hair cells, which amplify the membrane’s motion, sit on the membrane itself. Human ears sometimes have a fourth, irregular row.',
+      'Between the two, inner and outer pillar cells frame a triangular, fluid-filled space: the tunnel of Corti.',
+      'Towards the apex the human organ grows wider and taller, its tunnel wider and its top (the reticular lamina) steeper.',
+    ],
+    clinical:
+      'In a large study of ageing human ears, the loss of hair cells predicted the degree of hearing loss. A cochlear implant bypasses the hair cells and stimulates the nerve directly.',
+    geometry: {
+      status: 'research-informed',
+      note: 'One solid without individual cells. The tunnel of Corti follows the measured human pillar geometry (floor 30–37 % of the basilar membrane’s width, angle between the pillars 58–86°, Giese 2024), and so do the slope of its top (10–29°) and the organ’s width-to-height ratio (2.1–2.6, Jang 2026); each rests on a single specimen. Its absolute width, the shape of its top and the gap left under the tectorial membrane are illustrative.',
+    },
+    references: ['giese2024', 'jang2026', 'glueckert2005', 'wu2020'],
+    defaultDisplay: { visible: true, opacity: 1 },
+  },
+  'tectorial-membrane': {
+    id: 'tectorial-membrane',
+    name: 'Tectorial membrane',
+    group: 'Cochlear partition',
+    color: '#cce0f2',
+    tissue: 'membrane',
+    micro: true,
+    summary:
+      'An acellular gel of collagen and tectorins that lies over the hair cells, anchored to the spiral limbus.',
+    details: [
+      'When the basilar membrane moves, the organ of Corti and the tectorial membrane slide against each other, bending the hair cells’ stereocilia.',
+      'In human ears the outer hair cells’ stereocilia leave imprints in its underside, and laterally a fine marginal net holds it to the organ.',
+    ],
+    clinical:
+      'In temporal bones of people with sensorineural hearing loss (after sudden deafness, from genetic causes or ototoxic drugs), it is often deformed, shrunken, detached from the limbus or missing.',
+    geometry: {
+      status: 'illustrative',
+      note: 'Its attachments are sourced (to the limbus, Andrade 2016 and Raufer 2019; to the organ’s lateral edge, Glueckert 2005), but no human width or thickness was found: the thickness is drawn as half the organ’s height. A small gap is left between it and the organ, where in life the stereocilia touch it.',
+    },
+    references: ['andrade2016', 'raufer2019', 'glueckert2005', 'hayashi2015', 'ishai2019'],
+    defaultDisplay: { visible: true, opacity: 0.6 },
   },
   'spiral-ligament': {
     id: 'spiral-ligament',

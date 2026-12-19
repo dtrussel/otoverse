@@ -42,6 +42,9 @@ const CUT_PATTERN: Record<CochleaStructureId, CutPattern> = {
   'spiral-ligament': FIBROUS,
   'spiral-limbus': FIBROUS,
   'stria-vascularis': { kind: 'cellular', scale: 0.012, strength: 0.16 },
+  'organ-of-corti': { kind: 'cellular', scale: 0.01, strength: 0.16 },
+  // An acellular gel: fine fibrils (collagen), faint.
+  'tectorial-membrane': { kind: 'fibrous', scale: 0.012, strength: 0.08 },
   'spiral-ganglion': { kind: 'cellular', scale: 0.035, strength: 0.18 },
   'cochlear-nerve': { kind: 'fibres', scale: 0.02, strength: 0.14 },
 }

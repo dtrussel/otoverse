@@ -25,8 +25,10 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('canvas')).toBeVisible()
   // Labels are rendered once the model has loaded.
   await expect(page.getByRole('button', { name: 'Select Modiolus' })).toBeVisible()
-  // Every structure is labelled, the first one too (it once mounted blank on fast loads).
+  // Every structure is labelled, the first one too (it once mounted blank on fast loads), except
+  // the organ of Corti and the tectorial membrane, labelled only in the Section close-up.
   await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(14)
+  await expect(page.getByRole('button', { name: 'Select Organ of Corti' })).toBeHidden()
   expect(errors).toEqual([])
 })
 
@@ -243,4 +245,70 @@ test('shows the otic capsule as bone in section and fades it in', async ({ page 
   // Its slider fades the shell in, and the link keeps it.
   await opacity.fill('0.6')
   await expect(page).toHaveURL(/op=otic-capsule:0\.6/)
+})
+
+test('frames the organ of Corti in the Section close-up, and a link restores it', async ({
+  page,
+  context,
+}) => {
+  test.slow()
+  const canvas = page.locator('canvas')
+  const views = page.getByRole('navigation', { name: 'Camera views' })
+  await views.getByRole('button', { name: 'Section close-up' }).click()
+  await expect(views.getByRole('button', { name: 'Section close-up' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  // The close-up turns the section on.
+  await expect(page.getByRole('switch', { name: 'Section' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(page).toHaveURL(/view=section-detail/)
+  await expect(page).toHaveURL(/sec=1/)
+
+  // The micro-structures are labelled, inside the canvas.
+  const view = await canvas.boundingBox()
+  for (const name of ['Organ of Corti', 'Tectorial membrane', 'Scala media (cochlear duct)']) {
+    const label = page.getByRole('button', { name: `Select ${name}` })
+    await expect(label).toBeVisible()
+    const box = await label.boundingBox()
+    expect(box!.x).toBeGreaterThan(view!.x)
+    expect(box!.x).toBeLessThan(view!.x + view!.width)
+    expect(box!.y).toBeGreaterThan(view!.y)
+    expect(box!.y).toBeLessThan(view!.y + view!.height)
+  }
+
+  // Its cut face is clickable like the others.
+  await clickBesideLabel(page, 'Organ of Corti')
+  const details = page.getByRole('complementary', { name: 'Organ of Corti details' })
+  await expect(details).toBeVisible()
+  await expect(details.getByText(/research-informed/i).first()).toBeVisible()
+
+  // Tonotopy fades the tectorial membrane over the organ, so the map stays readable.
+  await page.getByRole('switch', { name: 'Tonotopy' }).click()
+  await expect(page.getByRole('slider', { name: 'Opacity of Tectorial membrane' })).toHaveValue(
+    '0.2',
+  )
+
+  // A link to the close-up opens it again, section on, labels shown.
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await expect(
+    other
+      .getByRole('navigation', { name: 'Camera views' })
+      .getByRole('button', { name: 'Section close-up' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(other.getByRole('switch', { name: 'Section' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(other.getByRole('button', { name: 'Select Tectorial membrane' })).toBeVisible()
+  await expect(other.getByRole('complementary', { name: 'Organ of Corti details' })).toBeVisible()
+  await other.reload()
+  await expect(other.getByRole('button', { name: 'Select Organ of Corti' })).toBeVisible()
+  await expect(other.getByRole('switch', { name: 'Section' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
 })

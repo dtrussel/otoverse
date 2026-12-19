@@ -27,6 +27,8 @@ EXPECTED = {
     "spiral-limbus",
     "spiral-ganglion",
     "cochlear-nerve",
+    "organ-of-corti",
+    "tectorial-membrane",
 }
 
 
@@ -603,6 +605,180 @@ class NeuralTest(BuildFixture):
         for name in ("spiral-ganglion", "cochlear-nerve", "modiolus"):
             anchor = next(s["sectionAnchor"] for s in self.manifest["structures"] if s["id"] == name)
             self.assertEqual(int(crossings(np.array([anchor]), *self.mesh(name))[0]) % 2, 1, name)
+
+
+def inside_polygon(points: np.ndarray, poly: np.ndarray) -> np.ndarray:
+    """Even-odd test of (u, v) points against a closed polygon (not repeating its first point)."""
+    u, v = points[:, 0:1], points[:, 1:2]
+    a, b = poly, np.roll(poly, -1, axis=0)
+    straddle = (a[:, 1] > v) != (b[:, 1] > v)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        at = a[:, 0] + (v - a[:, 1]) * (b[:, 0] - a[:, 0]) / (b[:, 1] - a[:, 1])
+    return ((straddle & (u < at)).sum(axis=1) % 2) == 1
+
+
+def is_simple(poly: np.ndarray) -> bool:
+    """No two non-adjacent edges of the closed polygon cross or touch."""
+    n = len(poly)
+    a, b = poly, np.roll(poly, -1, axis=0)
+
+    def orient(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+    def on(p, q, r):  # r on the segment pq, given the three are collinear
+        return min(p[0], q[0]) <= r[0] <= max(p[0], q[0]) and min(p[1], q[1]) <= r[1] <= max(p[1], q[1])
+
+    for i in range(n):
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1:
+                continue
+            d1, d2 = orient(a[i], b[i], a[j]), orient(a[i], b[i], b[j])
+            d3, d4 = orient(a[j], b[j], a[i]), orient(a[j], b[j], b[i])
+            if d1 * d2 < 0 and d3 * d4 < 0:
+                return False
+            touching = (d1 == 0 and on(a[i], b[i], a[j])) or (d2 == 0 and on(a[i], b[i], b[j]))
+            touching |= (d3 == 0 and on(a[j], b[j], a[i])) or (d4 == 0 and on(a[j], b[j], b[i]))
+            if touching:
+                return False
+    return True
+
+
+def top_at(poly: np.ndarray, u: float) -> float:
+    """Highest point of a closed polygon on the vertical line at u."""
+    a, b = poly, np.roll(poly, -1, axis=0)
+    lo, hi = np.minimum(a[:, 0], b[:, 0]), np.maximum(a[:, 0], b[:, 0])
+    k = (lo <= u) & (u <= hi) & (hi > lo)
+    f = (u - a[k, 0]) / (b[k, 0] - a[k, 0])
+    return float(np.max(a[k, 1] + f * (b[k, 1] - a[k, 1])))
+
+
+def bottom_at(poly: np.ndarray, u: float) -> float:
+    return -top_at(poly * np.array([1.0, -1.0]), u)
+
+
+ORGAN_DEGS = (10, 180, 360, 545, 720, 880)
+
+
+class OrganOfCortiShapeTest(unittest.TestCase):
+    """The organ of Corti and the tectorial membrane in the canal's section frame."""
+
+    def setUp(self):
+        self.s = model_spiral()
+
+    def organ(self, deg):
+        return gen.organ_of_corti(self.s, math.radians(deg))
+
+    def test_width_to_height_ratio_lies_in_the_measured_human_range(self):
+        # Jang et al. 2026: 2.1-2.6 (X-ray microscopy) and 2.4-2.9 (histology), base to apex.
+        for deg in ORGAN_DEGS:
+            o = np.array(self.organ(deg).outline)
+            ratio = np.ptp(o[:, 0]) / np.ptp(o[:, 1])
+            self.assertTrue(2.0 <= ratio <= 2.9, f"{deg} deg: {ratio:.2f}")
+
+    def test_tunnel_lies_inside_the_organ_with_walls_round_it(self):
+        for deg in ORGAN_DEGS:
+            o = self.organ(deg)
+            outline, tunnel = np.array(o.outline), np.array(o.tunnel)
+            self.assertTrue(np.all(inside_polygon(tunnel, outline)), deg)
+            self.assertGreater(float(distance_to_outline(tunnel, outline).min()), 0.003, deg)
+
+    def test_tunnel_floor_is_a_third_of_the_basilar_membrane_and_widens_to_the_apex(self):
+        # Giese et al. 2024: pillar cells over 30-37 % of the membrane, 39 -> 111 um wide.
+        widths = []
+        for deg in ORGAN_DEGS:
+            o, sec = self.organ(deg), gen.section(self.s, math.radians(deg))
+            share = o.tunnel_floor / sec.bm_width
+            self.assertTrue(0.29 <= share <= 0.38, f"{deg} deg: {share:.2f}")
+            widths.append(o.tunnel_floor)
+        self.assertGreater(widths[-1], 2.0 * widths[0])
+
+    def test_organ_rests_on_the_partition_between_limbus_and_stria(self):
+        c = gen.p("contact_gap")
+        for deg in ORGAN_DEGS:
+            t = math.radians(deg)
+            sec, o = gen.section(self.s, t), np.array(self.organ(deg).outline)
+            on_membrane = o[o[:, 0] > sec.bm_edge + 1e-9]
+            self.assertGreaterEqual(float(on_membrane[:, 1].min()), sec.membrane + c - 1e-9, deg)
+            self.assertGreaterEqual(float(o[:, 1].min()), sec.membrane + c - 1e-9, deg)
+            self.assertGreater(float(o[:, 0].min()), sec.lip + 2 * c, deg)
+            self.assertLess(float(o[:, 0].max()), sec.w - gen._stria_inset(self.s, t) - c, deg)
+
+    def test_tectorial_membrane_hangs_from_the_limbus_over_the_organ(self):
+        gap = gen.p("subtectorial_gap")
+        for deg in ORGAN_DEGS:
+            t = math.radians(deg)
+            sec, o = gen.section(self.s, t), np.array(self.organ(deg).outline)
+            tm = np.array(gen.tectorial_outline(self.s, t))
+            foot, _, lip, _ = gen._limbus(self.s, t)
+            medial = tm[np.isclose(tm[:, 0], tm[:, 0].min())]
+            # Attached to the limbus's lateral face, a contact gap away from it.
+            self.assertAlmostEqual(float(tm[:, 0].min()), lip[0] + gen.p("contact_gap"), places=6)
+            self.assertTrue(np.all((medial[:, 1] > foot[1]) & (medial[:, 1] < lip[1])), deg)
+            # It reaches over the organ, its edge over the Hensen's cells, short of the organ's end.
+            self.assertGreater(float(tm[:, 0].max()), self.organ(deg).pillar_head[0], deg)
+            self.assertLess(float(tm[:, 0].max()), float(o[:, 0].max()), deg)
+            # And clears the organ by the subtectorial gap.
+            for u in np.linspace(o[:, 0].min() + 1e-4, tm[:, 0].max() - 1e-4, 25):
+                self.assertGreaterEqual(bottom_at(tm, u) - top_at(o, u), gap - 1e-6, f"{deg} deg, u={u:.3f}")
+
+    def test_scala_media_stays_one_simple_outline_round_them(self):
+        for deg in ORGAN_DEGS:
+            ring = np.array([pt for seg in gen.profile_scala_media(self.s, math.radians(deg)) for pt in seg])
+            keep = np.concatenate([[True], np.any(np.abs(np.diff(ring, axis=0)) > 1e-12, axis=1)])
+            ring = ring[keep]
+            if np.allclose(ring[0], ring[-1]):
+                ring = ring[:-1]
+            self.assertTrue(is_simple(ring), deg)
+
+
+class OrganOfCortiTest(BuildFixture):
+    """The organ of Corti and the tectorial membrane sit in the scala media without touching."""
+
+    NEIGHBOURS = {
+        "organ-of-corti": [
+            "scala-media",
+            "scala-vestibuli",
+            "scala-tympani",
+            "basilar-membrane",
+            "osseous-spiral-lamina",
+            "spiral-limbus",
+            "stria-vascularis",
+            "tectorial-membrane",
+        ],
+        "tectorial-membrane": ["scala-media", "scala-vestibuli", "spiral-limbus", "osseous-spiral-lamina", "basilar-membrane"],
+    }
+
+    def test_do_not_intersect_their_neighbours(self):
+        for name, neighbours in self.NEIGHBOURS.items():
+            for other in neighbours:
+                with self.subTest(name=name, other=other):
+                    SoftTissueTest.assert_apart(self, name, other)
+
+    def test_tunnel_of_corti_is_a_cavity_in_the_organ(self):
+        s = model_spiral()
+        t = math.radians(gen.ORGAN_SECTION_DEG + 0.7)
+        o = gen.organ_of_corti(s, t)
+        tunnel = np.array(o.tunnel)
+        cavity = s.point(t, *tunnel.mean(axis=0))
+        # Between a foot of the tunnel and the organ's outline: in the pillar.
+        pillar = s.point(t, tunnel[1][0] + 0.5 * (o.pillar_foot_out[0] - tunnel[1][0]), tunnel[1][1])
+        pts = ocf_points([cavity, pillar])
+        n = crossings(pts, *self.mesh("organ-of-corti"))
+        self.assertEqual(int(n[0]) % 2, 0, "tunnel centre lies in tissue")
+        self.assertGreater(int(n[0]), 0)
+        self.assertEqual(int(n[1]) % 2, 1, "pillar wall is not tissue")
+
+    def test_section_labels_lie_inside_their_own_cut_face(self):
+        for name in self.NEIGHBOURS:
+            s = next(x for x in self.manifest["structures"] if x["id"] == name)
+            self.assertIn(name, gen.SECTIONED)
+            self.assertEqual(int(crossings(np.array([s["sectionAnchor"]]), *self.mesh(name))[0]) % 2, 1, name)
+            self.assertEqual(int(crossings(np.array([s["anchor"]]), *self.mesh(name))[0]) % 2, 1, name)
+
+
+def ocf_points(points) -> np.ndarray:
+    """OCF points in the GLB's frame."""
+    return gen.ocf_to_gltf(np.array(points))
 
 
 class CpuIndependenceTest(unittest.TestCase):

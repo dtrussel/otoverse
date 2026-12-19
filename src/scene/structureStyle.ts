@@ -1,3 +1,4 @@
+import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
 import type { StructureDisplay } from '../domain/viewerState'
 
 /** Shells fainter than this do not capture hover or clicks, and get no section cap. */
@@ -36,4 +37,27 @@ export function emphasis<Id>(
 ): number {
   if (id === selected) return strength.selected
   return id === hovered ? strength.hovered : 0
+}
+
+/**
+ * Whether a structure's label is shown. Micro-structures (organ of Corti, tectorial membrane)
+ * are too small to label at the scale of the whole cochlea: they are labelled in the Section
+ * close-up, and wherever they are selected or hovered.
+ */
+export function isLabelled(
+  id: CochleaStructureId,
+  {
+    visible,
+    closeUp,
+    selected,
+    hovered,
+  }: {
+    visible: boolean
+    closeUp: boolean
+    selected: CochleaStructureId | null
+    hovered: CochleaStructureId | null
+  },
+): boolean {
+  if (!visible) return false
+  return !COCHLEA_STRUCTURES[id].micro || closeUp || isEmphasised(id, { selected, hovered })
 }

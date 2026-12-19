@@ -30,6 +30,11 @@ Each parameter is tagged in code and in the generated manifest:
 | Spiral ligament taper                   | 0.3                                                | illustrative | Thickness at its ends over that at the partition: a crescent               |
 | Spiral limbus width                     | 35 % of the lamina medial to Reissner's attachment | illustrative | No measured human value                                                    |
 | Spiral limbus height                    | 0.08 mm                                            | illustrative | No measured human value; at most half its width, so a mound near the apex  |
+| Organ of Corti medial reach             | 0.6 tunnel widths medial to the tympanic lip       | illustrative | The inner hair cell over the lip                                           |
+| Organ of Corti lateral reach            | 85 % of the basilar membrane (capped by the stria) | illustrative | Sets its absolute width, and with the measured aspect ratio its height     |
+| Tunnel of Corti wall                    | 12 % of its height, at least 0.005 mm              | illustrative | Pillar cells and tunnel floor                                              |
+| Tectorial membrane thickness            | 50 % of the organ's height                         | illustrative | No measured human value; thinner at the limbus and at its edge             |
+| Subtectorial gap                        | 0.015 mm                                           | illustrative | In life the stereocilia touch the membrane                                 |
 | Minimum drawn thickness                 | 0.03 mm                                            | illustrative | Keeps thin soft tissue visible                                             |
 | Contact gap                             | 0.005 mm                                           | illustrative | Rendering only: keeps neighbouring surfaces apart                          |
 | Modiolus clearance from the canal       | 0.1 mm                                             | illustrative | Room for the otic capsule between the two                                  |
@@ -128,6 +133,23 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
 - **Spiral limbus.** A low four-sided mound on the lamina, just medial to the point where the
   basilar membrane begins. Reissner's membrane attaches at its upper lateral corner (standard
   anatomy, not verified in a source we opened), and the scala vestibuli is carved over it.
+- **Organ of Corti.** One solid on the partition, from the inner hair cell over the tympanic
+  lip (the lamina's end) to the Claudius cells on the basilar membrane, without individual
+  cells. The tunnel of Corti is a triangular cavity inside it: its floor is 30–37 % of the
+  membrane's width, the pillars meet at 58–86° and the outer pillar is 1.07–1.6 times the inner
+  one, base to apex (Giese et al. 2024, one human cochlea, placed at the model's Greenwood
+  positions). Its top follows the reticular lamina, sloping 10–29° to the membrane (Giese 2024),
+  and rises to the Hensen's cells; its width over its height is 2.1–2.6 (Jang et al. 2026, one
+  specimen). Its absolute width is illustrative (inner hair cell to 85 % across the membrane),
+  so its height follows from it; the corners of its top are rounded by corner cutting. The
+  lamina is drawn 0.1 mm thick to its end, so the inner hair cell's region sits on a step
+  higher than the rest. See [the research note](./research/organ-of-corti.md).
+- **Tectorial membrane.** Hangs from the limbus's lateral face, below Reissner's attachment,
+  over the inner sulcus and the organ, and ends over the Hensen's cells (attachments: Andrade
+  2016, Raufer 2019, Glueckert 2005). Its thickness is illustrative (half the organ's height,
+  thinner at both ends). A 0.015 mm gap is left between it and the organ, where in life the
+  outer hair cells' stereocilia are embedded. The scala media wraps round both a contact gap
+  away, so the inner sulcus and the subtectorial space are endolymph.
 - **Partition.** It is made of two plates, the osseous spiral lamina (medial, 0.1 mm thick) and
   the basilar membrane (lateral, drawn 0.03 mm thick). They end 25° before the canal end. The
   remaining segment is the helicotrema.
@@ -206,7 +228,7 @@ the model. Their agreement with published ranges has not been checked systematic
 
 ## Tonotopy
 
-The basilar membrane can be coloured with the human Greenwood (1990) frequency-position function,
+The basilar membrane, and the organ of Corti on it, can be coloured with the human Greenwood (1990) frequency-position function,
 _F = 165.4 · (10^(2.1·x) − 0.88)_ Hz, with _x_ the fraction of length from the apex. Greenwood
 defined it along the organ of Corti. We apply it by relative length along the modelled basilar
 membrane. Note that the spiral ganglion follows a different, shorter map (Stakhovskaya et al.
@@ -220,10 +242,12 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   just before it, where the hook and the vestibule would continue.
 - The **vestibule, oval window and semicircular canals** are not included. The scala vestibuli
   simply ends at the base.
-- The **organ of Corti and the tectorial membrane** are not modelled individually. The nerve
+- The **organ of Corti** has no individual hair cells, supporting cells or stereocilia, and the
+  tectorial membrane does not touch it. The nerve
   fibres between the ganglion and the trunk, their bony channels, the internal auditory canal
-  and the nerve's course in it are not modelled. The spiral prominence, the inner sulcus and the cell layers of the
-  stria are not modelled. Only the stria's thickness is roughly true; the sizes of the spiral
+  and the nerve's course in it are not modelled. The spiral prominence and the cell layers of the stria are not
+  modelled; the inner sulcus is the endolymph between the limbus, the tectorial membrane and the
+  organ. Only the stria's thickness is roughly true; the sizes of the spiral
   ligament and the spiral limbus are illustrative, as no human measurement was found.
 - The **cochlear nerve** leaves the otic capsule: a 2 mm stub hangs below it, the only
   structure outside the capsule.
@@ -250,7 +274,8 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   spiral ligament, limbus and membranes, cells with nuclei in the stria and the ganglion, and
   fibres along the modiolar axis in the nerve; fluid spaces stay plain. These textures are
   **illustrative**: their scales are chosen to read on screen, not measured, and their
-  directions (fibres along or across the axis) are not traced from histology. It inherits the simplifications above (smooth illustrative outlines, no organ of Corti). The otic
+  directions (fibres along or across the axis) are not traced from histology. It inherits the simplifications above (smooth illustrative outlines, an organ of Corti
+  without cells). The otic
   capsule always gets a solid cut face, even at its faint default opacity, so the canals read
   as tunnels in bone; other structures get one from 20 % opacity. Its plane lies 5° from the round window azimuth for rendering reasons (the canal's
   basal end at 0° would coincide with it), not for anatomical ones.

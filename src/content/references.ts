@@ -234,6 +234,41 @@ export const REFERENCES = {
     url: 'https://doi.org/10.1016/0378-5955(89)90056-7',
     verified: 'values-from-abstract',
   },
+  giese2024: {
+    id: 'giese2024',
+    citation:
+      'Giese D, Li H, Liu W, Staxäng K, Hodik M, Ladak HM, Agrawal S, Schrott-Fischer A, Glueckert R, Rask-Andersen H. Microanatomy of the human tunnel of Corti structures and cochlear partition-tonotopic variations and transcellular signaling. J Anat. 2024;245(2):271–288.',
+    url: 'https://doi.org/10.1111/joa.14045',
+    verified: 'values-from-full-text',
+  },
+  jang2026: {
+    id: 'jang2026',
+    citation:
+      'Jang SS, Malhotra C, McInturff S, Batts S, Stankovic KM. High resolution, contrast-enhanced X-ray microscopy of the ex vivo human cochlea: technical feasibility and biometric case analysis. Front Neurosci. 2026;20:1838204.',
+    url: 'https://doi.org/10.3389/fnins.2026.1838204',
+    verified: 'values-from-full-text',
+  },
+  glueckert2005: {
+    id: 'glueckert2005',
+    citation:
+      'Glueckert R, Pfaller K, Kinnefors A, Rask-Andersen H, Schrott-Fischer A. Ultrastructure of the normal human organ of Corti. New anatomical findings in surgical specimens. Acta Otolaryngol. 2005;125(5):534–539.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/?term=Ultrastructure+of+the+normal+human+organ+of+corti+new+anatomical+findings+in+surgical+specimens',
+    verified: 'values-from-abstract',
+  },
+  hayashi2015: {
+    id: 'hayashi2015',
+    citation:
+      'Hayashi H, Schrott-Fischer A, Glueckert R, Liu W, Salvenmoser W, Santi P, Rask-Andersen H. Molecular organization and fine structure of the human tectorial membrane: is it replenished? Cell Tissue Res. 2015;362(3):513–527.',
+    url: 'https://doi.org/10.1007/s00441-015-2225-5',
+    verified: 'values-from-abstract',
+  },
+  ishai2019: {
+    id: 'ishai2019',
+    citation:
+      'Ishai R, Kamakura T, Nadol JB Jr. Abnormal tectorial membranes in sensorineural hearing loss: a human temporal bone study. Otol Neurotol. 2019;40(7):e732–e738.',
+    url: 'https://doi.org/10.1097/MAO.0000000000002286',
+    verified: 'values-from-abstract',
+  },
 } satisfies Record<string, Reference>
 
 export type ReferenceId = keyof typeof REFERENCES

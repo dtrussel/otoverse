@@ -47,9 +47,11 @@ const RENDER_ORDER: Record<CochleaStructureId, number> = {
   'osseous-spiral-lamina': 1,
   'basilar-membrane': 1,
   'spiral-limbus': 1,
+  'organ-of-corti': 1,
   'spiral-ganglion': 1,
   'cochlear-nerve': 1,
   'stria-vascularis': 2,
+  'tectorial-membrane': 2,
   'round-window': 2,
   'scala-media': 3,
   helicotrema: 4,
@@ -66,6 +68,12 @@ const RENDER_ORDER: Record<CochleaStructureId, number> = {
  */
 const ENCLOSING: ReadonlySet<CochleaStructureId> = new Set(['otic-capsule'])
 
+/**
+ * Structures that carry the tonotopic map: the basilar membrane and the organ of Corti on it
+ * (its uv.x runs along the same stretch of the partition, from 3° on: within half a percent).
+ */
+const TONOTOPIC: ReadonlySet<CochleaStructureId> = new Set(['basilar-membrane', 'organ-of-corti'])
+
 function prepareMeshes(scene: Object3D): StructureMesh[] {
   const out: StructureMesh[] = []
   scene.traverse((obj) => {
@@ -77,7 +85,7 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
       ...TISSUE_MATERIAL[content.tissue],
       side: ENCLOSING.has(id) ? FrontSide : DoubleSide,
     })
-    if (id === 'basilar-membrane') {
+    if (TONOTOPIC.has(id)) {
       const uv = obj.geometry.getAttribute('uv')
       const xs = Array.from({ length: uv.count }, (_, i) => uv.getX(i))
       obj.geometry.setAttribute('color', new BufferAttribute(tonotopicColors(xs), 3))
@@ -111,13 +119,13 @@ export function CochleaModel() {
       // Self-shadowing on translucent shells causes acne; only opaque parts receive.
       mesh.receiveShadow = !transparent
       mesh.castShadow = d.opacity > 0.5
-      const tonotopic = showTonotopy && id === 'basilar-membrane'
+      const tonotopic = showTonotopy && TONOTOPIC.has(id)
       if (material.vertexColors !== tonotopic) material.needsUpdate = true
       material.vertexColors = tonotopic
       const content = COCHLEA_STRUCTURES[id]
       const emphasised = isEmphasised(id, { selected, hovered })
       material.color.set(tonotopic ? '#ffffff' : surfaceColor(content, emphasised))
-      // A glow would wash out the frequency map, so the tonotopic membrane gets none.
+      // A glow would wash out the frequency map, so the tonotopic structures get none.
       material.emissive.set(content.color)
       material.emissiveIntensity = tonotopic
         ? 0

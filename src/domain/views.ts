@@ -6,9 +6,13 @@ export const VIEW_IDS = [
   'profile',
   'round-window',
   'section',
+  'section-detail',
 ] as const
 export type ViewId = (typeof VIEW_IDS)[number]
 
 export const DEFAULT_VIEW: ViewId = 'overview'
+
+/** Views that frame the cut face: choosing one turns the section on. */
+export const SECTION_VIEWS: ReadonlySet<ViewId> = new Set<ViewId>(['section-detail'])
 
 export const isViewId = (v: string): v is ViewId => (VIEW_IDS as readonly string[]).includes(v)
