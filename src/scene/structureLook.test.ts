@@ -1,7 +1,8 @@
 import { Color } from 'three'
 import { describe, expect, it } from 'vitest'
 import type { Tissue } from '../content/cochleaStructures'
-import { surfaceColor } from './structureLook'
+import { COCHLEA_STRUCTURES } from '../content/cochleaStructures'
+import { cutFaceColor, surfaceColor } from './structureLook'
 
 const hsl = (hex: string) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 })
 
@@ -30,5 +31,22 @@ describe('structure look', () => {
       surfaceColor(look(t), false),
     )
     expect(new Set(looks).size).toBe(4)
+  })
+
+  it('gives the modiolus and the otic capsule one cut face at rest: they are one bone', () => {
+    expect(cutFaceColor('modiolus', false)).toBe(cutFaceColor('otic-capsule', false))
+    expect(cutFaceColor('otic-capsule', false)).toBe(
+      surfaceColor(COCHLEA_STRUCTURES['otic-capsule'], false),
+    )
+  })
+
+  it('still sets the modiolus apart when it is selected or hovered', () => {
+    expect(cutFaceColor('modiolus', true)).toBe(COCHLEA_STRUCTURES.modiolus.color)
+  })
+
+  it('keeps other cut faces in their own colour', () => {
+    expect(cutFaceColor('spiral-ganglion', false)).toBe(
+      surfaceColor(COCHLEA_STRUCTURES['spiral-ganglion'], false),
+    )
   })
 })

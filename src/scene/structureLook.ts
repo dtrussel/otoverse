@@ -1,5 +1,10 @@
 import { Color } from 'three'
-import type { StructureContent, Tissue } from '../content/cochleaStructures'
+import {
+  COCHLEA_STRUCTURES,
+  type CochleaStructureId,
+  type StructureContent,
+  type Tissue,
+} from '../content/cochleaStructures'
 
 /**
  * How a resting structure departs from its key colour: the hue is kept, so the model still
@@ -35,6 +40,21 @@ export function surfaceColor(
   const { h, s, l } = new Color(color).getHSL({ h: 0, s: 0, l: 0 })
   const lightness = l + (targetLightness - l) * lightnessBlend
   return `#${new Color().setHSL(h, s * saturationScale, lightness).getHexString()}`
+}
+
+/**
+ * Structures whose cut face, at rest, takes another's colour. The modiolus and the otic capsule
+ * are one continuous bone: in the section they read as one face, without a seam. Selected or
+ * hovered, the modiolus still shows its own colour.
+ */
+const CUT_FACE_AS: Partial<Record<CochleaStructureId, CochleaStructureId>> = {
+  modiolus: 'otic-capsule',
+}
+
+/** The colour of a structure's cut face in the section. */
+export function cutFaceColor(id: CochleaStructureId, emphasised: boolean): string {
+  if (emphasised) return surfaceColor(COCHLEA_STRUCTURES[id], true)
+  return surfaceColor(COCHLEA_STRUCTURES[CUT_FACE_AS[id] ?? id], false)
 }
 
 /** Physically based material response per tissue (MeshPhysicalMaterial parameters). */

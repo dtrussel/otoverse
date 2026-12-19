@@ -23,7 +23,7 @@ import { useExplorer } from '../app/explorerStore'
 import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
 import { cutPattern } from './cutPattern'
 import { applyCutPattern } from './cutPatternShader'
-import { surfaceColor } from './structureLook'
+import { cutFaceColor } from './structureLook'
 import { emphasis, hasCutFace, isEmphasised } from './structureStyle'
 
 /** Drawn after every structure, two passes per structure: stencil, then cap. */
@@ -136,7 +136,7 @@ export function SectionCaps({
       const visible = hasCutFace(display[id], content)
       for (const m of stencil) m.visible = visible
       cap.visible = visible
-      cap.material.color.set(surfaceColor(content, isEmphasised(id, { selected, hovered })))
+      cap.material.color.set(cutFaceColor(id, isEmphasised(id, { selected, hovered })))
       cap.material.emissive.set(content.color)
       // Gentler than on the shells: an opaque, matte face saturates quickly.
       cap.material.emissiveIntensity = emphasis(

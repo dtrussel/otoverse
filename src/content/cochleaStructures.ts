@@ -255,7 +255,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'Otosclerosis, a cause of conductive hearing loss, is a disorder of bone remodelling in the otic capsule.',
     geometry: {
       status: 'illustrative',
-      note: 'A shell of illustrative thickness around the turns and the modiolus. The real capsule merges into the temporal bone without an outer surface of its own. It ends in a flat face at the basal end of the canal: the hook region, round window niche and vestibule are not modelled.',
+      note: 'A shell of illustrative thickness that bulges over each turn and the modiolus, like a snail’s shell. The real capsule merges into the temporal bone without an outer surface of its own. It meets the modiolus without a gap: in the section the two read as one bone. It ends in a flat face at the basal end of the canal: the hook region, round window niche and vestibule are not modelled.',
     },
     references: ['declau1989', 'babcock2018'],
     defaultDisplay: { visible: true, opacity: 0.15 },
@@ -276,7 +276,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'Perimodiolar electrode arrays are designed to sit close to the modiolus, nearer to the spiral ganglion neurons.',
     geometry: {
       status: 'illustrative',
-      note: 'A stepped core that follows the canal round: beside each turn it reaches just short of the inner wall and up to just under the next turn. It houses the spiral ganglion and the trunk of the cochlear nerve; the small channels the nerve fibres take through the bone are not modelled.',
+      note: 'A smooth core that follows the canal round: beside each turn it curves along the inner wall, carrying the osseous spiral lamina, and rounds under the turn above, narrowing to a point under the apex. Its shape is illustrative. It houses the spiral ganglion and the cochlear nerve; the small channels the nerve fibres take through the bone are not modelled. Where it meets the otic capsule is a modelling choice: in the section they read as one bone.',
     },
     references: ['verbist2010'],
     defaultDisplay: { visible: true, opacity: 1 },
@@ -338,7 +338,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     ],
     geometry: {
       status: 'illustrative',
-      note: 'Its diameter follows MRI measurements (Jaryszak 2009; Kang 2012; Nakamichi 2013). Its path is simplified: a trunk on the modiolar axis, narrowing upwards, and a short straight piece below the capsule. The bone of the modiolus’s base, which the fibres cross through small holes, is drawn solid between the two.',
+      note: 'Its diameter in the internal auditory canal follows MRI measurements (Jaryszak 2009; Kang 2012; Nakamichi 2013). Its shape is illustrative: from the base of the modiolus it fans out towards the spiral ganglion, lobed and twisting with the turns, and tapers upwards. The fibres joining it to the ganglion are not drawn. Below the capsule a short, slightly twisted piece stands for the nerve in the internal auditory canal; the bone of the modiolus’s base, which the fibres cross through small holes, is drawn solid between the two.',
     },
     references: ['jaryszak2009', 'kang2012', 'nakamichi2013', 'li2025', 'spoendlin1989'],
     defaultDisplay: { visible: true, opacity: 1 },
