@@ -18,6 +18,8 @@ export const COCHLEA_STRUCTURE_IDS = [
   'otic-capsule',
   'modiolus',
   'round-window',
+  'spiral-ganglion',
+  'cochlear-nerve',
 ] as const
 
 export type CochleaStructureId = (typeof COCHLEA_STRUCTURE_IDS)[number]
@@ -29,6 +31,7 @@ export const STRUCTURE_GROUPS = [
   'Fluid spaces',
   'Cochlear partition',
   'Lateral wall',
+  'Neural',
   'Bone & openings',
 ] as const
 export type StructureGroup = (typeof STRUCTURE_GROUPS)[number]
@@ -273,7 +276,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'Perimodiolar electrode arrays are designed to sit close to the modiolus, nearer to the spiral ganglion neurons.',
     geometry: {
       status: 'illustrative',
-      note: 'A tapered solid of revolution sized to clear the canal; internal canals are not modelled.',
+      note: 'A stepped core that follows the canal round: beside each turn it reaches just short of the inner wall and up to just under the next turn. It houses the spiral ganglion and the trunk of the cochlear nerve; the small channels the nerve fibres take through the bone are not modelled.',
     },
     references: ['verbist2010'],
     defaultDisplay: { visible: true, opacity: 1 },
@@ -298,6 +301,49 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     },
     references: ['verbist2010', 'escude2006'],
     defaultDisplay: { visible: true, opacity: 0.9 },
+  },
+  'spiral-ganglion': {
+    id: 'spiral-ganglion',
+    name: 'Spiral ganglion',
+    group: 'Neural',
+    color: '#e8c245',
+    tissue: 'soft-tissue',
+    summary:
+      "The cell bodies of the hearing nerve's neurons, in Rosenthal's canal: a spiral channel in the modiolus, beside the root of the osseous spiral lamina.",
+    details: [
+      'It runs only about the first two turns (about 700° from the round window), while the cochlear duct makes about two and a half: the neurons serving the apex crowd together in the core of the modiolus.',
+      'About 96 % of its neurons (type I) carry signals from the inner hair cells. Their peripheral processes run out through the osseous spiral lamina and enter the organ of Corti through the habenula perforata.',
+    ],
+    clinical:
+      "A cochlear implant's electrodes, in the scala tympani, stimulate these neurons directly, so they still work after the hair cells are lost. The neurons themselves are gradually lost with age (about 100 a year in one human study).",
+    geometry: {
+      status: 'illustrative',
+      note: 'Its angular extent follows human measurements (Li 2021; Danielian 2020). Its distance from the canal and its thickness are illustrative: no human measurement of Rosenthal’s canal’s cross-section was found. Apically it tapers to a coil about 0.2 mm across (one specimen, Li 2025).',
+    },
+    references: ['li2021', 'danielian2020', 'li2025', 'liu2015', 'makary2011'],
+    defaultDisplay: { visible: true, opacity: 1 },
+  },
+  'cochlear-nerve': {
+    id: 'cochlear-nerve',
+    name: 'Cochlear nerve',
+    group: 'Neural',
+    color: '#f2db80',
+    tissue: 'soft-tissue',
+    summary:
+      'The central processes of the spiral ganglion neurons, gathered into a trunk that runs down the core of the modiolus and leaves the cochlea for the internal auditory canal.',
+    details: [
+      'In the internal auditory canal it is about 1 to 1.4 mm across on MRI in adults with normal hearing.',
+      'Fibres from the apex (low pitches) form its central trunk; bundles from lower turns join around them.',
+      'It carries about 30,000 nerve fibres.',
+    ],
+    clinical:
+      'A small or missing cochlear nerve on MRI matters before cochlear implantation: the implant needs a nerve to stimulate.',
+    geometry: {
+      status: 'illustrative',
+      note: 'Its diameter follows MRI measurements (Jaryszak 2009; Kang 2012; Nakamichi 2013). Its path is simplified: a trunk on the modiolar axis, narrowing upwards, and a short straight piece below the capsule. The bone of the modiolus’s base, which the fibres cross through small holes, is drawn solid between the two.',
+    },
+    references: ['jaryszak2009', 'kang2012', 'nakamichi2013', 'li2025', 'spoendlin1989'],
+    defaultDisplay: { visible: true, opacity: 1 },
   },
 }
 

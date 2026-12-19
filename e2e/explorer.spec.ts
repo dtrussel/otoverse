@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
   // Labels are rendered once the model has loaded.
   await expect(page.getByRole('button', { name: 'Select Modiolus' })).toBeVisible()
   // Every structure is labelled, the first one too (it once mounted blank on fast loads).
-  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(12)
+  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(14)
   expect(errors).toEqual([])
 })
 

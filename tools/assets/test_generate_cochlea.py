@@ -25,6 +25,8 @@ EXPECTED = {
     "spiral-ligament",
     "stria-vascularis",
     "spiral-limbus",
+    "spiral-ganglion",
+    "cochlear-nerve",
 }
 
 
@@ -67,17 +69,25 @@ class SpiralModelTest(unittest.TestCase):
 
     def test_modiolus_keeps_its_clearance_from_the_canal(self):
         # Room for the otic capsule's two cavities, each grown by the capsule clearance, between.
-        theta_max = math.radians(gen.p("angular_length"))
-        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), theta_max, gen.p("apex_lateral_radius"))
-        zs, radii = gen.modiolus_profile(s, theta_max - math.radians(gen.p("helicotrema_extent")))
+        s = model_spiral()
+        modiolus = gen.Modiolus(s, s.theta_max - math.radians(gen.p("helicotrema_extent")))
         a = np.linspace(0, 2 * math.pi, 120)
         for t in np.radians(np.arange(0, gen.p("angular_length"), 1.0)):
             r = s.center_radius(t) + s.half_width(t) * np.cos(a)
             z = s.center_z(t) + s.half_height(t) * np.sin(a)
-            beside = (z >= zs[0]) & (z <= zs[-1])
-            gap = r[beside] - np.interp(z[beside], zs, radii)
-            self.assertTrue(np.all(gap >= gen.p("modiolus_clearance") - 1e-3), math.degrees(t))
+            reach = np.array([modiolus.radius_at(t, zi) for zi in z])
+            self.assertTrue(np.all(r - reach >= gen.p("modiolus_clearance") - 1e-3), math.degrees(t))
         self.assertGreater(gen.p("modiolus_clearance"), 2 * gen.p("capsule_clearance"))
+
+    def test_modiolus_reaches_the_inner_wall_of_every_turn(self):
+        # The bony core carries the lamina: at the partition it stops just short of the canal.
+        s = model_spiral()
+        modiolus = gen.Modiolus(s, s.theta_max - math.radians(gen.p("helicotrema_extent")))
+        for deg in (10, 200, 400, 600, 800):
+            t = math.radians(deg)
+            inner = float(s.center_radius(t) - s.half_width(t))
+            reach = modiolus.radius_at(t, float(s.center_z(t)))
+            self.assertLess(inner - reach, gen.p("modiolus_clearance") + 0.05, deg)
 
     def test_every_parameter_declares_provenance(self):
         for name, param in gen.PARAMETERS.items():
@@ -208,8 +218,10 @@ class OticCapsuleTest(BuildFixture):
         # A point in a cavity of the bone crosses its surface an even, non-zero number of times:
         # inside the outer surface (enclosed) but not in the bone itself (clear).
         capsule = self.mesh("otic-capsule")
+        bottom = float(capsule[0][:, 1].min())
         for name in EXPECTED - {"otic-capsule"}:
             pos, _ = self.mesh(name)
+            pos = pos[pos[:, 1] > bottom]  # the cochlear nerve leaves through the base
             sample = pos[:: max(1, len(pos) // 400)]
             n = crossings(sample, *capsule)
             self.assertTrue(np.all(n % 2 == 0), f"{name}: {int((n % 2).sum())} points inside the bone")
@@ -276,6 +288,64 @@ class SoftTissueTest(BuildFixture):
 
     def test_section_labels_lie_inside_their_own_cut_face(self):
         for name in ("otic-capsule", *self.NEIGHBOURS):
+            anchor = next(s["sectionAnchor"] for s in self.manifest["structures"] if s["id"] == name)
+            self.assertEqual(int(crossings(np.array([anchor]), *self.mesh(name))[0]) % 2, 1, name)
+
+
+class NeuralTest(BuildFixture):
+    """The spiral ganglion and the cochlear nerve run inside the bony core."""
+
+    SCALAE = ("scala-tympani", "scala-vestibuli", "scala-media", "helicotrema")
+
+    def sample(self, name, step=300):
+        pos, _ = self.mesh(name)
+        return pos[:: max(1, len(pos) // step)]
+
+    def assert_housed_in_modiolus(self, pts, name):
+        # In a cavity of the bone: inside its outer surface, not in the bone itself.
+        n = crossings(pts, *self.mesh("modiolus"))
+        self.assertTrue(np.all(n % 2 == 0), f"{name}: {int((n % 2).sum())} points inside the bone")
+        self.assertTrue(np.all(n > 0), f"{name}: {int((n == 0).sum())} points outside the modiolus")
+
+    def test_ganglion_lies_inside_the_modiolus(self):
+        self.assert_housed_in_modiolus(self.sample("spiral-ganglion"), "spiral-ganglion")
+
+    def test_ganglion_lies_outside_the_scalae(self):
+        pts = self.sample("spiral-ganglion")
+        for scala in self.SCALAE:
+            n = crossings(pts, *self.mesh(scala))
+            self.assertEqual(int((n % 2).sum()), 0, scala)
+
+    def test_ganglion_spans_its_angular_extent(self):
+        pos, _ = self.mesh("spiral-ganglion")
+        ocf = np.column_stack([pos[:, 0], -pos[:, 2], pos[:, 1]])
+        start, end = (math.radians(d) for d in gen.GANGLION_DEG)
+        # The turn a point belongs to: of the angles at its azimuth, the one nearest in height.
+        s = model_spiral()
+        az = np.mod(np.arctan2(ocf[:, 1], ocf[:, 0]), 2 * math.pi)
+        candidates = az[:, None] + 2 * math.pi * np.arange(0, 4)[None, :]
+        nearest = np.argmin(np.abs(s.center_z(candidates) - ocf[:, 2:3]), axis=1)
+        turns = candidates[np.arange(len(az)), nearest]
+        self.assertAlmostEqual(float(turns.min()), start, delta=math.radians(3))
+        self.assertAlmostEqual(float(turns.max()), end, delta=math.radians(3))
+
+    def test_nerve_runs_inside_the_modiolus_then_leaves_below_the_capsule(self):
+        pos, _ = self.mesh("cochlear-nerve")
+        capsule = self.mesh("otic-capsule")
+        bottom = float(capsule[0][:, 1].min())
+        inside, below = pos[pos[:, 1] > bottom], pos[pos[:, 1] < bottom]
+        self.assertGreater(len(inside), 0)
+        self.assertGreater(len(below), 0)
+        self.assert_housed_in_modiolus(inside[:: max(1, len(inside) // 300)], "cochlear-nerve")
+        self.assertLessEqual(float(below[:, 1].max()), bottom - gen.p("capsule_clearance") + 1e-4)
+
+    def test_nerve_and_ganglion_do_not_touch(self):
+        for x, y in (("spiral-ganglion", "cochlear-nerve"), ("cochlear-nerve", "spiral-ganglion")):
+            n = crossings(self.sample(x), *self.mesh(y))
+            self.assertEqual(int((n % 2).sum()), 0, f"{x} inside {y}")
+
+    def test_section_labels_lie_inside_their_own_cut_face(self):
+        for name in ("spiral-ganglion", "cochlear-nerve", "modiolus"):
             anchor = next(s["sectionAnchor"] for s in self.manifest["structures"] if s["id"] == name)
             self.assertEqual(int(crossings(np.array([anchor]), *self.mesh(name))[0]) % 2, 1, name)
 

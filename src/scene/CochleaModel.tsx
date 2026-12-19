@@ -47,6 +47,8 @@ const RENDER_ORDER: Record<CochleaStructureId, number> = {
   'osseous-spiral-lamina': 1,
   'basilar-membrane': 1,
   'spiral-limbus': 1,
+  'spiral-ganglion': 1,
+  'cochlear-nerve': 1,
   'stria-vascularis': 2,
   'round-window': 2,
   'scala-media': 3,

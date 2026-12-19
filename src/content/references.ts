@@ -143,6 +143,69 @@ export const REFERENCES = {
     url: 'https://doi.org/10.1016/j.otc.2017.11.002',
     verified: 'values-from-abstract',
   },
+  li2021: {
+    id: 'li2021',
+    citation:
+      'Li H, Helpard L, Ekeroot J, Rohani SA, Zhu N, Rask-Andersen H, Ladak HM, Agrawal S. Three-dimensional tonotopic mapping of the human cochlea based on synchrotron radiation phase-contrast imaging. Sci Rep. 2021;11(1):4437.',
+    url: 'https://doi.org/10.1038/s41598-021-83225-w',
+    verified: 'values-from-full-text',
+  },
+  danielian2020: {
+    id: 'danielian2020',
+    citation:
+      'Danielian A, Ishiyama G, Lopez IA, Ishiyama A. Morphometric linear and angular measurements of the human cochlea in implant patients using 3-dimensional reconstruction. Hear Res. 2020;386:107874.',
+    url: 'https://doi.org/10.1016/j.heares.2019.107874',
+    verified: 'values-from-full-text',
+  },
+  li2025: {
+    id: 'li2025',
+    citation:
+      'Li H, Glueckert R, Schrott-Fischer A, Staxäng K, Ladak HM, Rask-Andersen H, Agrawal S. The cochlear apex demystified: implications from synchrotron radiation phase-contrast imaging and microscopy for cochlear implantation. J Anat. 2025;247(6):1283–1296.',
+    url: 'https://doi.org/10.1111/joa.70001',
+    verified: 'values-from-full-text',
+  },
+  liu2015: {
+    id: 'liu2015',
+    citation:
+      'Liu W, Edin F, Atturo F, Rieger G, Löwenheim H, Senn P, Blumer M, Schrott-Fischer A, Rask-Andersen H, Glueckert R. The pre- and post-somatic segments of the human type I spiral ganglion neurons — structural and functional considerations related to cochlear implantation. Neuroscience. 2015;284:470–482.',
+    url: 'https://doi.org/10.1016/j.neuroscience.2014.09.059',
+    verified: 'values-from-full-text',
+  },
+  makary2011: {
+    id: 'makary2011',
+    citation:
+      'Makary CA, Shin J, Kujawa SG, Liberman MC, Merchant SN. Age-related primary cochlear neuronal degeneration in human temporal bones. J Assoc Res Otolaryngol. 2011;12(6):711–717.',
+    url: 'https://doi.org/10.1007/s10162-011-0283-2',
+    verified: 'values-from-abstract',
+  },
+  jaryszak2009: {
+    id: 'jaryszak2009',
+    citation:
+      'Jaryszak EM, Patel NA, Camp M, Mancuso AA, Antonelli PJ. Cochlear nerve diameter in normal hearing ears using high-resolution magnetic resonance imaging. Laryngoscope. 2009;119(10):2042–2045.',
+    url: 'https://doi.org/10.1002/lary.20516',
+    verified: 'values-from-abstract',
+  },
+  kang2012: {
+    id: 'kang2012',
+    citation:
+      'Kang WS, Hyun SM, Lim HK, Shim BS, Cho JH, Lee KS. Normative diameters and effects of aging on the cochlear and facial nerves in normal-hearing Korean ears using 3.0-tesla magnetic resonance imaging. Laryngoscope. 2012;122(5):1109–1114.',
+    url: 'https://doi.org/10.1002/lary.23184',
+    verified: 'values-from-abstract',
+  },
+  nakamichi2013: {
+    id: 'nakamichi2013',
+    citation:
+      'Nakamichi R, Yamazaki M, Ikeda M, Isoda H, Kawai H, Sone M, Nakashima T, Naganawa S. Establishing normal diameter range of the cochlear and facial nerves with 3D-CISS at 3T. Magn Reson Med Sci. 2013;12(4):241–247.',
+    url: 'https://doi.org/10.2463/mrms.2013-0004',
+    verified: 'values-from-abstract',
+  },
+  spoendlin1989: {
+    id: 'spoendlin1989',
+    citation:
+      'Spoendlin H, Schrott A. Analysis of the human auditory nerve. Hear Res. 1989;43(1):25–38.',
+    url: 'https://doi.org/10.1016/0378-5955(89)90056-7',
+    verified: 'values-from-abstract',
+  },
 } satisfies Record<string, Reference>
 
 export type ReferenceId = keyof typeof REFERENCES

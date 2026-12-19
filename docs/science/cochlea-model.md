@@ -38,6 +38,11 @@ Each parameter is tagged in code and in the generated manifest:
 | Otic capsule wall beyond the canal         | 0.5 mm                    | illustrative | Legible shell; the real capsule has no outer surface                           |
 | Otic capsule clearance                     | 0.03 mm                   | illustrative | Rendering only: keeps bone and fluid surfaces apart                            |
 | Otic capsule basal cut                     | −5°                       | illustrative | Flat end just beyond the canal's basal end                                     |
+| Spiral ganglion extent                     | 10° → 700°                | sourced      | End: 720° (662–799°), Li et al. 2021; 695° (684–704°), Danielian et al. 2020   |
+| Spiral ganglion half-size (base → apex)    | 0.2 → 0.1 mm              | illustrative | Apex: a coil about 0.2 mm across (Li et al. 2025, one specimen)                |
+| Cochlear nerve diameter                    | 1.2 mm                    | sourced      | 1.0–1.4 mm on MRI (Jaryszak 2009; Kang 2012; Nakamichi 2013)                   |
+| Cochlear nerve drawn below the capsule     | 2.0 mm                    | illustrative | A stub towards the internal auditory canal                                     |
+| Neural clearance                           | 0.02 mm                   | illustrative | Rendering only: keeps the neural tissue and its bony canals apart              |
 
 The values marked _sourced_ were checked against the papers' abstracts or bibliographic records
 (see [references](./references.md)), not the full texts.
@@ -66,12 +71,30 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
 - **Partition.** It is made of two thin plates, the osseous spiral lamina (medial) and the
   basilar membrane (lateral). They end 25° before the canal end. The remaining segment is the
   helicotrema.
-- **Modiolus.** A solid of revolution whose radius at every height is 80 % of the smallest
-  inner-wall radius of the canal at that height, and never closer than 0.1 mm to the canal.
-  Near the apex this leaves only a thin core, ending in a tapered tip.
+- **Modiolus.** A stepped core that follows the canal round. A mid-modiolar half-plane meets
+  the canal once per turn; there the modiolus is a staircase with one step per turn met,
+  reaching to 0.1 mm short of that turn's inner wall and up to 0.1 mm under the next turn (or
+  to the top of its own turn, near the apex). It therefore carries the lamina and Rosenthal's
+  canal at the inner wall, as the real modiolus does, rather than standing apart as a solid of
+  revolution. Flat faces close it where the basal turn begins (0°) and where its top step ends,
+  above the end of the partition. A thin spike on the axis tops it, for rendering reasons (it
+  keeps the capsule's cavity apart from it).
+- **Spiral ganglion.** A tube of elliptical section in Rosenthal's canal, from 10° to 700°: its
+  outer edge 0.05 mm inside the modiolus's surface, beside the lamina, and its half-size
+  tapering from 0.2 to 0.1 mm. Where the next turn up leaves little room, it moves down towards
+  the scala tympani side; near its apical end it lies in the core of the modiolus, as described
+  by Li et al. 2025. The modiolus has a matching cavity. Its angular extent is sourced; its
+  distance from the canal and its cross-section are illustrative (no human measurement found).
+  See [the research note](./research/spiral-ganglion-and-nerve.md).
+- **Cochlear nerve.** A trunk on the modiolar axis, 1.2 mm across at the base (MRI diameter in
+  the internal auditory canal), narrowing upwards to stay clear of the ganglion and ending
+  where the room runs out, in its own cavity in the modiolus. Below the capsule a 2 mm straight
+  stub stands for the nerve in the internal auditory canal. Between the two the base of the
+  modiolus and the capsule are drawn solid; in reality the fibres cross that bone through small
+  holes. The fibres joining the ganglion to the trunk are not drawn.
 - **Otic capsule.** In every mid-modiolar half-plane, its outer boundary is the convex hull of
   the canal sections met there (one per turn), each grown by the wall thickness, and of the
-  modiolus widened by the same amount.
+  base of the modiolus widened by the same amount.
   Swept once round the axis, this gives a cone-like shell. The canal and the modiolus, grown by
   the clearance, are closed cavities inside it, so the bone never touches the structures it
   houses. At the base the capsule ends in a flat face 5° before the canal's basal end, where the
@@ -108,12 +131,13 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   just before it, where the hook and the vestibule would continue.
 - The **vestibule, oval window and semicircular canals** are not included. The scala vestibuli
   simply ends at the base.
-- The **organ of Corti, tectorial membrane, Rosenthal's canal and the cochlear nerve** are not
-  modelled individually. The spiral prominence, the inner sulcus and the cell layers of the
+- The **organ of Corti and the tectorial membrane** are not modelled individually. The nerve
+  fibres between the ganglion and the trunk, their bony channels, the internal auditory canal
+  and the nerve's course in it are not modelled. The spiral prominence, the inner sulcus and the cell layers of the
   stria are not modelled. Only the stria's thickness is roughly true; the sizes of the spiral
   ligament and the spiral limbus are illustrative, as no human measurement was found.
-- The **canal metrics** (lengths, model height) leave out the otic capsule and the spiral
-  ligament, which lie around the canal rather than in it.
+- The **canal metrics** (lengths, model height) leave out the otic capsule, the spiral
+  ligament and the cochlear nerve, which lie around or below the canal rather than in it.
 - **Cross-sections** are idealised ellipses with constant aspect ratio. Real scalae vary in size
   and shape along the spiral and between individuals (Wysocki 1999; Avci et al. 2014). Real
   sections are not elliptical, and the scala tympani rises and falls vertically along its course.
