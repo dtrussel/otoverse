@@ -187,9 +187,15 @@ test('shows the mid-modiolar section with labels and selection', async ({ page, 
   await expect(page).toHaveURL(/view=section/)
   await expect(page).toHaveURL(/sec=1/)
 
-  // All three scalae are labelled on the cut face, inside the canvas.
+  // The scalae and the neural structures are labelled on the cut face, inside the canvas.
   const view = await canvas.boundingBox()
-  for (const name of ['Scala vestibuli', 'Scala media (cochlear duct)', 'Scala tympani']) {
+  for (const name of [
+    'Scala vestibuli',
+    'Scala media (cochlear duct)',
+    'Scala tympani',
+    'Spiral ganglion',
+    'Cochlear nerve',
+  ]) {
     const label = page.getByRole('button', { name: `Select ${name}` })
     await expect(label).toBeVisible()
     const box = await label.boundingBox()

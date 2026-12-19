@@ -6,8 +6,8 @@
   },
   "asset": {
     "path": "models/cochlea.glb",
-    "sha256": "7e1986d07cf30fdf548d8f2e7a67fc4641f205bfc56a2b80e9704783774cdcea",
-    "bytes": 4966252
+    "sha256": "27b340a9f25c2ce6334043a4990ea6696f61542c1166da05c79db6a917bc9496",
+    "bytes": 4966248
   },
   "frame": {
     "name": "Otoverse Cochlear Frame (OCF), exported Y-up",
@@ -182,25 +182,25 @@
       "value": 700.0,
       "unit": "deg",
       "status": "sourced",
-      "note": "Angular extent of the human spiral ganglion from the round window: 720 deg (range 662-799) in 10 cochleae (Li et al. 2021) and 695 deg (684-704) in 15 ears (Danielian et al. 2020): about 1.75-2 turns, short of the organ of Corti's 2.5."
+      "note": "Angular extent of the human spiral ganglion from the round window: 720 deg (range 662-799) in 10 cochleae (Li et al. 2021) and 695 deg (684-704) in 15 ears (Danielian et al. 2020): about 1.75-2 turns, short of the organ of Corti's 2.5. 700 deg rounds between the two."
     },
     "ganglion_basal_half_size": {
       "value": 0.2,
       "unit": "mm",
       "status": "illustrative",
-      "note": "Half the width and height of the ganglion in Rosenthal's canal at the base. No human cross-section was found; with the clearances it puts the ganglion's centre about 0.35 mm medial to the canal's inner wall, in line with a rough estimate from Li et al. 2021."
+      "note": "Half the width and height of the ganglion in Rosenthal's canal at the base. No human cross-section was found (the research note suggests about 0.3 mm across; this is drawn a little larger to read at the model's scale). With the clearances it puts the ganglion's centre about 0.3 mm medial to the canal's inner wall, close to a rough estimate derived from Li et al. 2025 and Danielian et al. 2020 (about 0.35 mm)."
     },
     "ganglion_apical_half_size": {
       "value": 0.1,
       "unit": "mm",
-      "status": "qualitative",
-      "note": "Half the diameter of the ganglion at its apical end: a coil about 0.2 mm across in the core of the modiolus (Li et al. 2025, one specimen). The size tapers linearly in between."
+      "status": "illustrative",
+      "note": "Half the diameter of the ganglion at its apical end, after a coil about 0.2 mm across in the core of the modiolus seen in one specimen (Li et al. 2025). The size tapers linearly in between."
     },
     "cochlear_nerve_diameter": {
       "value": 1.2,
       "unit": "mm",
       "status": "sourced",
-      "note": "Diameter of the cochlear nerve in the internal auditory canal: about 1.0-1.4 mm on MRI in normal-hearing adults (Jaryszak et al. 2009; Kang et al. 2012; Nakamichi et al. 2013)."
+      "note": "Diameter of the cochlear nerve in the internal auditory canal: about 1.0-1.4 mm on MRI in normal-hearing adults (Jaryszak et al. 2009; Kang et al. 2012; Nakamichi et al. 2013). Drawn round; on MRI the nerve's section is slightly oval."
     },
     "cochlear_nerve_shown": {
       "value": 2.0,
@@ -213,6 +213,12 @@
       "unit": "mm",
       "status": "illustrative",
       "note": "Gap between the neural tissue and the bony canals that house it, so their surfaces do not coincide (rendering only)."
+    },
+    "neural_bone": {
+      "value": 0.03,
+      "unit": "mm",
+      "status": "illustrative",
+      "note": "Bone kept between the cavities of the neural tissue and the modiolus's surface or floor, so the core still reads as bone around them."
     },
     "capsule_basal_cut": {
       "value": -5.0,
@@ -601,7 +607,7 @@
       ],
       "sectionAnchor": [
         0.2989,
-        -0.4373,
+        -0.4797,
         -0.0261
       ],
       "bounds": {
@@ -612,7 +618,7 @@
         ],
         "max": [
           0.6,
-          1.6292,
+          1.6102,
           0.6
         ]
       },

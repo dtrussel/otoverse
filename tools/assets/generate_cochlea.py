@@ -220,29 +220,34 @@ PARAMETERS: dict[str, Param] = {
         "sourced",
         "Angular extent of the human spiral ganglion from the round window: 720 deg (range "
         "662-799) in 10 cochleae (Li et al. 2021) and 695 deg (684-704) in 15 ears (Danielian et "
-        "al. 2020): about 1.75-2 turns, short of the organ of Corti's 2.5.",
+        "al. 2020): about 1.75-2 turns, short of the organ of Corti's 2.5. 700 deg rounds "
+        "between the two.",
     ),
     "ganglion_basal_half_size": Param(
         0.2,
         "mm",
         "illustrative",
         "Half the width and height of the ganglion in Rosenthal's canal at the base. No human "
-        "cross-section was found; with the clearances it puts the ganglion's centre about 0.35 mm "
-        "medial to the canal's inner wall, in line with a rough estimate from Li et al. 2021.",
+        "cross-section was found (the research note suggests about 0.3 mm across; this is drawn "
+        "a little larger to read at the model's scale). With the clearances it puts the "
+        "ganglion's centre about 0.3 mm medial to the canal's inner wall, close to a rough "
+        "estimate derived from Li et al. 2025 and Danielian et al. 2020 (about 0.35 mm).",
     ),
     "ganglion_apical_half_size": Param(
         0.1,
         "mm",
-        "qualitative",
-        "Half the diameter of the ganglion at its apical end: a coil about 0.2 mm across in the core "
-        "of the modiolus (Li et al. 2025, one specimen). The size tapers linearly in between.",
+        "illustrative",
+        "Half the diameter of the ganglion at its apical end, after a coil about 0.2 mm across in "
+        "the core of the modiolus seen in one specimen (Li et al. 2025). The size tapers linearly "
+        "in between.",
     ),
     "cochlear_nerve_diameter": Param(
         1.2,
         "mm",
         "sourced",
         "Diameter of the cochlear nerve in the internal auditory canal: about 1.0-1.4 mm on MRI in "
-        "normal-hearing adults (Jaryszak et al. 2009; Kang et al. 2012; Nakamichi et al. 2013).",
+        "normal-hearing adults (Jaryszak et al. 2009; Kang et al. 2012; Nakamichi et al. 2013). "
+        "Drawn round; on MRI the nerve's section is slightly oval.",
     ),
     "cochlear_nerve_shown": Param(
         2.0,
@@ -256,6 +261,13 @@ PARAMETERS: dict[str, Param] = {
         "illustrative",
         "Gap between the neural tissue and the bony canals that house it, so their surfaces do not "
         "coincide (rendering only).",
+    ),
+    "neural_bone": Param(
+        0.03,
+        "mm",
+        "illustrative",
+        "Bone kept between the cavities of the neural tissue and the modiolus's surface or floor, "
+        "so the core still reads as bone around them.",
     ),
     "capsule_basal_cut": Param(
         -5.0,
@@ -729,7 +741,10 @@ def modiolus_level(spiral: Spiral, t: float) -> float:
     return min(own, under - p("modiolus_clearance"))
 
 
-MODIOLUS_STEP_DEG = 2.5
+def modiolus_step_floor(spiral: Spiral, t: float) -> float:
+    """Bottom of the modiolus's step beside turn t: the step of the turn below, or its base."""
+    below = t - 2 * math.pi
+    return modiolus_level(spiral, below) if below >= 0.0 else modiolus_floor(spiral)
 
 
 def modiolus_floor(spiral: Spiral) -> float:
@@ -774,6 +789,13 @@ class Modiolus:
     def top(self) -> float:
         return modiolus_level(self.spiral, self.t_part)
 
+    def housing(self) -> Geometry:
+        """The bone with its cavities for the spiral ganglion and the cochlear nerve's trunk."""
+        gap = p("neural_clearance")
+        return _merge(
+            [self.geometry(), _inward(ganglion_geometry(self.spiral, grow=gap)), _inward(nerve_geometry(self, grow=gap))]
+        )
+
     def geometry(self, grow: float = 0.0) -> Geometry:
         """The closed surface, optionally grown by ``grow`` mm all round (the capsule's cavity)."""
         s, g, two_pi, K = self.spiral, grow, 2 * math.pi, self.turns
@@ -814,7 +836,7 @@ class Modiolus:
             return pts
 
         def ring_angles(a0: float, a1: float) -> np.ndarray:
-            return np.linspace(a0, a1, max(2, int(math.ceil(math.degrees(a1 - a0) / MODIOLUS_STEP_DEG)) + 1))
+            return np.linspace(a0, a1, max(2, int(math.ceil(math.degrees(a1 - a0) / ANGULAR_STEP_DEG)) + 1))
 
         parts = [
             (ring_angles(lo, mid), K + 1),
@@ -933,8 +955,7 @@ def lathe(zs: np.ndarray, radii: np.ndarray, seg: int = 48) -> Geometry:
 # --------------------------------------------------------------------------
 
 GANGLION_DEG = (p("spiral_ganglion_start"), p("spiral_ganglion_end"))
-# Bone kept between the neural tissue's cavities and the modiolus's surface (illustrative).
-NEURAL_BONE = 0.03
+GANGLION_RAD = tuple(math.radians(d) for d in GANGLION_DEG)
 
 
 def ganglion_section(spiral: Spiral, t: float) -> tuple[float, float, float, float]:
@@ -943,15 +964,15 @@ def ganglion_section(spiral: Spiral, t: float) -> tuple[float, float, float, flo
     It lies in Rosenthal's canal at the outer edge of the modiolus, beside the lamina, its size
     tapering from base to apex; where the next turn up leaves little room it moves down.
     """
-    t0, t1 = (math.radians(d) for d in GANGLION_DEG)
+    t0, t1 = GANGLION_RAD
     f = min(max((t - t0) / (t1 - t0), 0.0), 1.0)
     size = p("ganglion_basal_half_size") + f * (p("ganglion_apical_half_size") - p("ganglion_basal_half_size"))
-    margin = p("neural_clearance") + NEURAL_BONE
+    margin = p("neural_clearance") + p("neural_bone")
     cr, cz = float(spiral.center_radius(t)), float(spiral.center_z(t))
     outer = modiolus_reach(spiral, t) - margin - cr
     a = min(size, 0.4 * (outer + cr))  # clear of the axis, where the apical coil turns
     top = modiolus_level(spiral, t) - margin - cz
-    bottom = (modiolus_level(spiral, t - 2 * math.pi) if t >= 2 * math.pi else modiolus_floor(spiral)) + margin - cz
+    bottom = modiolus_step_floor(spiral, t) + margin - cz
     b = min(size, 0.5 * (top - bottom))
     return outer - a, min(0.0, top - b), a, b
 
@@ -963,25 +984,27 @@ def profile_ganglion(spiral: Spiral, t: float, grow: float = 0.0) -> Profile:
 
 
 def ganglion_geometry(spiral: Spiral, grow: float = 0.0) -> Geometry:
-    t0, t1 = (math.radians(d) for d in GANGLION_DEG)
-    # Grown, the ends move out by the gap along the spiral (measured at the ganglion's centre).
-    d0 = grow / (float(spiral.center_radius(t0)) + ganglion_section(spiral, t0)[0])
-    d1 = grow / (float(spiral.center_radius(t1)) + ganglion_section(spiral, t1)[0])
-    return sweep(spiral, lambda s, t: profile_ganglion(s, t, grow), t0 - d0, t1 + d1)
+    t0, t1 = GANGLION_RAD
+    def end_shift(t: float) -> float:
+        # Grown, the ends move out by the gap along the spiral (measured at the ganglion's centre).
+        return grow / (float(spiral.center_radius(t)) + ganglion_section(spiral, t)[0])
+
+    return sweep(spiral, lambda s, t: profile_ganglion(s, t, grow), t0 - end_shift(t0), t1 + end_shift(t1))
 
 
-NERVE_SAMPLES = 40
+NERVE_SAMPLES = 80
 
 
-def nerve_profile(spiral: Spiral, modiolus: Modiolus) -> tuple[np.ndarray, np.ndarray]:
+def nerve_profile(modiolus: Modiolus) -> tuple[np.ndarray, np.ndarray]:
     """Heights and radii of the nerve's trunk in the core of the modiolus.
 
     From the floor of the modiolus up, as wide as the nerve in the internal auditory canal where
     there is room, narrowing upwards to stay clear of the ganglion and the modiolus's surface;
     it ends where the room runs out.
     """
-    margin = 2 * p("neural_clearance") + NEURAL_BONE
-    t0, t1 = (math.radians(d) for d in GANGLION_DEG)
+    spiral = modiolus.spiral
+    margin = 2 * p("neural_clearance") + p("neural_bone")
+    t0, t1 = GANGLION_RAD
     g_ts = np.linspace(t0, t1, 400)
     g_inner, g_lo, g_hi = [], [], []
     for t in g_ts:
@@ -992,8 +1015,8 @@ def nerve_profile(spiral: Spiral, modiolus: Modiolus) -> tuple[np.ndarray, np.nd
     g_inner, g_lo, g_hi = map(np.array, (g_inner, g_lo, g_hi))
     phis = np.radians(np.arange(0.0, 360.0, 5.0))
 
-    z_floor = modiolus.z_bot + p("modiolus_clearance")
-    zs = np.linspace(z_floor, modiolus.top(), NERVE_SAMPLES * 2)
+    z_floor = modiolus.z_bot + p("neural_clearance") + p("neural_bone")
+    zs = np.linspace(z_floor, modiolus.top(), NERVE_SAMPLES)
     room = []
     for z in zs:
         core = min(modiolus.radius_at(float(phi), float(z)) for phi in phis) - margin
@@ -1003,7 +1026,7 @@ def nerve_profile(spiral: Spiral, modiolus: Modiolus) -> tuple[np.ndarray, np.nd
         room.append(core)
     room = np.array(room)
     radius = np.minimum(0.5 * p("cochlear_nerve_diameter"), room)
-    ok = radius >= 0.06
+    ok = radius >= 0.06  # thinner than this, the trunk would not read (illustrative)
     end = int(np.argmin(ok)) if not ok.all() else len(zs)
     zs, radius = zs[:end], radius[:end]
     radius = np.minimum(np.convolve(np.pad(radius, 2, mode="edge"), np.ones(5) / 5, mode="valid"), radius)
@@ -1011,8 +1034,8 @@ def nerve_profile(spiral: Spiral, modiolus: Modiolus) -> tuple[np.ndarray, np.nd
     return zs, radius
 
 
-def nerve_geometry(spiral: Spiral, modiolus: Modiolus, grow: float = 0.0) -> Geometry:
-    zs, radii = nerve_profile(spiral, modiolus)
+def nerve_geometry(modiolus: Modiolus, grow: float = 0.0) -> Geometry:
+    zs, radii = nerve_profile(modiolus)
     zs = zs.copy()
     zs[0] -= grow
     zs[-1] += grow
@@ -1079,7 +1102,8 @@ class Capsule:
     """The otic capsule: bone around the canal and the modiolus, with cavities for both.
 
     In every meridional half-plane the outer boundary is the convex hull of the canal sections
-    met there (one per turn) and the modiolus, grown by ``capsule_wall``. Sweeping it once round
+    met there (one per turn) and the outer corner of the modiolus's base, grown by
+    ``capsule_wall``. Sweeping it once round
     the axis, starting at ``capsule_basal_cut``, gives a cone-like solid. Its start and end
     profiles lie in the same half-plane; the end one lacks the basal turn, and a flat face fills
     the difference: the capsule's clean basal cut. The canal and the modiolus, grown by
@@ -1324,19 +1348,13 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "osseous-spiral-lamina": sweep(spiral, profile_osl, 0.0, t_part),
         "helicotrema": sweep(spiral, profile_full, t_part, theta_max),
         "round-window": sweep(spiral, profile_round_window, *map(deg, ROUND_WINDOW_DEG)),
-        "modiolus": _merge(
-            [
-                modiolus.geometry(),
-                _inward(ganglion_geometry(spiral, grow=p("neural_clearance"))),
-                _inward(nerve_geometry(spiral, modiolus, grow=p("neural_clearance"))),
-            ]
-        ),
+        "modiolus": modiolus.housing(),
         "otic-capsule": capsule.geometry(),
         "spiral-ligament": sweep(spiral, profile_spiral_ligament, 0.0, theta_max),
         "stria-vascularis": sweep(spiral, profile_stria, deg(3.0), t_part - deg(4.0)),
         "spiral-limbus": sweep(spiral, profile_limbus, 0.0, t_part),
         "spiral-ganglion": ganglion_geometry(spiral),
-        "cochlear-nerve": _merge([nerve_geometry(spiral, modiolus), nerve_below(capsule.z_bot)]),
+        "cochlear-nerve": _merge([nerve_geometry(modiolus), nerve_below(capsule.z_bot)]),
     }
 
     def anchor(t_deg: float, u: float, v: float) -> list[float]:
@@ -1375,7 +1393,8 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         pt = np.array([r * math.cos(phi), r * math.sin(phi), z])
         return [float(x) for x in snap(ocf_to_gltf(pt)[0], 4)]
 
-    nerve_zs, nerve_radii = nerve_profile(spiral, modiolus)
+    nerve_zs, nerve_radii = nerve_profile(modiolus)
+    basal_ganglion = ganglion_section(spiral, deg(185.0))
     below_mid = capsule.z_bot - p("capsule_clearance") - 0.5 * p("cochlear_nerve_shown")
     # Facing the default camera, which looks from glTF (+x, +y, +z): OCF azimuth about -49 deg.
     facing = math.degrees(math.atan2(-15.0, 13.0))
@@ -1387,7 +1406,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "helicotrema": anchor(t_hel, 0.0, h_hel),
         "round-window": anchor(-1.3, 0.0, -0.5 * wh(0)[1]),
         # On the flank of its base, below the basal turn and facing the default camera (its core
-        # holds the cochlear nerve now).
+        # holds the cochlear nerve).
         "modiolus": axial(modiolus_reach(spiral, deg(facing % 360.0)), facing, 0.5 * modiolus.z_bot),
         # On the outer surface, lateral to the basal turn and facing the default camera.
         "otic-capsule": anchor(45.0, wh(45.0)[0] + p("capsule_wall"), 0.0),
@@ -1410,7 +1429,8 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "spiral-ganglion": ganglion_anchor(545.0),
         "cochlear-nerve": axial(0.5 * float(nerve_radii[len(nerve_radii) // 4]), SECTION_AZIMUTH_DEG, float(nerve_zs[len(nerve_zs) // 4])),
         "modiolus": axial(
-            0.5 * (float(nerve_radii[0]) + float(spiral.center_radius(deg(185.0))) + ganglion_section(spiral, deg(185.0))[0] - ganglion_section(spiral, deg(185.0))[2]),
+            # Midway between the nerve's trunk and the inner edge of the basal ganglion.
+            0.5 * (float(nerve_radii[0]) + float(spiral.center_radius(deg(185.0))) + basal_ganglion[0] - basal_ganglion[2]),
             185.0,
             float(spiral.center_z(deg(185.0))),
         ),
