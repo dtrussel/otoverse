@@ -70,7 +70,7 @@ class SpiralModelTest(unittest.TestCase):
     def test_modiolus_keeps_its_clearance_from_the_canal(self):
         # Room for the otic capsule's two cavities, each grown by the capsule clearance, between.
         s = model_spiral()
-        modiolus = gen.Modiolus(s, s.theta_max - math.radians(gen.p("helicotrema_extent")))
+        modiolus = gen.Modiolus(s)
         for t in np.radians(np.arange(0, gen.p("angular_length"), 1.0)):
             uv = np.array(gen.canal_outline(s, t, samples=60))
             r, z = s.center_radius(t) + uv[:, 0], s.center_z(t) + uv[:, 1]
@@ -81,7 +81,7 @@ class SpiralModelTest(unittest.TestCase):
     def test_modiolus_reaches_the_inner_wall_of_every_turn(self):
         # The bony core carries the lamina: at the partition it stops just short of the canal.
         s = model_spiral()
-        modiolus = gen.Modiolus(s, s.theta_max - math.radians(gen.p("helicotrema_extent")))
+        modiolus = gen.Modiolus(s)
         for deg in (10, 200, 400, 600, 800):
             t = math.radians(deg)
             inner = float(s.center_radius(t) - s.half_width(t))
@@ -330,19 +330,81 @@ def crossings(points: np.ndarray, pos: np.ndarray, tri: np.ndarray) -> np.ndarra
     return counts
 
 
+def distance_to_outline(points: np.ndarray, poly: np.ndarray) -> np.ndarray:
+    """Distance from each (r, z) point to a closed polygon's outline."""
+    a, e = poly, np.roll(poly, -1, axis=0) - poly
+    f = np.clip(((points[:, None] - a[None]) * e[None]).sum(2) / np.maximum((e * e).sum(1), 1e-12)[None], 0, 1)
+    return np.linalg.norm(points[:, None] - a[None] - e[None] * f[..., None], axis=2).min(1)
+
+
+class CapsuleShapeTest(unittest.TestCase):
+    """The capsule's outer surface follows the turns like a snail's shell, not a straight hull."""
+
+    def test_outer_surface_hugs_the_turns(self):
+        # Everywhere on its side, the outer surface lies within the wall thickness (plus the
+        # rounding of the grooves between turns) of a turn or of the modiolus, and never closer
+        # than the wall. A hull spanning the turns would stand more than 1.1 mm off them.
+        s = model_spiral()
+        capsule = gen.Capsule(s, s.theta_max - math.radians(gen.p("helicotrema_extent")))
+        modiolus = gen.Modiolus(s)
+        wall = gen.p("capsule_wall")
+        for phi_deg in range(0, 360, 30):
+            phi = math.radians(phi_deg)
+            shapes = []
+            t = phi
+            while True:
+                end = min(t, s.theta_max)
+                uv = np.array(gen.bony_canal_outline(s, end, 0.0))
+                shapes.append(np.column_stack([s.center_radius(end) + uv[:, 0], s.center_z(end) + uv[:, 1]]))
+                if t >= s.theta_max:
+                    break
+                t += 2 * math.pi
+            zs = np.linspace(modiolus.z_bot, modiolus.top(), 300)
+            core = [[modiolus.radius_at(phi, z), z] for z in zs]
+            shapes.append(np.vstack([[0.0, modiolus.z_bot], core, [0.0, modiolus.top()]]))
+            side = capsule.profile(phi)[1:-1]
+            gap = np.min([distance_to_outline(side, shape) for shape in shapes], axis=0)
+            self.assertGreaterEqual(float(gap.min()), wall - 0.03, phi_deg)
+            self.assertLessEqual(float(gap.max()), wall + 0.5, phi_deg)
+
+
 class OticCapsuleTest(BuildFixture):
     def test_capsule_encloses_and_clears_every_other_structure(self):
         # A point in a cavity of the bone crosses its surface an even, non-zero number of times:
-        # inside the outer surface (enclosed) but not in the bone itself (clear).
+        # inside the outer surface (enclosed) but not in the bone itself (clear). The modiolus,
+        # which shares its surface with the capsule's cavity, is checked below.
         capsule = self.mesh("otic-capsule")
         bottom = float(capsule[0][:, 1].min())
-        for name in EXPECTED - {"otic-capsule"}:
+        for name in EXPECTED - {"otic-capsule", "modiolus"}:
             pos, _ = self.mesh(name)
             pos = pos[pos[:, 1] > bottom]  # the cochlear nerve leaves through the base
             sample = pos[:: max(1, len(pos) // 400)]
             n = crossings(sample, *capsule)
             self.assertTrue(np.all(n % 2 == 0), f"{name}: {int((n % 2).sum())} points inside the bone")
             self.assertTrue(np.all(n > 0), f"{name}: {int((n == 0).sum())} points outside the capsule")
+
+    def test_capsule_meets_the_modiolus_without_a_gap(self):
+        # One bone in the section: the capsule's cavity for the modiolus is the modiolus's own
+        # outer surface, wound the other way (no gap, no overlap), a closed surface.
+        def welded(name):
+            pos, tri = self.mesh(name)
+            keys = [tuple(k) for k in np.round(pos, 4).tolist()]
+            return {tuple(keys[i] for i in t) for t in tri.tolist()}
+
+        def rotations(t):
+            return {t, (t[1], t[2], t[0]), (t[2], t[0], t[1])}
+
+        capsule = set().union(*(rotations(t) for t in welded("otic-capsule")))
+        shared = [t for t in welded("modiolus") if (t[0], t[2], t[1]) in capsule]
+        edges = {e for a, b, c in shared for e in ((a, b), (b, c), (c, a))}
+        self.assertGreater(len(shared), 1000)
+        self.assertEqual([e for e in edges if (e[1], e[0]) not in edges], [])
+        # It is the outer surface: it encloses the cochlear nerve inside the modiolus.
+        pos = np.array([v for t in shared for v in t], dtype=float)
+        tri = np.arange(len(pos)).reshape(-1, 3)
+        nerve, _ = self.mesh("cochlear-nerve")
+        inside = nerve[nerve[:, 1] > float(self.mesh("otic-capsule")[0][:, 1].min())]
+        self.assertTrue(np.all(crossings(inside[:: max(1, len(inside) // 100)], pos, tri) % 2 == 1))
 
     def test_bone_lies_between_the_canal_and_the_outer_surface(self):
         # Sanity check of the test above: points in the bone lateral to each turn count as inside.

@@ -33,13 +33,21 @@ Each parameter is tagged in code and in the generated manifest:
 | Minimum drawn thickness                 | 0.03 mm                                            | illustrative | Keeps thin soft tissue visible                                             |
 | Contact gap                             | 0.005 mm                                           | illustrative | Rendering only: keeps neighbouring surfaces apart                          |
 | Modiolus clearance from the canal       | 0.1 mm                                             | illustrative | Room for the otic capsule between the two                                  |
+| Modiolus flare over a turn              | 2 mm per mm                                        | illustrative | Smooth, cone-like core; also the slope of its tip                          |
+| Modiolus smoothing                      | 0.3 mm                                             | illustrative | Radius of the smooth minimum joining the limits set by the turns           |
+| Modiolus base beyond the lowest turn    | 0.4 mm                                             | illustrative | Follows the floor of the lowest turn before dropping to the base           |
+| Modiolus tip                            | 0.12 mm                                            | illustrative | The core ends where the turns leave it less room than this                 |
 | Otic capsule wall beyond the canal      | 0.5 mm                                             | illustrative | Legible shell; the real capsule has no outer surface                       |
+| Otic capsule rounding between turns     | 1.2 mm                                             | illustrative | Radius of the smooth union: the grooves of the shell                       |
 | Otic capsule clearance                  | 0.03 mm                                            | illustrative | Rendering only: keeps bone and fluid surfaces apart                        |
 | Otic capsule basal cut                  | −5°                                                | illustrative | Flat end just beyond the canal's basal end                                 |
 | Spiral ganglion start                   | 10°                                                | illustrative | Clear of the modiolus's basal face; measurements start at the round window |
 | Spiral ganglion end                     | 700°                                               | sourced      | 720° (662–799°), Li et al. 2021; 695° (684–704°), Danielian et al. 2020    |
 | Spiral ganglion half-size (base → apex) | 0.2 → 0.1 mm                                       | illustrative | Apex: a coil about 0.2 mm across (Li et al. 2025, one specimen)            |
 | Cochlear nerve diameter                 | 1.2 mm                                             | sourced      | 1.0–1.4 mm on MRI (Jaryszak 2009; Kang 2012; Nakamichi 2013)               |
+| Cochlear nerve fan in the modiolus      | 0.8 mm per mm                                      | illustrative | Widening from its base towards the ganglion                                |
+| Cochlear nerve share of the core        | 60 %                                               | illustrative | Leaves bone visible round the trunk                                        |
+| Cochlear nerve twist below the capsule  | 40° per mm                                         | illustrative | Turning of its slight oval; suggests the twisted fibres                    |
 | Cochlear nerve drawn below the capsule  | 2.0 mm                                             | illustrative | A stub towards the internal auditory canal                                 |
 | Neural clearance                        | 0.02 mm                                            | illustrative | Rendering only: keeps the neural tissue and its bony canals apart          |
 | Neural bone                             | 0.03 mm                                            | illustrative | Bone kept round the neural cavities in the modiolus                        |
@@ -118,35 +126,50 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
 - **Partition.** It is made of two plates, the osseous spiral lamina (medial, 0.1 mm thick) and
   the basilar membrane (lateral, drawn 0.03 mm thick). They end 25° before the canal end. The
   remaining segment is the helicotrema.
-- **Modiolus.** A stepped core that follows the canal round. A mid-modiolar half-plane meets
-  the canal once per turn; there the modiolus is a staircase with one step per turn met,
-  reaching to 0.1 mm short of that turn's inner wall and up to 0.1 mm under the next turn (or
-  to the top of its own turn, near the apex). It therefore carries the lamina and Rosenthal's
-  canal at the inner wall, as the real modiolus does, rather than standing apart as a solid of
-  revolution. Flat faces close it where the basal turn begins (0°) and where its top step ends,
-  above the end of the partition. A thin spike on the axis tops it, for rendering reasons (it
-  keeps the capsule's cavity apart from it).
+- **Modiolus.** A smooth core that follows the canal round. A mid-modiolar half-plane meets
+  the canal once per turn; there the modiolus reaches out from the axis to a radius that
+  changes smoothly with height. Level with a turn it follows the turn's inner wall, 0.1 mm
+  away, so it carries the lamina and Rosenthal's canal as the real modiolus does. Under a turn
+  it widens along the turn's floor and curves down to the inner wall of the turn below, which
+  it meets just above that turn's partition; over a turn it widens at an illustrative slope (2
+  mm of radius per mm of height). These limits are joined by a smooth minimum (0.3 mm), so the
+  side has no steps or creases, only a groove where the canal winds round it. Under the lowest
+  turn the core follows the turn's floor round, then drops to a flat base; near the apex it
+  narrows to a point under the apical turn, where the turns leave it less than 0.12 mm.
+  Past the canal's two ends the groove fades over 40°, so the surface closes on itself all
+  round. All of this shape is illustrative.
 - **Spiral ganglion.** A tube of elliptical section in Rosenthal's canal, from 10° to 700°: its
   outer edge 0.05 mm inside the modiolus's surface, beside the lamina, and its half-size
-  tapering from 0.2 to 0.1 mm. Where the next turn up leaves little room, it moves down towards
-  the scala tympani side; near its apical end, where the canal coils tightly, it comes close to
-  the axis. It stays a canal-like tube throughout: in one specimen (Li et al. 2025) Rosenthal's
-  canal ended at about 450°, the rest of the ganglion lying as a tighter coil in a shared space
-  in the core of the modiolus, which is not modelled. The modiolus has a matching cavity. Its angular extent is sourced; its
-  distance from the canal and its cross-section are illustrative (no human measurement found).
+  tapering from 0.2 to 0.1 mm. It follows the curved side of the core: at each angle level with
+  the partition, or up to 0.4 mm lower (0.2 mm higher) where the side bulges out further, its
+  height and edge smoothed along the spiral. Near its apical end, where the canal coils
+  tightly, it comes close to the axis. It stays a canal-like tube throughout: in one specimen
+  (Li et al. 2025) Rosenthal's canal ended at about 450°, the rest of the ganglion lying as a
+  tighter coil in a shared space in the core of the modiolus, which is not modelled. The
+  modiolus has a matching cavity. Its angular extent is sourced; its distance from the canal,
+  its height and its cross-section are illustrative (no human measurement found).
   See [the research note](./research/spiral-ganglion-and-nerve.md).
-- **Cochlear nerve.** A trunk on the modiolar axis, 1.2 mm across at the base (MRI diameter in
-  the internal auditory canal; drawn round, though slightly oval on MRI), narrowing upwards to stay clear of the ganglion and ending
-  where the room runs out, in its own cavity in the modiolus. Below the capsule a 2 mm straight
-  stub stands for the nerve in the internal auditory canal. Between the two the base of the
-  modiolus and the capsule are drawn solid; in reality the fibres cross that bone through small
-  holes. The fibres joining the ganglion to the trunk are not drawn.
-- **Otic capsule.** In every mid-modiolar half-plane, its outer boundary is the convex hull of
-  the canal sections met there (one per turn), each grown by the wall thickness, and of the
-  base of the modiolus widened by the same amount.
-  Swept once round the axis, this gives a cone-like shell. The canal and the modiolus, grown by
-  the clearance, are closed cavities inside it, so the bone never touches the structures it
-  houses. At the base the capsule ends in a flat face 5° before the canal's basal end, where the
+- **Cochlear nerve.** In the modiolus, a trunk round the axis: 1.2 mm across at its base (the
+  MRI diameter in the internal auditory canal), fanning out upwards (0.8 mm of radius per mm)
+  towards the ganglion. At each height and azimuth it takes at most 60 % of the room the core
+  leaves it, out to the core's side or to the ganglion's inner edge, so it is lobed where the
+  ganglion winds round it and twists with the turns as it rises; it tapers with the core and
+  ends where the room runs out, in its own cavity in the modiolus. Below the capsule a 2 mm
+  piece stands for the nerve in the internal auditory canal: slightly oval (±8 %), its long
+  axis turning 40° per mm. This fan, lobing and twist are illustrative; they only suggest the
+  fibres spreading from the canal's fundus to Rosenthal's canal (a "rotated drape" in one
+  specimen, Li et al. 2025). Between the two pieces the base of the modiolus and the capsule
+  are drawn solid; in reality the fibres cross that bone through small holes. The fibres
+  joining the ganglion to the trunk are not drawn.
+- **Otic capsule.** In every mid-modiolar half-plane, its outer boundary lies the wall
+  thickness beyond the canal sections met there (one per turn, and the apical end above them
+  all) and beyond the modiolus: a smooth union of these grown shapes, rounded where they meet
+  (1.2 mm). It bulges over each turn with a groove between turns, like a snail's shell, and
+  its underside is flat. Swept once round the axis, this gives the shell. The canal, grown by
+  the clearance, is a closed cavity inside it, so the bone never touches the fluid spaces. The
+  modiolus's cavity is the modiolus's own surface: the two bones meet without a gap, and in the
+  section their cut faces share the capsule's colour and bone texture, so they read as one
+  bone (the modiolus shows its own colour when selected). At the base the capsule ends in a flat face 5° before the canal's basal end, where the
   basal turn's bone stops. Between the turns it is solid bone (interscalar septa).
   See [the research note](./research/otic-capsule.md): no measured capsule dimension could be
   verified, so all of its geometry is illustrative.
@@ -201,7 +224,9 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
 - **Chirality** is not assigned to a left or right ear.
 - **The otic capsule** is a smooth shell of illustrative thickness. In reality it is not a
   separate object: it merges into the petrous part of the temporal bone. Its outer shape here
-  (a convex hull of the turns) is a visual choice. It has no canals for nerves or vessels.
+  (the turns grown by an even wall and smoothly joined) is a visual choice. The border between
+  the capsule and the modiolus inside the bone is a modelling choice too: in reality they are
+  one continuous bone. It has no canals for nerves or vessels.
 - The **mid-modiolar section** shows each cut structure as a flat face in its colour. Tissue
   faces carry a faint procedural texture in the style of a histological illustration
   (`src/scene/cutPattern.ts`): bone with mottling and small lacunae, fibrous bundles in the
