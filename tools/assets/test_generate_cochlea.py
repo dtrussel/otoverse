@@ -21,6 +21,7 @@ EXPECTED = {
     "modiolus",
     "helicotrema",
     "round-window",
+    "otic-capsule",
 }
 
 
@@ -49,6 +50,20 @@ class SpiralModelTest(unittest.TestCase):
         s = gen.Spiral.fit(9.23, math.radians(929), 1.0)
         ts = np.linspace(0, s.theta_max, 500)
         self.assertTrue(np.all(s.center_radius(ts) - s.half_width(ts) > 0))
+
+    def test_modiolus_keeps_its_clearance_from_the_canal(self):
+        # Room for the otic capsule's two cavities, each grown by the capsule clearance, between.
+        theta_max = math.radians(gen.p("angular_length"))
+        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), theta_max, gen.p("apex_lateral_radius"))
+        zs, radii = gen.modiolus_profile(s, theta_max - math.radians(gen.p("helicotrema_extent")))
+        a = np.linspace(0, 2 * math.pi, 120)
+        for t in np.radians(np.arange(0, gen.p("angular_length"), 1.0)):
+            r = s.center_radius(t) + s.half_width(t) * np.cos(a)
+            z = s.center_z(t) + s.half_height(t) * np.sin(a)
+            beside = (z >= zs[0]) & (z <= zs[-1])
+            gap = r[beside] - np.interp(z[beside], zs, radii)
+            self.assertTrue(np.all(gap >= gen.MODIOLUS_CLEARANCE - 1e-3), math.degrees(t))
+        self.assertGreater(gen.MODIOLUS_CLEARANCE, 2 * gen.p("capsule_clearance"))
 
     def test_every_parameter_declares_provenance(self):
         for name, param in gen.PARAMETERS.items():
@@ -152,6 +167,55 @@ class GlbOutputTest(BuildFixture):
         with tempfile.TemporaryDirectory() as tmp:
             again = gen.build(Path(tmp) / "c.glb", Path(tmp) / "m.json")
         self.assertEqual(again["asset"]["sha256"], self.manifest["asset"]["sha256"])
+
+
+def crossings(points: np.ndarray, pos: np.ndarray, tri: np.ndarray) -> np.ndarray:
+    """How many times a ray from each point crosses the surface (Moller-Trumbore)."""
+    d = np.array([1.0, 0.0123, 0.0071])  # skewed off the mesh's grid to avoid edge hits
+    d /= np.linalg.norm(d)
+    v0, e1, e2 = pos[tri[:, 0]], pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]]
+    pvec = np.cross(d, e2)
+    det = np.einsum("ij,ij->i", e1, pvec)
+    ok = np.abs(det) > 1e-12
+    v0, e1, e2, pvec, inv = v0[ok], e1[ok], e2[ok], pvec[ok], 1.0 / det[ok]
+    counts = np.zeros(len(points), dtype=int)
+    for k in range(0, len(points), 64):
+        o = points[k : k + 64, None, :] - v0[None]
+        u = np.einsum("pij,ij->pi", o, pvec) * inv
+        q = np.cross(o, e1[None])
+        v = np.einsum("j,pij->pi", d, q) * inv
+        t = np.einsum("pij,ij->pi", q, e2) * inv
+        counts[k : k + 64] = ((u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0)).sum(axis=1)
+    return counts
+
+
+class OticCapsuleTest(BuildFixture):
+    def mesh(self, name):
+        node = next(n for n in self.doc["nodes"] if n["name"] == name)
+        prim = self.doc["meshes"][node["mesh"]]["primitives"][0]
+        pos = read_accessor(self.doc, self.bin, prim["attributes"]["POSITION"]).astype(float)
+        return pos, read_accessor(self.doc, self.bin, prim["indices"]).reshape(-1, 3)
+
+    def test_capsule_encloses_and_clears_every_other_structure(self):
+        # A point in a cavity of the bone crosses its surface an even, non-zero number of times:
+        # inside the outer surface (enclosed) but not in the bone itself (clear).
+        capsule = self.mesh("otic-capsule")
+        for name in EXPECTED - {"otic-capsule"}:
+            pos, _ = self.mesh(name)
+            sample = pos[:: max(1, len(pos) // 400)]
+            n = crossings(sample, *capsule)
+            self.assertTrue(np.all(n % 2 == 0), f"{name}: {int((n % 2).sum())} points inside the bone")
+            self.assertTrue(np.all(n > 0), f"{name}: {int((n == 0).sum())} points outside the capsule")
+
+    def test_bone_lies_between_the_canal_and_the_outer_surface(self):
+        # Sanity check of the test above: points in the bone lateral to each turn count as inside.
+        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), math.radians(gen.p("angular_length")), 1.0)
+        mid = 0.5 * (gen.p("capsule_wall") + gen.p("capsule_clearance"))
+        pts = gen.ocf_to_gltf(np.array([s.point(math.radians(a), float(s.half_width(math.radians(a))) + mid, 0.0) for a in (90, 450, 800)]))
+        np.testing.assert_array_equal(crossings(pts, *self.mesh("otic-capsule")) % 2, 1)
+
+    def test_capsule_does_not_change_the_canal_metrics(self):
+        self.assertAlmostEqual(self.manifest["derived"]["modelHeight_mm"], 4.56, places=2)
 
 
 class CpuIndependenceTest(unittest.TestCase):

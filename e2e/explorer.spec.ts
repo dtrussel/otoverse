@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   // Labels are rendered once the model has loaded.
   await expect(page.getByRole('button', { name: 'Select Modiolus' })).toBeVisible()
   // Every structure is labelled, the first one too (it once mounted blank on fast loads).
-  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(8)
+  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(9)
   expect(errors).toEqual([])
 })
 
@@ -200,4 +200,31 @@ test('shows the mid-modiolar section with labels and selection', async ({ page, 
 
   await page.getByRole('switch', { name: 'Section' }).click()
   await expect(page).not.toHaveURL(/sec=1/)
+})
+
+test('fades the otic capsule in and shows it as bone in section', async ({ page }) => {
+  test.slow()
+  // Faint by default, so it does not hide the scalae; its slider fades it in.
+  const opacity = page.getByRole('slider', { name: 'Opacity of Otic capsule' })
+  await expect(opacity).toHaveValue('0.15')
+  await opacity.fill('0.6')
+  await expect(page).toHaveURL(/op=otic-capsule:0\.6/)
+
+  // In section the bone gets a cut face, labelled and clickable like the scalae.
+  await page.keyboard.press('s')
+  const label = page.getByRole('button', { name: 'Select Otic capsule' })
+  await expect(label).toBeVisible()
+  await expect
+    .poll(async () => {
+      const a = await label.boundingBox()
+      await page.waitForTimeout(250)
+      const b = await label.boundingBox()
+      return Math.abs(a!.x - b!.x) + Math.abs(a!.y - b!.y)
+    })
+    .toBeLessThan(0.5)
+  const box = await label.boundingBox()
+  await page.mouse.click(box!.x - 4, box!.y + box!.height / 2)
+  const details = page.getByRole('complementary', { name: 'Otic capsule details' })
+  await expect(details).toBeVisible()
+  await expect(details.getByText(/illustrative/i).first()).toBeVisible()
 })

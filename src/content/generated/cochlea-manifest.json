@@ -6,8 +6,8 @@
   },
   "asset": {
     "path": "models/cochlea.glb",
-    "sha256": "0eb4e6cea58df658722618d6cbfde4d8336af63714600a173f67abb141870be1",
-    "bytes": 1746424
+    "sha256": "0c5d60706b7e407868bbbc322adcf3a405a50dde370c448fc6e31fc35b05a602",
+    "bytes": 2482140
   },
   "frame": {
     "name": "Otoverse Cochlear Frame (OCF), exported Y-up",
@@ -93,6 +93,24 @@
       "unit": "mm",
       "status": "illustrative",
       "note": "Rendering thickness of the lamina / basilar membrane plates."
+    },
+    "capsule_wall": {
+      "value": 0.5,
+      "unit": "mm",
+      "status": "illustrative",
+      "note": "Bone drawn beyond the outermost canal wall. The real otic capsule has no outer surface of its own: it merges into the petrous part of the temporal bone."
+    },
+    "capsule_clearance": {
+      "value": 0.03,
+      "unit": "mm",
+      "status": "illustrative",
+      "note": "Gap between the bone and the structures it houses, so their surfaces do not coincide (rendering only; in reality the endosteum lines the canal directly)."
+    },
+    "capsule_basal_cut": {
+      "value": -5.0,
+      "unit": "deg",
+      "status": "illustrative",
+      "note": "Angle of the flat face that ends the capsule just beyond the canal's basal end. The hook region, round window niche and vestibule that continue from here are not modelled."
     }
   },
   "derived": {
@@ -329,6 +347,33 @@
         ]
       },
       "triangles": 4608
+    },
+    {
+      "id": "otic-capsule",
+      "meshName": "otic-capsule",
+      "anchor": [
+        3.847,
+        0.0682,
+        -3.847
+      ],
+      "sectionAnchor": [
+        -4.0856,
+        0.3991,
+        0.3574
+      ],
+      "bounds": {
+        "min": [
+          -4.3823,
+          -1.7075,
+          -5.0744
+        ],
+        "max": [
+          5.884,
+          3.857,
+          3.8037
+        ]
+      },
+      "triangles": 25742
     }
   ]
 }

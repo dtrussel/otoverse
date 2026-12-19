@@ -120,6 +120,27 @@ PARAMETERS: dict[str, Param] = {
     "partition_thickness": Param(
         0.04, "mm", "illustrative", "Rendering thickness of the lamina / basilar membrane plates."
     ),
+    "capsule_wall": Param(
+        0.5,
+        "mm",
+        "illustrative",
+        "Bone drawn beyond the outermost canal wall. The real otic capsule has no outer surface "
+        "of its own: it merges into the petrous part of the temporal bone.",
+    ),
+    "capsule_clearance": Param(
+        0.03,
+        "mm",
+        "illustrative",
+        "Gap between the bone and the structures it houses, so their surfaces do not coincide "
+        "(rendering only; in reality the endosteum lines the canal directly).",
+    ),
+    "capsule_basal_cut": Param(
+        -5.0,
+        "deg",
+        "illustrative",
+        "Angle of the flat face that ends the capsule just beyond the canal's basal end. The hook "
+        "region, round window niche and vestibule that continue from here are not modelled.",
+    ),
 }
 
 ANGULAR_STEP_DEG = 2.5
@@ -300,9 +321,11 @@ def _vertex_normals(pos: np.ndarray, tris: np.ndarray) -> np.ndarray:
     return acc / np.where(length == 0, 1, length)
 
 
-def sweep(spiral: Spiral, profile_fn, t0: float, t1: float, caps: bool = True) -> Geometry:
+def sweep(
+    spiral: Spiral, profile_fn, t0: float, t1: float, caps: bool = True, step_deg: float = ANGULAR_STEP_DEG
+) -> Geometry:
     """Sweep a (possibly angle-dependent) profile along the spiral from t0 to t1."""
-    steps = max(2, int(math.ceil(math.degrees(t1 - t0) / ANGULAR_STEP_DEG)) + 1)
+    steps = max(2, int(math.ceil(math.degrees(t1 - t0) / step_deg)) + 1)
     ts = np.linspace(t0, t1, steps)
 
     centers = np.array([spiral.point(t, 0.0, 0.0) for t in ts])
@@ -380,21 +403,37 @@ def sweep(spiral: Spiral, profile_fn, t0: float, t1: float, caps: bool = True) -
     return Geometry(positions, normals, np.vstack(all_uv), indices.reshape(-1))
 
 
-def lathe_modiolus(spiral: Spiral, t_end: float) -> Geometry:
-    """Tapered core whose radius always clears the canal's inner wall."""
+MODIOLUS_CLEARANCE = 0.1
+
+
+def modiolus_profile(spiral: Spiral, t_end: float) -> tuple[np.ndarray, np.ndarray]:
+    """Heights and radii of the modiolus: a tapered core that always clears the canal."""
     ts = np.radians(np.arange(0.0, math.degrees(t_end) + 0.1, 1.0))
     inner = spiral.center_radius(ts) - spiral.half_width(ts)
     zc, hh = spiral.center_z(ts), spiral.half_height(ts)
     z_bottom = float(zc[0] - hh[0] - 0.4)
     z_top = float(zc[-1])
     zs = np.linspace(z_bottom, z_top, 48)
-    radii = []
+    limits = []
     for z in zs:
         covering = (z >= zc - hh - 0.15) & (z <= zc + hh + 0.15)
-        limit = inner[covering].min() if covering.any() else inner[0]
-        radii.append(max(0.18, min(1.25, 0.8 * limit)))
+        limits.append(inner[covering].min() if covering.any() else inner[0])
+    # Never closer than MODIOLUS_CLEARANCE to the canal: room for the capsule's cavities between.
+    cap = np.array(limits) - MODIOLUS_CLEARANCE
+    radii = np.clip(0.8 * np.array(limits), 0.18, 1.25)
     radii = np.convolve(np.pad(radii, 2, mode="edge"), np.ones(5) / 5, mode="valid")
     radii[-1] = 0.12  # rounded tip
+    return zs, np.minimum(radii, cap)
+
+
+def lathe_modiolus(spiral: Spiral, t_end: float, grow: float = 0.0) -> Geometry:
+    """The modiolus as a closed solid of revolution, optionally grown by ``grow`` mm all round."""
+    zs, radii = modiolus_profile(spiral, t_end)
+    zs = zs.copy()
+    zs[0] -= grow
+    zs[-1] += grow
+    radii = radii + grow
+    z_bottom, z_top = float(zs[0]), float(zs[-1])
 
     seg = 48
     angles = np.linspace(0, 2 * math.pi, seg + 1)
@@ -427,6 +466,197 @@ def lathe_modiolus(spiral: Spiral, t_end: float) -> Geometry:
     return Geometry(all_pos, _vertex_normals(all_pos, indices), all_uv, indices.reshape(-1))
 
 
+def _convex_hull(points: np.ndarray) -> np.ndarray:
+    """Counter-clockwise convex hull of 2D points (Andrew's monotone chain)."""
+    pts = sorted(set(map(tuple, points.tolist())))
+
+    def half(seq):
+        chain: list[tuple[float, float]] = []
+        for q in seq:
+            while len(chain) >= 2:
+                (ax, ay), (bx, by) = chain[-2], chain[-1]
+                if (bx - ax) * (q[1] - ay) - (by - ay) * (q[0] - ax) > 0:
+                    break
+                chain.pop()
+            chain.append(q)
+        return chain
+
+    lower, upper = half(pts), half(reversed(pts))
+    return np.array(lower[:-1] + upper[:-1])
+
+
+def _ray_hits(hull: np.ndarray, origin: np.ndarray, angles: np.ndarray) -> np.ndarray:
+    """Where rays from a point inside a convex polygon leave it."""
+    p0, e = hull, np.roll(hull, -1, axis=0) - hull
+    d = np.column_stack([np.cos(angles), np.sin(angles)])
+    rel = p0 - origin
+
+    def cross(a, b):
+        return a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
+
+    denom = cross(d[:, None, :], e[None, :, :])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s = cross(rel[None, :, :], e[None, :, :]) / denom
+        u = cross(rel[None, :, :], d[:, None, :]) / denom
+    valid = (np.abs(denom) > 1e-12) & (s > 0) & (u >= -1e-9) & (u <= 1 + 1e-9)
+    s = np.where(valid, s, np.inf)
+    dist = s.min(axis=1)
+    assert np.all(np.isfinite(dist)), "capsule ray origin lies outside the hull"
+    return origin + d * dist[:, None]
+
+
+CAPSULE_RAYS = 64
+CAPSULE_STEP_DEG = 5.0
+
+
+class Capsule:
+    """The otic capsule: bone around the canal and the modiolus, with cavities for both.
+
+    In every meridional half-plane the outer boundary is the convex hull of the canal sections
+    met there (one per turn) and the modiolus, grown by ``capsule_wall``. Sweeping it once round
+    the axis, starting at ``capsule_basal_cut``, gives a cone-like solid. Its start and end
+    profiles lie in the same half-plane; the end one lacks the basal turn, and a flat face fills
+    the difference: the capsule's clean basal cut. The canal and the modiolus, grown by
+    ``capsule_clearance``, are closed cavities inside, so the bone never touches the fluid
+    spaces and the surface stays watertight.
+    """
+
+    def __init__(self, spiral: Spiral, t_part: float):
+        self.spiral, self.t_part = spiral, t_part
+        wall = p("capsule_wall")
+        zs, radii = modiolus_profile(spiral, t_part)
+        self.modiolus_pts = np.column_stack([radii + wall, zs])
+        self.z_bot = float(zs[0]) - wall
+        top = float(spiral.center_z(spiral.theta_max) + spiral.half_height(spiral.theta_max))
+        self.z_top = max(top, float(zs[-1])) + wall
+        self.origin = np.array([0.5, 0.5 * (self.z_bot + self.z_top)])
+        down = math.atan2(self.z_bot - self.origin[1], -self.origin[0])
+        up = math.atan2(self.z_top - self.origin[1], -self.origin[0])
+        self.angles = np.linspace(down, up, CAPSULE_RAYS)
+
+    def _section(self, t: float) -> np.ndarray:
+        s, wall = self.spiral, p("capsule_wall")
+        a = np.linspace(0, 2 * math.pi, 32, endpoint=False)
+        r = float(s.center_radius(t)) + (float(s.half_width(t)) + wall) * np.cos(a)
+        z = float(s.center_z(t)) + (float(s.half_height(t)) + wall) * np.sin(a)
+        return np.column_stack([np.maximum(r, 0.0), z])
+
+    def profile(self, phi: float) -> np.ndarray:
+        """(r, z) of the outer boundary in the half-plane at azimuth phi, pole to pole."""
+        theta_max = self.spiral.theta_max
+        parts = [self.modiolus_pts, np.array([[0.0, self.z_bot], [0.0, self.z_top]])]
+        t = phi
+        while True:
+            parts.append(self._section(min(t, theta_max)))
+            if t >= theta_max:
+                break
+            t += 2 * math.pi
+        hits = _ray_hits(_convex_hull(np.vstack(parts)), self.origin, self.angles)
+        hits[0], hits[-1] = (0.0, self.z_bot), (0.0, self.z_top)
+        return hits
+
+    def outer(self) -> Geometry:
+        phi0 = math.radians(p("capsule_basal_cut"))
+        rings = int(round(360.0 / CAPSULE_STEP_DEG))
+        phis = phi0 + np.linspace(0.0, 2 * math.pi, rings + 1)
+        profiles = [self.profile(phi) for phi in phis]
+        n = CAPSULE_RAYS
+
+        def to3d(phi: float, rz: np.ndarray) -> np.ndarray:
+            return np.column_stack([rz[:, 0] * math.cos(phi), rz[:, 0] * math.sin(phi), rz[:, 1]])
+
+        # Vertex 0 and 1 are the poles; ring j holds the n - 2 points between them.
+        pos = [np.array([[0.0, 0.0, self.z_bot], [0.0, 0.0, self.z_top]])]
+        uvs = [np.array([[0.0, 0.0], [0.0, 1.0]])]
+        index = np.zeros((rings + 1, n), dtype=np.int64)
+        index[:, 0], index[:, -1] = 0, 1
+        count = 2
+        first = profiles[0]
+        for j, (phi, prof) in enumerate(zip(phis, profiles)):
+            for i in range(1, n - 1):
+                # The last ring meets the first where the profiles coincide (all but the basal turn).
+                if j == rings and np.allclose(prof[i], first[i], atol=1e-9):
+                    index[j, i] = index[0, i]
+                    continue
+                index[j, i] = count
+                count += 1
+                pos.append(to3d(phi, prof[i : i + 1]))
+                uvs.append(np.array([[j / rings, i / (n - 1)]]))
+        positions = np.vstack(pos)
+
+        tris, hints = [], []
+
+        def hint(phi: float, rz: np.ndarray) -> np.ndarray:
+            dr, dz = rz - self.origin
+            return np.array([dr * math.cos(phi), dr * math.sin(phi), dz])
+
+        for j in range(rings):
+            for i in range(n - 1):
+                a, b, c, d = index[j, i], index[j, i + 1], index[j + 1, i], index[j + 1, i + 1]
+                h = hint(phis[j], profiles[j][i]) + hint(phis[j], profiles[j][i + 1])
+                for tri in ((a, c, b), (b, c, d)):
+                    if len(set(tri)) == 3:
+                        tris.append(tri)
+                        hints.append(h)
+        surface = _orient(tris, positions, np.asarray(hints))
+
+        # The basal cut: flat-shaded copies of the first and last profiles, joined ray by ray.
+        a_pts, b_pts = to3d(phis[0], first), to3d(phis[0], profiles[-1])
+        base = len(positions)
+        face_pos = np.vstack([a_pts, b_pts])
+        face_tris = []
+        normal = np.array([math.sin(phi0), -math.cos(phi0), 0.0])  # towards smaller angles
+        for i in range(n - 1):
+            quad = [i, i + 1, n + i + 1, n + i]  # A_i, A_i+1, B_i+1, B_i
+            # Drop the corners where the two profiles coincide (degenerate quads vanish).
+            corners = [q for q in quad if q < n or not np.allclose(face_pos[q], face_pos[q - n], atol=1e-9)]
+            if len(corners) == 3:
+                face_tris.append(tuple(corners))
+            elif len(corners) == 4:
+                face_tris += [(quad[0], quad[1], quad[2]), (quad[0], quad[2], quad[3])]
+        all_pos = np.vstack([positions, face_pos])
+        face = _orient([(base + x, base + y, base + z) for x, y, z in face_tris], all_pos, np.tile(normal, (len(face_tris), 1)))
+
+        indices = np.vstack([surface, face])
+        normals = _vertex_normals(all_pos, indices)
+        normals[base:] = normal  # flat, and defined for corners the face does not use
+        face_uv = np.column_stack([np.zeros(2 * n), np.tile(np.linspace(0, 1, n), 2)])
+        return Geometry(all_pos, normals, np.vstack(uvs + [face_uv]), indices.reshape(-1))
+
+    def cavities(self) -> list[Geometry]:
+        """The canal and the modiolus grown by the clearance, wound inward."""
+        s, gap = self.spiral, p("capsule_clearance")
+
+        def grown_canal(spiral: Spiral, t: float) -> Profile:
+            w, h = float(spiral.half_width(t)) + gap, float(spiral.half_height(t)) + gap
+            return [_arc(0.0, 2 * math.pi, 33, w, h)]
+
+        # Past both ends of the canal far enough to clear its end caps and the round window.
+        start = math.radians(-3.0)
+        end = s.theta_max + 2 * gap / float(s.center_radius(s.theta_max))
+        canal = sweep(s, grown_canal, start, end, step_deg=CAPSULE_STEP_DEG)
+        return [_inward(canal), _inward(lathe_modiolus(s, self.t_part, grow=gap))]
+
+    def geometry(self) -> Geometry:
+        return _merge([self.outer(), *self.cavities()])
+
+
+def _inward(g: Geometry) -> Geometry:
+    """The same surface with its winding and normals reversed (the wall of a cavity)."""
+    tris = g.indices.reshape(-1, 3)[:, [0, 2, 1]]
+    return Geometry(g.positions, -g.normals, g.uvs, tris.reshape(-1))
+
+
+def _merge(parts: list[Geometry]) -> Geometry:
+    offsets = np.cumsum([0] + [len(g.positions) for g in parts[:-1]])
+    return Geometry(
+        np.vstack([g.positions for g in parts]),
+        np.vstack([g.normals for g in parts]),
+        np.vstack([g.uvs for g in parts]),
+        np.concatenate([g.indices + o for g, o in zip(parts, offsets)]),
+    )
+
+
 # --------------------------------------------------------------------------
 # Assembly
 # --------------------------------------------------------------------------
@@ -446,6 +676,7 @@ STRUCTURE_COLORS = {
     "modiolus": (0.86, 0.82, 0.74, 1.0),
     "helicotrema": (0.70, 0.60, 0.90, 1.0),
     "round-window": (0.75, 0.50, 0.85, 1.0),
+    "otic-capsule": (0.85, 0.78, 0.64, 1.0),
 }
 
 
@@ -481,7 +712,9 @@ SECTION_LABEL_ANGLES_DEG = {
     "basilar-membrane": 545.0,
     "osseous-spiral-lamina": 365.0,
 }
-SECTIONED = tuple(SECTION_LABEL_ANGLES_DEG)
+# The otic capsule is labelled in the bone lateral to the basal turn, where the 185° cut meets it.
+CAPSULE_SECTION_LABEL_DEG = 185.0
+SECTIONED = (*SECTION_LABEL_ANGLES_DEG, "otic-capsule")
 
 
 def section_plane() -> dict:
@@ -512,6 +745,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "helicotrema": sweep(spiral, profile_full, t_part, theta_max),
         "round-window": sweep(spiral, profile_round_window, -deg(2.0), -deg(0.6)),
         "modiolus": lathe_modiolus(spiral, t_part),
+        "otic-capsule": Capsule(spiral, t_part).geometry(),
     }
 
     def anchor(t_deg: float, u: float, v: float) -> list[float]:
@@ -535,11 +769,19 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "helicotrema": anchor(t_hel, 0.0, h_hel),
         "round-window": anchor(-1.3, 0.0, -0.5 * wh(0)[1]),
         "modiolus": [0.0, round(float(spiral.center_z(t_part)) * 0.55, 4), 0.0],
+        # On the outer surface, lateral to the basal turn and facing the default camera.
+        "otic-capsule": anchor(45.0, wh(45.0)[0] + p("capsule_wall"), 0.0),
     }
     # Same in-section offsets, moved to where the canal crosses the section plane.
     section_anchors = {
         **anchors,
         **{name: canal_anchor(name, t) for name, t in SECTION_LABEL_ANGLES_DEG.items()},
+        # Midway through the bone between the canal and the outer surface.
+        "otic-capsule": anchor(
+            CAPSULE_SECTION_LABEL_DEG,
+            wh(CAPSULE_SECTION_LABEL_DEG)[0] + 0.5 * (p("capsule_wall") + p("capsule_clearance")),
+            0.0,
+        ),
     }
 
     meshes = []
@@ -573,7 +815,8 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     bm_mid = np.array(
         [spiral.point(t, 0.5 * (_limbus_u(spiral, t) + float(spiral.half_width(t))), 0.0) for t in ts]
     )
-    all_points = np.vstack([g.positions for g in geometries.values()])
+    # The capsule is context, not part of the canal: it would inflate the model height.
+    all_points = np.vstack([g.positions for name, g in geometries.items() if name != "otic-capsule"])
     derived = {
         "spiralCoefficientC_mm": round(spiral.c, 4),
         "spiralDecayB_perRad": round(spiral.b, 5),

@@ -3,6 +3,8 @@ import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import {
   BufferAttribute,
+  DoubleSide,
+  FrontSide,
   Mesh,
   MeshPhysicalMaterial,
   Plane,
@@ -49,7 +51,15 @@ const RENDER_ORDER: Record<CochleaStructureId, number> = {
   helicotrema: 4,
   'scala-tympani': 5,
   'scala-vestibuli': 6,
+  'otic-capsule': 7,
 }
+
+/**
+ * Shells that enclose other structures draw their front faces only: the walls of their
+ * cavities face the camera behind what they hold, instead of adding a second veil in front.
+ * The other translucent shells read better from inside, so they draw both sides.
+ */
+const ENCLOSING: ReadonlySet<CochleaStructureId> = new Set(['otic-capsule'])
 
 function prepareMeshes(scene: Object3D): StructureMesh[] {
   const out: StructureMesh[] = []
@@ -60,7 +70,7 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
     const material = new MeshPhysicalMaterial({
       color: content.color,
       ...TISSUE_MATERIAL[content.tissue],
-      side: 2, // DoubleSide: translucent shells read better from inside
+      side: ENCLOSING.has(id) ? FrontSide : DoubleSide,
     })
     if (id === 'basilar-membrane') {
       const uv = obj.geometry.getAttribute('uv')

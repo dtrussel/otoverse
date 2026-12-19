@@ -25,6 +25,9 @@ Each parameter is tagged in code and in the generated manifest:
 | Reissner's membrane lateral attachment     | 55 % of upper half-height | illustrative |                                                                 |
 | Helicotrema extent                         | 25°                       | illustrative |                                                                 |
 | Partition thickness                        | 0.04 mm                   | illustrative | Rendering only                                                  |
+| Otic capsule wall beyond the canal         | 0.5 mm                    | illustrative | Legible shell; the real capsule has no outer surface            |
+| Otic capsule clearance                     | 0.03 mm                   | illustrative | Rendering only: keeps bone and fluid surfaces apart             |
+| Otic capsule basal cut                     | −5°                       | illustrative | Flat end just beyond the canal's basal end                      |
 
 The values marked _sourced_ were checked against the papers' abstracts or bibliographic records
 (see [references](./references.md)), not the full texts.
@@ -44,7 +47,16 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   basilar membrane (lateral). They end 25° before the canal end. The remaining segment is the
   helicotrema.
 - **Modiolus.** A solid of revolution whose radius at every height is 80 % of the smallest
-  inner-wall radius of the canal at that height, so it never intersects the canal.
+  inner-wall radius of the canal at that height, and never closer than 0.1 mm to the canal.
+  Near the apex this leaves only a thin core.
+- **Otic capsule.** In every mid-modiolar half-plane, its outer boundary is the convex hull of
+  the canal sections met there (one per turn) and the modiolus, grown by the wall thickness.
+  Swept once round the axis, this gives a cone-like shell. The canal and the modiolus, grown by
+  the clearance, are closed cavities inside it, so the bone never touches the structures it
+  houses. The capsule starts in a flat face 5° before the canal's basal end. The rest of the
+  basal turn's bone stops there; the area between turns is solid bone (interscalar septa).
+  See [the research note](./research/otic-capsule.md): no measured capsule dimension could be
+  verified, so all of its geometry is illustrative.
 - **Round window.** A thin membrane closing the basal end of the scala tympani.
 
 ## Derived metrics (model outputs, not measurements)
@@ -71,7 +83,8 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
 ## Known simplifications and omissions
 
 - The basal **hook** region, the round window niche and the real orientation of the round window
-  are not modelled. The canal starts abruptly at 0°.
+  are not modelled. The canal starts abruptly at 0°, and the otic capsule ends in a flat face
+  just before it, where the hook and the vestibule would continue.
 - The **vestibule, oval window and semicircular canals** are not included. The scala vestibuli
   simply ends at the base.
 - The **organ of Corti, tectorial membrane, stria vascularis, spiral ligament, spiral limbus,
@@ -82,10 +95,13 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
 - **Inter-individual variability** is large (e.g. the ranges for _A_ and angular length above).
   The model shows one parameter set only.
 - **Chirality** is not assigned to a left or right ear.
-- **The otic capsule (bone)** is not shown. Only the fluid spaces and the core are modelled.
+- **The otic capsule** is a smooth shell of illustrative thickness. In reality it is not a
+  separate object: it merges into the petrous part of the temporal bone. Its outer shape here
+  (a convex hull of the turns) is a visual choice. It has no canals for nerves or vessels.
 - The **mid-modiolar section** shows each cut structure as a flat, uniformly coloured face.
-  It inherits the simplifications above (elliptical scalae, no organ of Corti, no bone between
-  the turns). Its plane lies 5° from the round window azimuth for rendering reasons (the canal's
+  It inherits the simplifications above (elliptical scalae, no organ of Corti). The otic
+  capsule gets a cut face only when faded in to at least 20 % opacity, like any other
+  structure. Its plane lies 5° from the round window azimuth for rendering reasons (the canal's
   basal end at 0° would coincide with it), not for anatomical ones.
 
 ## Open questions
