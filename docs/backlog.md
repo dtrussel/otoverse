@@ -180,7 +180,7 @@ tonotopy overlay still readable.
 Labels: roadmap, performance, ready-for-agent
 
 Compress the GLB with meshopt (decoder from three's examples; any encoder is a dev dependency)
-while keeping the committed-asset test deterministic. Check the budget: GLB ≤ 3 MB gzipped,
+while keeping the committed-asset test deterministic. Check the budget: GLB ≤ 10 MB gzipped,
 60 fps on a recent iPad and on a laptop with an integrated GPU, first render ≤ 3 s on broadband.
 Final visual polish pass.
 

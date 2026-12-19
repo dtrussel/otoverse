@@ -130,7 +130,7 @@ at low opacity so the scalae stay visible.
   default Display entries; links only encode differences from them.
 - **Render order and picking.** New Structures join the render-order table; the faint-shell
   pick-through rule applies to the capsule like other translucent shells.
-- **Performance budget.** GLB ≤ 3 MB gzipped (meshopt compression, brought forward from roadmap
+- **Performance budget.** GLB ≤ 10 MB gzipped (raised from 3 MB on 2026-12-19 for the added detail; meshopt compression, brought forward from roadmap
   item 10), 60 fps on a recent iPad and on a laptop with an integrated GPU, first render ≤ 3 s
   on broadband. A compression tool, if needed, is a dev dependency; the committed-asset
   staleness test must stay deterministic.
