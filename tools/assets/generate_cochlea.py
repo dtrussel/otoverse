@@ -44,7 +44,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from glb import Mesh, write_glb  # noqa: E402
 
-GENERATOR_VERSION = "0.1.0"
+GENERATOR_VERSION = "0.2.0"
 
 
 @dataclass(frozen=True)
@@ -119,6 +119,13 @@ PARAMETERS: dict[str, Param] = {
     ),
     "partition_thickness": Param(
         0.04, "mm", "illustrative", "Rendering thickness of the lamina / basilar membrane plates."
+    ),
+    "modiolus_clearance": Param(
+        0.1,
+        "mm",
+        "illustrative",
+        "Least distance between the modiolus and the canal, leaving room for the otic capsule's "
+        "cavities (each grown by capsule_clearance) in between.",
     ),
     "capsule_wall": Param(
         0.5,
@@ -403,9 +410,6 @@ def sweep(
     return Geometry(positions, normals, np.vstack(all_uv), indices.reshape(-1))
 
 
-MODIOLUS_CLEARANCE = 0.1
-
-
 def modiolus_profile(spiral: Spiral, t_end: float) -> tuple[np.ndarray, np.ndarray]:
     """Heights and radii of the modiolus: a tapered core that always clears the canal."""
     ts = np.radians(np.arange(0.0, math.degrees(t_end) + 0.1, 1.0))
@@ -418,12 +422,13 @@ def modiolus_profile(spiral: Spiral, t_end: float) -> tuple[np.ndarray, np.ndarr
     for z in zs:
         covering = (z >= zc - hh - 0.15) & (z <= zc + hh + 0.15)
         limits.append(inner[covering].min() if covering.any() else inner[0])
-    # Never closer than MODIOLUS_CLEARANCE to the canal: room for the capsule's cavities between.
-    cap = np.array(limits) - MODIOLUS_CLEARANCE
-    radii = np.clip(0.8 * np.array(limits), 0.18, 1.25)
+    # Never closer than modiolus_clearance to the canal, which overrides the 0.18 mm floor.
+    max_radius = np.array(limits) - p("modiolus_clearance")
+    radii = np.minimum(np.clip(0.8 * np.array(limits), 0.18, 1.25), max_radius)
     radii = np.convolve(np.pad(radii, 2, mode="edge"), np.ones(5) / 5, mode="valid")
-    radii[-1] = 0.12  # rounded tip
-    return zs, np.minimum(radii, cap)
+    radii = np.minimum(radii, max_radius)  # smoothing can widen a narrow ring
+    radii[-1] = 0.6 * radii[-2]  # tapered tip
+    return zs, radii
 
 
 def lathe_modiolus(spiral: Spiral, t_end: float, grow: float = 0.0) -> Geometry:
@@ -504,6 +509,9 @@ def _ray_hits(hull: np.ndarray, origin: np.ndarray, angles: np.ndarray) -> np.nd
     assert np.all(np.isfinite(dist)), "capsule ray origin lies outside the hull"
     return origin + d * dist[:, None]
 
+
+# Angular extent of the round window membrane, just before the canal's basal end at 0°.
+ROUND_WINDOW_DEG = (-2.0, -0.6)
 
 CAPSULE_RAYS = 64
 CAPSULE_STEP_DEG = 5.0
@@ -631,8 +639,10 @@ class Capsule:
             w, h = float(spiral.half_width(t)) + gap, float(spiral.half_height(t)) + gap
             return [_arc(0.0, 2 * math.pi, 33, w, h)]
 
-        # Past both ends of the canal far enough to clear its end caps and the round window.
-        start = math.radians(-3.0)
+        # Past both ends of the canal far enough to clear its end caps and the round window, but
+        # short of the basal cut, which must stay solid bone for the surface to be closed.
+        start = math.radians(ROUND_WINDOW_DEG[0] - 1.0)
+        assert start > math.radians(p("capsule_basal_cut")), "the canal cavity reaches the basal cut"
         end = s.theta_max + 2 * gap / float(s.center_radius(s.theta_max))
         canal = sweep(s, grown_canal, start, end, step_deg=CAPSULE_STEP_DEG)
         return [_inward(canal), _inward(lathe_modiolus(s, self.t_part, grow=gap))]
@@ -743,7 +753,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "basilar-membrane": sweep(spiral, profile_basilar_membrane, 0.0, t_part),
         "osseous-spiral-lamina": sweep(spiral, profile_osl, 0.0, t_part),
         "helicotrema": sweep(spiral, profile_full, t_part, theta_max),
-        "round-window": sweep(spiral, profile_round_window, -deg(2.0), -deg(0.6)),
+        "round-window": sweep(spiral, profile_round_window, *map(deg, ROUND_WINDOW_DEG)),
         "modiolus": lathe_modiolus(spiral, t_part),
         "otic-capsule": Capsule(spiral, t_part).geometry(),
     }

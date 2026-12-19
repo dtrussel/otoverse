@@ -62,8 +62,8 @@ class SpiralModelTest(unittest.TestCase):
             z = s.center_z(t) + s.half_height(t) * np.sin(a)
             beside = (z >= zs[0]) & (z <= zs[-1])
             gap = r[beside] - np.interp(z[beside], zs, radii)
-            self.assertTrue(np.all(gap >= gen.MODIOLUS_CLEARANCE - 1e-3), math.degrees(t))
-        self.assertGreater(gen.MODIOLUS_CLEARANCE, 2 * gen.p("capsule_clearance"))
+            self.assertTrue(np.all(gap >= gen.p("modiolus_clearance") - 1e-3), math.degrees(t))
+        self.assertGreater(gen.p("modiolus_clearance"), 2 * gen.p("capsule_clearance"))
 
     def test_every_parameter_declares_provenance(self):
         for name, param in gen.PARAMETERS.items():
@@ -209,13 +209,18 @@ class OticCapsuleTest(BuildFixture):
 
     def test_bone_lies_between_the_canal_and_the_outer_surface(self):
         # Sanity check of the test above: points in the bone lateral to each turn count as inside.
-        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), math.radians(gen.p("angular_length")), 1.0)
+        theta_max = math.radians(gen.p("angular_length"))
+        s = gen.Spiral.fit(gen.p("basal_turn_diameter"), theta_max, gen.p("apex_lateral_radius"))
         mid = 0.5 * (gen.p("capsule_wall") + gen.p("capsule_clearance"))
         pts = gen.ocf_to_gltf(np.array([s.point(math.radians(a), float(s.half_width(math.radians(a))) + mid, 0.0) for a in (90, 450, 800)]))
         np.testing.assert_array_equal(crossings(pts, *self.mesh("otic-capsule")) % 2, 1)
 
-    def test_capsule_does_not_change_the_canal_metrics(self):
-        self.assertAlmostEqual(self.manifest["derived"]["modelHeight_mm"], 4.56, places=2)
+    def test_model_height_leaves_out_the_capsule(self):
+        # The capsule is context around the canal; the reported height is the canal's own.
+        others = [s for s in self.manifest["structures"] if s["id"] != "otic-capsule"]
+        top = max(s["bounds"]["max"][1] for s in others)
+        bottom = min(s["bounds"]["min"][1] for s in others)
+        self.assertAlmostEqual(self.manifest["derived"]["modelHeight_mm"], top - bottom, places=2)
 
 
 class CpuIndependenceTest(unittest.TestCase):

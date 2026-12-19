@@ -1,4 +1,22 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * Clicks the scene just left of a structure's label, on the structure itself. Labels follow
+ * the camera, so it first waits until the label has stopped moving.
+ */
+async function clickBesideLabel(page: Page, name: string) {
+  const label = page.getByRole('button', { name: `Select ${name}` })
+  await expect
+    .poll(async () => {
+      const a = await label.boundingBox()
+      await page.waitForTimeout(250)
+      const b = await label.boundingBox()
+      return Math.abs(a!.x - b!.x) + Math.abs(a!.y - b!.y)
+    })
+    .toBeLessThan(0.5)
+  const box = await label.boundingBox()
+  await page.mouse.click(box!.x - 4, box!.y + box!.height / 2)
+}
 
 test.beforeEach(async ({ page }) => {
   const errors: string[] = []
@@ -171,17 +189,7 @@ test('shows the mid-modiolar section with labels and selection', async ({ page, 
 
   // Clicking the cut face selects the structure it belongs to. Labels follow the camera, so
   // wait until the flight to the Section view has settled before aiming next to one.
-  const mediaLabel = page.getByRole('button', { name: 'Select Scala media (cochlear duct)' })
-  await expect
-    .poll(async () => {
-      const a = await mediaLabel.boundingBox()
-      await page.waitForTimeout(250)
-      const b = await mediaLabel.boundingBox()
-      return Math.abs(a!.x - b!.x) + Math.abs(a!.y - b!.y)
-    })
-    .toBeLessThan(0.5)
-  const media = await mediaLabel.boundingBox()
-  await page.mouse.click(media!.x - 4, media!.y + media!.height / 2)
+  await clickBesideLabel(page, 'Scala media (cochlear duct)')
   await expect(
     page.getByRole('complementary', { name: 'Scala media (cochlear duct) details' }),
   ).toBeVisible()
@@ -212,18 +220,8 @@ test('fades the otic capsule in and shows it as bone in section', async ({ page 
 
   // In section the bone gets a cut face, labelled and clickable like the scalae.
   await page.keyboard.press('s')
-  const label = page.getByRole('button', { name: 'Select Otic capsule' })
-  await expect(label).toBeVisible()
-  await expect
-    .poll(async () => {
-      const a = await label.boundingBox()
-      await page.waitForTimeout(250)
-      const b = await label.boundingBox()
-      return Math.abs(a!.x - b!.x) + Math.abs(a!.y - b!.y)
-    })
-    .toBeLessThan(0.5)
-  const box = await label.boundingBox()
-  await page.mouse.click(box!.x - 4, box!.y + box!.height / 2)
+  await expect(page.getByRole('button', { name: 'Select Otic capsule' })).toBeVisible()
+  await clickBesideLabel(page, 'Otic capsule')
   const details = page.getByRole('complementary', { name: 'Otic capsule details' })
   await expect(details).toBeVisible()
   await expect(details.getByText(/illustrative/i).first()).toBeVisible()

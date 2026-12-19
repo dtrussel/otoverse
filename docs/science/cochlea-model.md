@@ -25,6 +25,7 @@ Each parameter is tagged in code and in the generated manifest:
 | Reissner's membrane lateral attachment     | 55 % of upper half-height | illustrative |                                                                 |
 | Helicotrema extent                         | 25°                       | illustrative |                                                                 |
 | Partition thickness                        | 0.04 mm                   | illustrative | Rendering only                                                  |
+| Modiolus clearance from the canal          | 0.1 mm                    | illustrative | Room for the otic capsule between the two                       |
 | Otic capsule wall beyond the canal         | 0.5 mm                    | illustrative | Legible shell; the real capsule has no outer surface            |
 | Otic capsule clearance                     | 0.03 mm                   | illustrative | Rendering only: keeps bone and fluid surfaces apart             |
 | Otic capsule basal cut                     | −5°                       | illustrative | Flat end just beyond the canal's basal end                      |
@@ -48,13 +49,14 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   helicotrema.
 - **Modiolus.** A solid of revolution whose radius at every height is 80 % of the smallest
   inner-wall radius of the canal at that height, and never closer than 0.1 mm to the canal.
-  Near the apex this leaves only a thin core.
+  Near the apex this leaves only a thin core, ending in a tapered tip.
 - **Otic capsule.** In every mid-modiolar half-plane, its outer boundary is the convex hull of
-  the canal sections met there (one per turn) and the modiolus, grown by the wall thickness.
+  the canal sections met there (one per turn), each grown by the wall thickness, and of the
+  modiolus widened by the same amount.
   Swept once round the axis, this gives a cone-like shell. The canal and the modiolus, grown by
   the clearance, are closed cavities inside it, so the bone never touches the structures it
-  houses. The capsule starts in a flat face 5° before the canal's basal end. The rest of the
-  basal turn's bone stops there; the area between turns is solid bone (interscalar septa).
+  houses. At the base the capsule ends in a flat face 5° before the canal's basal end, where the
+  basal turn's bone stops. Between the turns it is solid bone (interscalar septa).
   See [the research note](./research/otic-capsule.md): no measured capsule dimension could be
   verified, so all of its geometry is illustrative.
 - **Round window.** A thin membrane closing the basal end of the scala tympani.

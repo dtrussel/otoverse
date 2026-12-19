@@ -118,3 +118,10 @@ confirmed.
   thickness.
 - 0.13 %/year turnover figure (sometimes quoted for the capsule): not found in any result. Do
   not use.
+
+## Used in the app without a verified source
+
+Two textbook statements in the capsule's content entry are not backed by a verified source yet:
+that it forms by endochondral ossification before birth, and that otosclerosis is a disorder of
+bone remodelling in the otic capsule. Verify both, and add a reference, once PubMed or a
+publisher record is reachable.

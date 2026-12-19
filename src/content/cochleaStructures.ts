@@ -170,11 +170,11 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'The hard bone that encloses the inner ear. The cochlea is a spiral tunnel inside it, not a free-floating tube.',
     details: [
       'The modiolus and the osseous spiral lamina belong to the same bony framework.',
-      'It forms before birth, when a cartilage model of the inner ear turns into bone.',
+      'It forms before birth, when a cartilage model of the inner ear turns into bone (endochondral ossification).',
       'Fade it in with its slider, and turn on the section to see the canal as a tunnel in bone.',
     ],
     clinical:
-      'Otosclerosis, a common cause of conductive hearing loss, is abnormal bone remodelling in the otic capsule, most often near the oval window.',
+      'Otosclerosis, a cause of conductive hearing loss, is a disorder of bone remodelling in the otic capsule.',
     geometry: {
       status: 'illustrative',
       note: 'A shell of illustrative thickness around the turns and the modiolus. The real capsule merges into the temporal bone without an outer surface of its own. It ends in a flat face at the basal end of the canal: the hook region, round window niche and vestibule are not modelled.',
