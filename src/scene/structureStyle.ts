@@ -21,18 +21,21 @@ export const isProminent = (d: StructureDisplay) => isDrawn(d) && d.opacity >= P
 export const hasCutFace = (d: StructureDisplay, { solidCutFace }: { solidCutFace?: boolean }) =>
   isDrawn(d) && (solidCutFace === true || isProminent(d))
 
+/** Which structures stand out: the selected one and the hovered one. */
+export interface Emphasis<Id> {
+  selected: Id | null
+  hovered: Id | null
+}
+
 /** Whether a structure is the selected or the hovered one. */
-export function isEmphasised<Id>(
-  id: Id,
-  { selected, hovered }: { selected: Id | null; hovered: Id | null },
-): boolean {
+export function isEmphasised<Id>(id: Id, { selected, hovered }: Emphasis<Id>): boolean {
   return id === selected || id === hovered
 }
 
 /** Emissive intensity (in the key colour) for the selected or hovered structure. */
 export function emphasis<Id>(
   id: Id,
-  { selected, hovered }: { selected: Id | null; hovered: Id | null },
+  { selected, hovered }: Emphasis<Id>,
   strength: { selected: number; hovered: number },
 ): number {
   if (id === selected) return strength.selected
@@ -49,15 +52,9 @@ export function isLabelled(
   {
     visible,
     closeUp,
-    selected,
-    hovered,
-  }: {
-    visible: boolean
-    closeUp: boolean
-    selected: CochleaStructureId | null
-    hovered: CochleaStructureId | null
-  },
+    ...emphasised
+  }: { visible: boolean; closeUp: boolean } & Emphasis<CochleaStructureId>,
 ): boolean {
   if (!visible) return false
-  return !COCHLEA_STRUCTURES[id].micro || closeUp || isEmphasised(id, { selected, hovered })
+  return !COCHLEA_STRUCTURES[id].micro || closeUp || isEmphasised(id, emphasised)
 }

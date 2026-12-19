@@ -22,6 +22,13 @@ describe('deep link', () => {
     expect(back.showSection).toBe(true)
   })
 
+  it('opens a Section close-up link without sec on the cut, never on closed geometry', () => {
+    const back = deserialize('v=1&view=section-detail', fresh())
+    expect(back.viewRequest.view).toBe('section-detail')
+    expect(back.showSection).toBe(true)
+    expect(deserialize('v=1&view=apical', fresh()).showSection).toBe(false)
+  })
+
   it('writes nothing for the default state', () => {
     expect(serialize(fresh())).toBe('')
   })

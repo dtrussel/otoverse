@@ -4,7 +4,8 @@ import { useEffect } from 'react'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES } from '../content/cochleaStructures'
 import { labelAnchor } from '../content/section'
-import { isLabelled } from './structureStyle'
+import { CLOSE_UP_VIEWS } from '../domain/views'
+import { isEmphasised, isLabelled } from './structureStyle'
 
 export function StructureLabels() {
   const { display, selected, hovered, showLabels, showSection, viewRequest } = useExplorer()
@@ -16,14 +17,14 @@ export function StructureLabels() {
   // Html labels are positioned during a frame; render one after they change.
   useEffect(() => invalidate(), [display, showLabels, showSection, viewRequest, invalidate])
   if (!showLabels || !connected) return null
-  const closeUp = viewRequest.view === 'section-detail'
+  const closeUp = CLOSE_UP_VIEWS.has(viewRequest.view)
 
   return (
     <>
       {COCHLEA_STRUCTURE_IDS.filter((id) =>
         isLabelled(id, { visible: display[id].visible, closeUp, selected, hovered }),
       ).map((id) => {
-        const active = id === selected || id === hovered
+        const active = isEmphasised(id, { selected, hovered })
         return (
           <Html key={id} position={labelAnchor(id, showSection)} zIndexRange={[20, 0]}>
             <button

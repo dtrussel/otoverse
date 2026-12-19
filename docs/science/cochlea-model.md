@@ -13,57 +13,70 @@ Each parameter is tagged in code and in the generated manifest:
 - **qualitative**: a well-established trend; the magnitude is our choice
 - **illustrative**: chosen for a plausible, legible shape; not taken from a measurement
 
-| Parameter                               | Value                                              | Status       | Basis                                                                      |
-| --------------------------------------- | -------------------------------------------------- | ------------ | -------------------------------------------------------------------------- |
-| Basal turn diameter _A_                 | 9.23 mm                                            | sourced      | Mean _A_ (SD 0.53, range 7.9–10.8 mm), Escudé et al. 2006                  |
-| Angular length                          | 929° (≈2.6 turns)                                  | sourced      | Mean from corrosion casts (range 774–1037°), Erixon et al. 2009            |
-| Apex lateral-wall radius                | 1.0 mm                                             | illustrative | Sets the taper of the spiral                                               |
-| Centre-line rise                        | 3.0 mm, exponent 1.05                              | illustrative | Turns rise about evenly, so stacked turns keep bone between them           |
-| Helicotrema extent                      | 25°                                                | illustrative |                                                                            |
-| Osseous spiral lamina thickness         | 0.1 mm                                             | sourced      | ≈0.1 mm throughout, micro-CT of 3 bones (Bom Braga et al. 2023)            |
-| Lamina taper                            | over the whole bridge                              | illustrative | Thins smoothly to the membrane's thickness; the shape is a drawing choice  |
-| Basilar membrane drawn thickness        | 0.03 mm                                            | illustrative | Rendering only (the real membrane is about 1 µm thick)                     |
-| Lamina's least share of the canal width | 30 %                                               | illustrative | Where the canal is narrow near the apex                                    |
-| Stria vascularis thickness              | 0.03 mm                                            | qualitative  | Human strial areas (Kurata et al. 2016) ÷ drawn strial height              |
-| Stria lower end                         | 25 % of Reissner's height                          | illustrative | Leaves room for the spiral prominence below                                |
-| Spiral ligament thickness (base → apex) | 0.25 → 0.12 mm                                     | illustrative | No measured human value; clearly thicker than the stria                    |
-| Spiral ligament extent (above / below)  | 70° / 45° round the section                        | illustrative | Above Reissner's attachment; below, the lateral wall but not the floor     |
-| Spiral ligament taper                   | 0.3                                                | illustrative | Thickness at its ends over that at the partition: a crescent               |
-| Spiral limbus width                     | 35 % of the lamina medial to Reissner's attachment | illustrative | No measured human value                                                    |
-| Spiral limbus height                    | 0.08 mm                                            | illustrative | No measured human value; at most half its width, so a mound near the apex  |
-| Organ of Corti medial reach             | 0.6 tunnel widths medial to the tympanic lip       | illustrative | The inner hair cell over the lip                                           |
-| Organ of Corti lateral reach            | 85 % of the basilar membrane (capped by the stria) | illustrative | Sets its absolute width, and with the measured aspect ratio its height     |
-| Tunnel of Corti wall                    | 12 % of its height, at least 0.005 mm              | illustrative | Pillar cells and tunnel floor                                              |
-| Tectorial membrane thickness            | 50 % of the organ's height                         | illustrative | No measured human value; thinner at the limbus and at its edge             |
-| Subtectorial gap                        | 0.015 mm                                           | illustrative | In life the stereocilia touch the membrane                                 |
-| Minimum drawn thickness                 | 0.03 mm                                            | illustrative | Keeps thin soft tissue visible                                             |
-| Contact gap                             | 0.005 mm                                           | illustrative | Rendering only: keeps neighbouring surfaces apart                          |
-| Modiolus clearance from the canal       | 0.1 mm                                             | illustrative | Room for the otic capsule between the two                                  |
-| Modiolus flare over a turn              | 2 mm per mm                                        | illustrative | Smooth, cone-like core; also the slope of its tip                          |
-| Modiolus smoothing                      | 0.3 mm                                             | illustrative | Radius of the smooth minimum joining the limits set by the turns           |
-| Modiolus base beyond the lowest turn    | 0.4 mm                                             | illustrative | Follows the floor of the lowest turn before dropping to the base           |
-| Modiolus tip                            | 0.12 mm                                            | illustrative | The core ends where the turns leave it less room than this                 |
-| Otic capsule wall beyond the canal      | 0.5 mm                                             | illustrative | Legible shell; the real capsule has no outer surface                       |
-| Otic capsule rounding between turns     | 1.2 mm                                             | illustrative | Radius of the smooth union: the grooves of the shell                       |
-| Otic capsule clearance                  | 0.03 mm                                            | illustrative | Rendering only: keeps bone and fluid surfaces apart                        |
-| Otic capsule basal cut                  | −5°                                                | illustrative | Flat end just beyond the canal's basal end                                 |
-| Spiral ganglion start                   | 10°                                                | illustrative | Clear of the modiolus's basal face; measurements start at the round window |
-| Spiral ganglion end                     | 700°                                               | sourced      | 720° (662–799°), Li et al. 2021; 695° (684–704°), Danielian et al. 2020    |
-| Spiral ganglion half-size (base → apex) | 0.2 → 0.1 mm                                       | illustrative | Apex: a coil about 0.2 mm across (Li et al. 2025, one specimen)            |
-| Cochlear nerve diameter                 | 1.2 mm                                             | sourced      | 1.0–1.4 mm on MRI (Jaryszak 2009; Kang 2012; Nakamichi 2013)               |
-| Cochlear nerve fan in the modiolus      | 0.5 mm per mm                                      | illustrative | Widening from its base towards the ganglion                                |
-| Cochlear nerve share of the core        | 45 %                                               | illustrative | Leaves bone visible round the trunk                                        |
-| Cochlear nerve twist below the capsule  | 40° per mm                                         | illustrative | Turning of its slight oval; suggests the twisted fibres                    |
-| Cochlear nerve drawn below the capsule  | 2.0 mm                                             | illustrative | A stub towards the internal auditory canal                                 |
-| Cochlear nerve end rounding             | 0.25 mm                                            | illustrative | Height of the rounded ends of the trunk's base and the stub below          |
-| Cochlear nerve tip rounding             | 0.5 mm                                             | illustrative | Height of the dome in which the trunk ends at the top                      |
-| Neural clearance                        | 0.02 mm                                            | illustrative | Rendering only: keeps the neural tissue and its bony canals apart          |
-| Neural bone                             | 0.03 mm                                            | illustrative | Bone kept round the neural cavities in the modiolus                        |
-| Surface relief, longest wavelength      | 2.4 mm                                             | illustrative | Twelve plane waves down to a fifth of it; shorter ones weaker              |
-| Otic capsule relief                     | ±0.05 mm                                           | illustrative | A tenth of the wall; none on the flat base                                 |
-| Modiolus relief                         | +0.025 mm                                          | illustrative | Outward and horizontal only: the neural cavities keep their bone           |
-| Cochlear nerve bundles (grooves)        | 7                                                  | qualitative  | Shallow grooves twisting with the nerve; the count is a drawing choice     |
-| Cochlear nerve groove depth             | 7 % of the radius                                  | illustrative | Cut inward only, so the nerve never grows into the bone                    |
+| Parameter                                | Value                                              | Status       | Basis                                                                      |
+| ---------------------------------------- | -------------------------------------------------- | ------------ | -------------------------------------------------------------------------- |
+| Basal turn diameter _A_                  | 9.23 mm                                            | sourced      | Mean _A_ (SD 0.53, range 7.9–10.8 mm), Escudé et al. 2006                  |
+| Angular length                           | 929° (≈2.6 turns)                                  | sourced      | Mean from corrosion casts (range 774–1037°), Erixon et al. 2009            |
+| Apex lateral-wall radius                 | 1.0 mm                                             | illustrative | Sets the taper of the spiral                                               |
+| Centre-line rise                         | 3.0 mm, exponent 1.05                              | illustrative | Turns rise about evenly, so stacked turns keep bone between them           |
+| Helicotrema extent                       | 25°                                                | illustrative |                                                                            |
+| Osseous spiral lamina thickness          | 0.1 mm                                             | sourced      | ≈0.1 mm throughout, micro-CT of 3 bones (Bom Braga et al. 2023)            |
+| Lamina taper                             | over the whole bridge                              | illustrative | Thins smoothly to the membrane's thickness; the shape is a drawing choice  |
+| Basilar membrane drawn thickness         | 0.03 mm                                            | illustrative | Rendering only (the real membrane is about 1 µm thick)                     |
+| Lamina's least share of the canal width  | 30 %                                               | illustrative | Where the canal is narrow near the apex                                    |
+| Stria vascularis thickness               | 0.03 mm                                            | qualitative  | Human strial areas (Kurata et al. 2016) ÷ drawn strial height              |
+| Stria lower end                          | 25 % of Reissner's height                          | illustrative | Leaves room for the spiral prominence below                                |
+| Spiral ligament thickness (base → apex)  | 0.25 → 0.12 mm                                     | illustrative | No measured human value; clearly thicker than the stria                    |
+| Spiral ligament extent (above / below)   | 70° / 45° round the section                        | illustrative | Above Reissner's attachment; below, the lateral wall but not the floor     |
+| Spiral ligament taper                    | 0.3                                                | illustrative | Thickness at its ends over that at the partition: a crescent               |
+| Spiral limbus width                      | 35 % of the lamina medial to Reissner's attachment | illustrative | No measured human value                                                    |
+| Spiral limbus height                     | 0.08 mm                                            | illustrative | No measured human value; at most half its width, so a mound near the apex  |
+| Organ of Corti medial reach              | 0.6 tunnel widths medial to the tympanic lip       | illustrative | The inner hair cell over the lip                                           |
+| Organ of Corti lateral reach             | 85 % of the basilar membrane (capped by the stria) | illustrative | Sets its absolute width, and with the measured aspect ratio its height     |
+| Tunnel of Corti wall                     | 12 % of its height, at least 0.005 mm              | illustrative | Pillar cells and tunnel floor                                              |
+| Tectorial membrane thickness             | 50 % of the organ's height                         | illustrative | No measured human value; thinner at the limbus and at its edge             |
+| Subtectorial gap                         | 0.015 mm                                           | illustrative | In life the stereocilia touch the membrane                                 |
+| Minimum drawn thickness                  | 0.03 mm                                            | illustrative | Keeps thin soft tissue visible                                             |
+| Contact gap                              | 0.005 mm                                           | illustrative | Rendering only: keeps neighbouring surfaces apart                          |
+| Modiolus clearance from the canal        | 0.1 mm                                             | illustrative | Room for the otic capsule between the two                                  |
+| Modiolus flare over a turn               | 2 mm per mm                                        | illustrative | Smooth, cone-like core; also the slope of its tip                          |
+| Modiolus smoothing                       | 0.3 mm                                             | illustrative | Radius of the smooth minimum joining the limits set by the turns           |
+| Modiolus base beyond the lowest turn     | 0.4 mm                                             | illustrative | Follows the floor of the lowest turn before dropping to the base           |
+| Modiolus tip                             | 0.12 mm                                            | illustrative | The core ends where the turns leave it less room than this                 |
+| Otic capsule wall beyond the canal       | 0.5 mm                                             | illustrative | Legible shell; the real capsule has no outer surface                       |
+| Otic capsule rounding between turns      | 1.2 mm                                             | illustrative | Radius of the smooth union: the grooves of the shell                       |
+| Otic capsule clearance                   | 0.03 mm                                            | illustrative | Rendering only: keeps bone and fluid surfaces apart                        |
+| Otic capsule basal cut                   | −5°                                                | illustrative | Flat end just beyond the canal's basal end                                 |
+| Spiral ganglion start                    | 10°                                                | illustrative | Clear of the modiolus's basal face; measurements start at the round window |
+| Spiral ganglion end                      | 700°                                               | sourced      | 720° (662–799°), Li et al. 2021; 695° (684–704°), Danielian et al. 2020    |
+| Spiral ganglion half-size (base → apex)  | 0.2 → 0.1 mm                                       | illustrative | Apex: a coil about 0.2 mm across (Li et al. 2025, one specimen)            |
+| Cochlear nerve diameter                  | 1.2 mm                                             | sourced      | 1.0–1.4 mm on MRI (Jaryszak 2009; Kang 2012; Nakamichi 2013)               |
+| Cochlear nerve fan in the modiolus       | 0.5 mm per mm                                      | illustrative | Widening from its base towards the ganglion                                |
+| Cochlear nerve share of the core         | 45 %                                               | illustrative | Leaves bone visible round the trunk                                        |
+| Cochlear nerve twist below the capsule   | 40° per mm                                         | illustrative | Turning of its slight oval; suggests the twisted fibres                    |
+| Cochlear nerve drawn below the capsule   | 2.0 mm                                             | illustrative | A stub towards the internal auditory canal                                 |
+| Cochlear nerve end rounding              | 0.25 mm                                            | illustrative | Height of the rounded ends of the trunk's base and the stub below          |
+| Cochlear nerve tip rounding              | 0.5 mm                                             | illustrative | Height of the dome in which the trunk ends at the top                      |
+| Neural clearance                         | 0.02 mm                                            | illustrative | Rendering only: keeps the neural tissue and its bony canals apart          |
+| Neural bone                              | 0.03 mm                                            | illustrative | Bone kept round the neural cavities in the modiolus                        |
+| Surface relief, longest wavelength       | 2.4 mm                                             | illustrative | Twelve plane waves down to a fifth of it; shorter ones weaker              |
+| Otic capsule relief                      | ±0.08 mm                                           | illustrative | A sixth of the wall; none on the flat base                                 |
+| Modiolus relief                          | +0.025 mm                                          | illustrative | Outward and horizontal only: the neural cavities keep their bone           |
+| Cochlear nerve bundles (grooves)         | 7                                                  | illustrative | Shallow grooves twisting with the nerve; the count is a drawing choice     |
+| Cochlear nerve groove depth              | 12 % of the radius                                 | illustrative | Cut inward only, so the nerve never grows into the bone                    |
+| Cochlear nerve groove shape              | wander 0.6 rad, power 6, depth ±25 %               | illustrative | Narrow grooves between broad bundles, wandering with the surface relief    |
+| Cochlear nerve ovality below the capsule | ±8 % of the radius                                 | illustrative | Enough for its twist to read                                               |
+| Cochlear nerve trunk: least radius       | 0.06 mm                                            | illustrative | The trunk ends where the core leaves it less room                          |
+| Cochlear nerve trunk curvature           | 0.4 mm                                             | illustrative | Room widens as (height past the ganglion)² / 0.4 mm round it               |
+| Spiral ganglion shift from the partition | −0.4 to +0.2 mm                                    | illustrative | Moves to where the side of the core bulges out most                        |
+| Spiral ganglion clearance from the axis  | 40 % of its radius                                 | illustrative | Radial half-size cap where the coil turns tightly                          |
+| Modiolus widening under a turn           | height^0.5                                         | illustrative | Along the turn's floor first, then curving down to the turn below          |
+| Modiolus fade beyond the canal's ends    | 40°                                                | illustrative | Rendering only: the core stays smooth where the canal begins and ends      |
+| Modiolus relief fade near the axis       | 0.3 mm                                             | illustrative | The tip on the axis stays put                                              |
+| Surface relief gain                      | 2.5                                                | illustrative | tanh saturation that spreads the summed waves over −1..1                   |
+| Otic capsule relief fade above the base  | 0.4 mm                                             | illustrative | Keeps the base flat                                                        |
+| Round window                             | −2° to −0.6°                                       | illustrative | Just before the canal's basal end cap                                      |
+| Cochlear duct span                       | 3° to 4° short of the partition's end              | illustrative | Scala media, stria, organ of Corti and tectorial membrane; ends blindly    |
 
 ### Along the spiral
 
@@ -72,17 +85,22 @@ interpolated smoothly (monotone cubic) in between. The research note
 [scala-cross-sections.md](./research/scala-cross-sections.md) gives the sources and how each was
 read.
 
-| Quantity                                       | 0°   | 180° | 360° | 540° | 720° | 929° | Status       | Basis                                                                                             |
-| ---------------------------------------------- | ---- | ---- | ---- | ---- | ---- | ---- | ------------ | ------------------------------------------------------------------------------------------------- |
-| Scala tympani area (mm²)                       | 1.3  | 1.35 | 1.01 | 0.73 | 0.68 | 0.3  | sourced      | Means of 100 bones at 180–720° (Agrawal et al. 2026); both ends illustrative                      |
-| Scala vestibuli + media area (mm²)             | 1.2  | 1.19 | 1.24 | 1.07 | 0.88 | 0.35 | sourced      | As above                                                                                          |
-| Canal width (mm)                               | 1.75 | 1.7  | 1.6  | 1.45 | 1.45 | 1.2  | qualitative  | Long-axis widths (Agrawal et al. 2026), read as radial; capped at 80 % of the lateral-wall radius |
-| Scala tympani floor exponent                   | 2.3  | 2.3  | 2.0  | 1.8  | 1.7  | 1.7  | illustrative | Rounded box at the base, wedge apically                                                           |
-| Scala tympani lateral / modiolar depth         | 1.0  | 1.0  | 1.0  | 0.8  | 0.5  | 0.4  | qualitative  | ≈1 at the round window, ≈0.5 by 720° (Avci et al. 2014); apex illustrative                        |
-| Scala vestibuli dome exponent                  | 2.0  | 2.0  | 2.0  | 2.0  | 2.0  | 2.0  | illustrative | Elliptical dome; no source for its shape                                                          |
-| Scala vestibuli lateral / modiolar height      | 1.0  | 1.0  | 1.4  | 1.8  | 1.8  | 1.0  | illustrative | Lowest beside the modiolus from the second turn, so each turn nests under the next                |
-| Basilar membrane width (mm)                    | 0.13 | 0.15 | 0.23 | 0.28 | 0.35 | 0.42 | qualitative  | One specimen (Liu et al. 2015); widening confirmed by Raufer et al. 2020                          |
-| Reissner's membrane angle to the partition (°) | 40   | 38   | 36   | 34   | 32   | 30   | illustrative | No human value found                                                                              |
+| Quantity                                       | 0°   | 180°  | 360°  | 540°  | 720°  | 929°  | Status       | Basis                                                                                             |
+| ---------------------------------------------- | ---- | ----- | ----- | ----- | ----- | ----- | ------------ | ------------------------------------------------------------------------------------------------- |
+| Scala tympani area (mm²)                       | 1.3  | 1.35  | 1.01  | 0.73  | 0.68  | 0.3   | sourced      | Means of 100 bones at 180–720° (Agrawal et al. 2026); both ends illustrative                      |
+| Scala vestibuli + media area (mm²)             | 1.2  | 1.19  | 1.24  | 1.07  | 0.88  | 0.35  | sourced      | As above                                                                                          |
+| Canal width (mm)                               | 1.75 | 1.7   | 1.6   | 1.45  | 1.45  | 1.2   | qualitative  | Long-axis widths (Agrawal et al. 2026), read as radial; capped at 80 % of the lateral-wall radius |
+| Scala tympani floor exponent                   | 2.3  | 2.3   | 2.0   | 1.8   | 1.7   | 1.7   | illustrative | Rounded box at the base, wedge apically                                                           |
+| Scala tympani lateral / modiolar depth         | 1.0  | 1.0   | 1.0   | 0.8   | 0.5   | 0.4   | qualitative  | ≈1 at the round window, ≈0.5 by 720° (Avci et al. 2014); apex illustrative                        |
+| Scala vestibuli dome exponent                  | 2.0  | 2.0   | 2.0   | 2.0   | 2.0   | 2.0   | illustrative | Elliptical dome; no source for its shape                                                          |
+| Scala vestibuli lateral / modiolar height      | 1.0  | 1.0   | 1.4   | 1.8   | 1.8   | 1.0   | illustrative | Lowest beside the modiolus from the second turn, so each turn nests under the next                |
+| Basilar membrane width (mm)                    | 0.13 | 0.15  | 0.23  | 0.28  | 0.35  | 0.42  | qualitative  | One specimen (Liu et al. 2015); widening confirmed by Raufer et al. 2020                          |
+| Reissner's membrane angle to the partition (°) | 40   | 38    | 36    | 34    | 32    | 30    | illustrative | No human value found                                                                              |
+| Pillar base / basilar membrane width           | 0.3  | 0.323 | 0.354 | 0.364 | 0.358 | 0.373 | sourced      | Floor of the tunnel of Corti, 30–37 % (Giese et al. 2024, Table 3)                                |
+| Angle between the pillar cells (°)             | 57.8 | 68.3  | 79.2  | 76.6  | 83.2  | 85.9  | sourced      | Apex of the tunnel of Corti (Giese et al. 2024, Table 4)                                          |
+| Outer / inner pillar cell length               | 1.07 | 1.17  | 1.28  | 1.38  | 1.49  | 1.6   | qualitative  | 46/43 µm at the base to 99/62 µm at the apex (Giese et al. 2024, text); linear in between         |
+| Reticular lamina slope (°)                     | 10   | 13.7  | 19.3  | 27.4  | 28.4  | 27.1  | sourced      | Top of the organ over the hair cells (Giese et al. 2024, Table 4)                                 |
+| Organ of Corti width / height                  | 2.1  | 2.4   | 2.5   | 2.6   | 2.6   | 2.6   | sourced      | X-ray microscopy, one specimen (Jang et al. 2026, Table 2), at Greenwood positions                |
 
 The values marked _sourced_ were checked against the papers' abstracts or bibliographic records
 (see [references](./references.md)), not the full texts.
@@ -215,11 +233,11 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
 - **Surface relief.** So the shells do not look machine-smooth, the outer surfaces carry a
   gentle irregularity: a fixed sum of twelve plane waves (wavelengths 0.5–2.4 mm) evaluated at
   each vertex, so the same point always moves the same way and the meshes stay closed. The
-  capsule's outer surface moves up to 0.05 mm in or out along the ray in its own half-plane
+  capsule's outer surface moves up to 0.08 mm in or out along the ray in its own half-plane
   (its basal cut stays flat, and the relief fades out over 0.4 mm above its flat base). The
   modiolus grows outward by up to 0.025 mm, horizontally, so its base stays flat and the
   neural cavities keep their bone; its shared surface with the capsule moves with it. The
-  cochlear nerve carries seven shallow grooves (up to 7 % of its radius, cut inward only)
+  cochlear nerve carries seven shallow grooves (up to 12 % of its radius, cut inward only)
   between broad bundles, twisting with it and wandering with the same relief, in the modiolus
   and below the capsule. The capsule's outer surface is meshed more finely than before (every 2.5°, 160
   points per profile) to carry it. All of it is **illustrative**: the relief is not a
@@ -243,7 +261,9 @@ the model. Their agreement with published ranges has not been checked systematic
 The basilar membrane, and the organ of Corti on it, can be coloured with the human Greenwood (1990) frequency-position function,
 _F = 165.4 · (10^(2.1·x) − 0.88)_ Hz, with _x_ the fraction of length from the apex. Greenwood
 defined it along the organ of Corti. We apply it by relative length along the modelled basilar
-membrane. Note that the spiral ganglion follows a different, shorter map (Stakhovskaya et al.
+membrane; the organ of Corti takes the membrane's position at each angle (its own mesh starts
+3° in and ends short of the partition's end, so it is mapped onto the membrane's length rather
+than its own), and hovering either reads the same frequency. Note that the spiral ganglion follows a different, shorter map (Stakhovskaya et al.
 2007). Studies of cochlear implant users also report pitch percepts that deviate from Greenwood
 predictions. The overlay is therefore a teaching aid, not a fitting map.
 

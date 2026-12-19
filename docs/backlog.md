@@ -186,3 +186,19 @@ Final visual polish pass.
 
 **Acceptance:** GLB size enforced in CI; frame rate measured and recorded in the docs; README
 screenshots updated.
+
+## Split the cochlea generator into modules
+
+Labels: geometry, ready-for-agent
+
+`tools/assets/generate_cochlea.py` is about 2,600 lines: parameters, canal profiles, meshing,
+the modiolus, the neural structures, the capsule and the assembly in one file (code review of
+spec #17, B8). Split it into modules along those seams (for example `params.py`, `meshing.py`,
+`canal.py`, `core.py`, `capsule.py`, `assemble.py`), keeping `generate_cochlea.py` as the entry
+point. The tests reach into many of its names (`gen.p`, `gen.sweep`, `gen.Modiolus`, …): keep
+them reachable or update the tests in the same change. Not done during the review because it
+touches every line other branches edit and the modules depend on each other (the modiolus on
+the canal, the neural structures on the modiolus, the capsule on all of them).
+
+**Acceptance:** the generated GLB and manifest are byte-identical before and after; no module
+imports one that imports it; `npm run check` passes.

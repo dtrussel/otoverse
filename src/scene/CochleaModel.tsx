@@ -20,13 +20,13 @@ import {
 } from '../content/cochleaStructures'
 import { cochleaManifest } from '../content/manifest'
 import { isKeptBySection, SECTION_PLANE } from '../content/section'
-import { formatFrequency, frequencyFromBase } from '../domain/greenwood'
+import { formatFrequency } from '../domain/greenwood'
 import { FrequencyProbe } from './FrequencyProbe'
 import { SectionCaps } from './SectionCaps'
 import { surfaceColor, TISSUE_MATERIAL } from './structureLook'
 import { emphasis, hasCutFace, isDrawn, isEmphasised, PICK_MIN_OPACITY } from './structureStyle'
 import { cutFaceAt } from './sectionPick'
-import { tonotopicColors } from './tonotopy'
+import { probeFrequency, tonotopicColors } from './tonotopy'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
 export const MODEL_URL = `${import.meta.env.BASE_URL}${cochleaManifest.asset.path}`
@@ -75,12 +75,6 @@ const RENDER_ORDER: Record<CochleaStructureId, number> = {
  */
 const ENCLOSING: ReadonlySet<CochleaStructureId> = new Set(['otic-capsule'])
 
-/**
- * Structures that carry the tonotopic map: the basilar membrane and the organ of Corti on it
- * (its uv.x runs along the same stretch of the partition, from 3° on: within half a percent).
- */
-const TONOTOPIC: ReadonlySet<CochleaStructureId> = new Set(['basilar-membrane', 'organ-of-corti'])
-
 function prepareMeshes(scene: Object3D): StructureMesh[] {
   const out: StructureMesh[] = []
   scene.traverse((obj) => {
@@ -92,7 +86,7 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
       ...TISSUE_MATERIAL[content.tissue],
       side: ENCLOSING.has(id) ? FrontSide : DoubleSide,
     })
-    if (TONOTOPIC.has(id)) {
+    if (content.tonotopic) {
       const uv = obj.geometry.getAttribute('uv')
       const xs = Array.from({ length: uv.count }, (_, i) => uv.getX(i))
       obj.geometry.setAttribute('color', new BufferAttribute(tonotopicColors(xs), 3))
@@ -126,10 +120,10 @@ export function CochleaModel() {
       // Self-shadowing on translucent shells causes acne; only opaque parts receive.
       mesh.receiveShadow = !transparent
       mesh.castShadow = d.opacity > 0.5
-      const tonotopic = showTonotopy && TONOTOPIC.has(id)
+      const content = COCHLEA_STRUCTURES[id]
+      const tonotopic = showTonotopy && content.tonotopic === true
       if (material.vertexColors !== tonotopic) material.needsUpdate = true
       material.vertexColors = tonotopic
-      const content = COCHLEA_STRUCTURES[id]
       const emphasised = isEmphasised(id, { selected, hovered })
       material.color.set(tonotopic ? '#ffffff' : surfaceColor(content, emphasised))
       // A glow would wash out the frequency map, so the tonotopic structures get none.
@@ -185,8 +179,8 @@ export function CochleaModel() {
           dispatch({ type: 'hover', id: picked?.id ?? null })
           document.body.style.cursor = picked ? 'pointer' : ''
           const uv = picked?.hit.uv
-          if (showTonotopy && picked?.id === 'basilar-membrane' && uv) {
-            const hz = frequencyFromBase(uv.x)
+          const hz = showTonotopy && picked && uv ? probeFrequency(picked.id, uv.x) : null
+          if (picked && hz !== null) {
             setProbe({ point: picked.hit.point.toArray(), text: `≈ ${formatFrequency(hz)}` })
           } else setProbe(null)
         }}

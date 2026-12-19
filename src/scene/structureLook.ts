@@ -43,18 +43,12 @@ export function surfaceColor(
 }
 
 /**
- * Structures whose cut face, at rest, takes another's colour. The modiolus and the otic capsule
- * are one continuous bone: in the section they read as one face, without a seam. Selected or
- * hovered, the modiolus still shows its own colour.
+ * The colour of a structure's cut face in the section: at rest, that of the structure its
+ * content names in `cutFaceAs` (the modiolus takes the otic capsule's: one bone, no seam).
  */
-const CUT_FACE_AS: Partial<Record<CochleaStructureId, CochleaStructureId>> = {
-  modiolus: 'otic-capsule',
-}
-
-/** The colour of a structure's cut face in the section. */
 export function cutFaceColor(id: CochleaStructureId, emphasised: boolean): string {
   if (emphasised) return surfaceColor(COCHLEA_STRUCTURES[id], true)
-  return surfaceColor(COCHLEA_STRUCTURES[CUT_FACE_AS[id] ?? id], false)
+  return surfaceColor(COCHLEA_STRUCTURES[COCHLEA_STRUCTURES[id].cutFaceAs ?? id], false)
 }
 
 /** Physically based material response per tissue (MeshPhysicalMaterial parameters). */

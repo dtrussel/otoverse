@@ -361,9 +361,9 @@ class CapsuleShapeTest(unittest.TestCase):
                 if t >= s.theta_max:
                     break
                 t += 2 * math.pi
-            zs = np.linspace(modiolus.z_bot, modiolus.top(), 300)
+            zs = np.linspace(modiolus.z_bot, modiolus.z_top, 300)
             core = [[modiolus.radius_at(phi, z), z] for z in zs]
-            shapes.append(np.vstack([[0.0, modiolus.z_bot], core, [0.0, modiolus.top()]]))
+            shapes.append(np.vstack([[0.0, modiolus.z_bot], core, [0.0, modiolus.z_top]]))
             side = capsule.profile(phi)[1:-1]
             gap = np.min([distance_to_outline(side, shape) for shape in shapes], axis=0)
             self.assertGreaterEqual(float(gap.min()), wall - 0.03, phi_deg)
@@ -422,10 +422,10 @@ class OrganicSurfaceTest(unittest.TestCase):
         g = gen.nerve_below(-3.0)
         r = np.hypot(g.positions[:, 0], g.positions[:, 1])
         side = r > 0.3
-        r0 = 0.5 * gen.p("cochlear_nerve_diameter") * (1 + gen.NERVE_OVALITY)
+        r0 = 0.5 * gen.p("cochlear_nerve_diameter") * (1 + gen.p("cochlear_nerve_ovality"))
         self.assertLessEqual(float(r[side].max()), r0 + 1e-9)
         # The smooth oval's narrowest radius: the grooves cut below it.
-        smooth = 0.5 * gen.p("cochlear_nerve_diameter") * (1 - gen.NERVE_OVALITY)
+        smooth = 0.5 * gen.p("cochlear_nerve_diameter") * (1 - gen.p("cochlear_nerve_ovality"))
         self.assertLess(float(r[side].min()), smooth - 0.01)
 
 
@@ -761,6 +761,24 @@ class OrganOfCortiShapeTest(unittest.TestCase):
             # And clears the organ by the subtectorial gap.
             for u in np.linspace(o[:, 0].min() + 1e-4, tm[:, 0].max() - 1e-4, 25):
                 self.assertGreaterEqual(bottom_at(tm, u) - top_at(o, u), gap - 1e-6, f"{deg} deg, u={u:.3f}")
+
+    def test_organ_carries_the_tonotopic_map_of_the_basilar_membrane_under_it(self):
+        # The app colours both by uv.x and reads frequencies from it (`tonotopic` in content), so
+        # a point of the organ must read the fraction along the partition of the membrane under it.
+        t_part = math.radians(gen.p("angular_length") - gen.p("helicotrema_extent"))
+        # The membrane sampled finely, so the nearest vertex of the organ's underside lies at
+        # nearly the same angle (higher up, the membrane's end caps can be nearer).
+        bm = gen.sweep(self.s, gen.profile_basilar_membrane, 0.0, t_part, step_deg=0.25)
+        organ = gen.organ_geometry(self.s, t_part)
+        pts, xs = organ.positions[::5], organ.uvs[::5, 0]
+        errors = []
+        for chunk in np.array_split(np.arange(len(pts)), 40):
+            d = np.linalg.norm(pts[chunk, None, :] - bm.positions[None, :, :], axis=2)
+            near = d.min(axis=1) < 0.05
+            errors.append(np.abs(xs[chunk] - bm.uvs[d.argmin(axis=1), 0])[near])
+        errors = np.concatenate(errors)
+        self.assertGreater(len(errors), 100)
+        self.assertLess(float(errors.max()), 0.001)
 
     def test_scala_media_stays_one_simple_outline_round_them(self):
         for deg in ORGAN_DEGS:
