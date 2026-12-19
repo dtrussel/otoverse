@@ -21,6 +21,7 @@ Each parameter is tagged in code and in the generated manifest:
 | Centre-line rise                        | 3.0 mm, exponent 1.05                              | illustrative | Turns rise about evenly, so stacked turns keep bone between them           |
 | Helicotrema extent                      | 25°                                                | illustrative |                                                                            |
 | Osseous spiral lamina thickness         | 0.1 mm                                             | sourced      | ≈0.1 mm throughout, micro-CT of 3 bones (Bom Braga et al. 2023)            |
+| Lamina taper                            | over the whole bridge                              | illustrative | Thins smoothly to the membrane's thickness; the shape is a drawing choice  |
 | Basilar membrane drawn thickness        | 0.03 mm                                            | illustrative | Rendering only (the real membrane is about 1 µm thick)                     |
 | Lamina's least share of the canal width | 30 %                                               | illustrative | Where the canal is narrow near the apex                                    |
 | Stria vascularis thickness              | 0.03 mm                                            | qualitative  | Human strial areas (Kurata et al. 2016) ÷ drawn strial height              |
@@ -54,6 +55,8 @@ Each parameter is tagged in code and in the generated manifest:
 | Cochlear nerve share of the core        | 45 %                                               | illustrative | Leaves bone visible round the trunk                                        |
 | Cochlear nerve twist below the capsule  | 40° per mm                                         | illustrative | Turning of its slight oval; suggests the twisted fibres                    |
 | Cochlear nerve drawn below the capsule  | 2.0 mm                                             | illustrative | A stub towards the internal auditory canal                                 |
+| Cochlear nerve end rounding             | 0.25 mm                                            | illustrative | Height of the rounded ends of the trunk's base and the stub below          |
+| Cochlear nerve tip rounding             | 0.5 mm                                             | illustrative | Height of the dome in which the trunk ends at the top                      |
 | Neural clearance                        | 0.02 mm                                            | illustrative | Rendering only: keeps the neural tissue and its bony canals apart          |
 | Neural bone                             | 0.03 mm                                            | illustrative | Bone kept round the neural cavities in the modiolus                        |
 | Surface relief, longest wavelength      | 2.4 mm                                             | illustrative | Twelve plane waves down to a fifth of it; shorter ones weaker              |
@@ -101,8 +104,8 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   - The **scala tympani** is a rounded box at the base (exponent 2.3) and a narrower wedge
     apically (1.7). From 450° its depth tilts so it is shallow laterally and deepest next to the
     modiolus, about half as deep 0.2 mm from the lateral wall as 0.2 mm from the modiolar wall
-    by 720° (Avci et al. 2014). Its roof steps up under the basilar membrane, which is thinner
-    than the lamina.
+    by 720° (Avci et al. 2014). Its roof rises smoothly under the bridge, where the lamina
+    thins, to the basilar membrane.
   - The **scala vestibuli** dome is elliptical. From the second turn on it tilts the other way,
     lowest beside the modiolus, so each turn nests under the shallow lateral edge of the
     scala tympani of the turn above instead of colliding with it. Real scalae are tilted too
@@ -113,8 +116,13 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
     vestibuli above it reads rounded-triangular.
   - The **basilar membrane** is 0.13 mm wide at the base and 0.42 mm at the apex (Liu et al.
     2015, one specimen). The soft-tissue bridge between it and the lamina has a similar width
-    (Raufer et al. 2020); it is drawn as part of the lamina, under the scala media. The limbus
-    sits on the lamina medial to the bridge. Near the apex, where the canal is narrow, the
+    (Raufer et al. 2020); it is drawn as part of the lamina, under the scala media. Over the
+    bridge the lamina thins smoothly from its full 0.1 mm to the membrane's drawn thickness
+    (a cubic ease), so the partition is continuous where the membrane begins. The real lamina
+    thins towards its tympanic lip and the habenula perforata (standard anatomy, not verified
+    in a source we opened), and the bridge is soft tissue (Raufer et al. 2020); the taper's
+    shape is illustrative. The limbus sits on the full-thickness lamina medial to
+    the bridge. Near the apex, where the canal is narrow, the
     membrane and the bridge give way so the lamina keeps 30 % of the width.
   - Checks in the generator's tests: at 180°, 360°, 540° and 720° the drawn areas of both
     scalae lie within one SD of Agrawal et al. 2026's means, and the volumes of the scala
@@ -141,17 +149,18 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   positions). Its top follows the reticular lamina, sloping 10–29° to the membrane (Giese 2024),
   and rises to the Hensen's cells; its width over its height is 2.1–2.6 (Jang et al. 2026, one
   specimen). Its absolute width is illustrative (inner hair cell to 85 % across the membrane),
-  so its height follows from it; the corners of its top are rounded by corner cutting. The
-  lamina is drawn 0.1 mm thick to its end, so the inner hair cell's region sits on a step
-  higher than the rest. See [the research note](./research/organ-of-corti.md).
+  so its height follows from it. Its floor follows the partition a contact gap above it, down
+  the lamina's thinning edge onto the membrane, without a step; its outline, ends included, is
+  rounded by corner cutting, so it rises from the partition as a mound with no upright ends.
+  See [the research note](./research/organ-of-corti.md).
 - **Tectorial membrane.** Hangs from the limbus's lateral face, below Reissner's attachment,
   over the inner sulcus and the organ, and ends over the Hensen's cells (attachments: Andrade
   2016, Raufer 2019, Glueckert 2005). Its thickness is illustrative (half the organ's height,
   thinner at both ends). A 0.015 mm gap is left between it and the organ, where in life the
   outer hair cells' stereocilia are embedded. The scala media wraps round both a contact gap
   away, so the inner sulcus and the subtectorial space are endolymph.
-- **Partition.** It is made of two plates, the osseous spiral lamina (medial, 0.1 mm thick) and
-  the basilar membrane (lateral, drawn 0.03 mm thick). They end 25° before the canal end. The
+- **Partition.** It is made of two plates, the osseous spiral lamina (medial, 0.1 mm thick,
+  thinning over the bridge) and the basilar membrane (lateral, drawn 0.03 mm thick). They end 25° before the canal end. The
   remaining segment is the helicotrema.
 - **Modiolus.** A smooth core that follows the canal round. A mid-modiolar half-plane meets
   the canal once per turn; there the modiolus reaches out from the axis to a radius that
@@ -181,9 +190,12 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   towards the ganglion. At each height and azimuth it takes at most 45 % of the room the core
   leaves it, out to the core's side or to the ganglion's inner edge, so it is lobed where the
   ganglion winds round it and twists with the turns as it rises; it tapers with the core and
-  ends where the room runs out, in its own cavity in the modiolus. Below the capsule a 2 mm
-  piece stands for the nerve in the internal auditory canal: slightly oval (±8 %), its long
-  axis turning 40° per mm. This fan, lobing and twist are illustrative; they only suggest the
+  ends where the room runs out, in its own cavity in the modiolus. Its ends are rounded off
+  along quarter ellipses that meet the axis: a 0.25 mm rounding at its base on the
+  modiolus's floor and a 0.5 mm dome at the top, so the trunk has no flat cap or spike. Below
+  the capsule a 2 mm piece stands for the nerve in the internal auditory canal: slightly oval
+  (±8 %), its long axis turning 40° per mm, its ends rounded off the same way, the upper one
+  facing the trunk's base across the bony floor. This fan, lobing and twist are illustrative; they only suggest the
   fibres spreading from the canal's fundus to Rosenthal's canal (a "rotated drape" in one
   specimen, Li et al. 2025). Between the two pieces the base of the modiolus and the capsule
   are drawn solid; in reality the fibres cross that bone through small holes. The fibres

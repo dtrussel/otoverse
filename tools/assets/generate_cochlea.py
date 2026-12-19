@@ -45,7 +45,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from glb import Mesh, write_glb  # noqa: E402
 
-GENERATOR_VERSION = "0.8.0"
+GENERATOR_VERSION = "0.9.0"
 
 
 @dataclass(frozen=True)
@@ -104,6 +104,17 @@ PARAMETERS: dict[str, Param] = {
         "sourced",
         "Thickness of the osseous spiral lamina: about 0.1 mm throughout, micro-CT of n = 3 human "
         "bones (Bom Braga et al. 2023). Drawn as one plate; its two porous bony plates are not.",
+    ),
+    "lamina_taper": Param(
+        1.0,
+        "ratio",
+        "illustrative",
+        "Share of the bridge (from the spiral limbus's lip to the basilar membrane) over which the "
+        "osseous spiral lamina thins from its full thickness to the basilar membrane's, smoothly, "
+        "so the partition under the organ of Corti is continuous. The lamina thins towards its "
+        "tympanic lip and the habenula perforata (standard anatomy, not verified in a source), "
+        "and the bridge beyond the bone is soft tissue (Raufer et al. 2020); the shape and "
+        "extent of the taper are a drawing choice.",
     ),
     "basilar_membrane_thickness": Param(
         0.03,
@@ -316,6 +327,22 @@ PARAMETERS: dict[str, Param] = {
         "How fast the long axis of the slightly oval nerve turns below the capsule, suggesting the "
         "twisted course of its fibres (a 'rotated drape' in one specimen, Li et al. 2025). "
         "Direction and rate are not from a measurement.",
+    ),
+    "cochlear_nerve_end_rounding": Param(
+        0.25,
+        "mm",
+        "illustrative",
+        "Height over which the nerve's ends round off: the base of its trunk on the modiolus's "
+        "floor and both ends of the stretch drawn below the capsule. The fibres really pass on "
+        "through the perforated bone between them (tractus spiralis foraminosus); the rounding "
+        "keeps the drawn bundle from ending in flat caps.",
+    ),
+    "cochlear_nerve_tip_rounding": Param(
+        0.5,
+        "mm",
+        "illustrative",
+        "Height of the dome in which the trunk ends at the top of the modiolus, where its fibres "
+        "have left for the apical turn. A drawing choice.",
     ),
     "cochlear_nerve_shown": Param(
         2.0,
@@ -711,6 +738,30 @@ class Section:
         """The lateral end of the spiral limbus, medial to the bridge."""
         return self.bm_edge - self.bridge
 
+    @property
+    def taper_start(self) -> float:
+        """Where the lamina starts to thin towards the basilar membrane."""
+        return self.bm_edge - p("lamina_taper") * self.bridge
+
+    def half_thickness(self, u: float) -> float:
+        """Half the partition's thickness at u: the lamina's medially, thinning smoothly over the
+        bridge to the basilar membrane's, which it keeps laterally."""
+        if u <= self.taper_start:
+            return self.lamina
+        if u >= self.bm_edge:
+            return self.membrane
+        f = (u - self.taper_start) / (self.bm_edge - self.taper_start)
+        return self.lamina + (self.membrane - self.lamina) * f * f * (3 - 2 * f)
+
+    def taper(self, u0: float, u1: float, side: float = 1.0, n: int = 0) -> list[tuple[float, float]]:
+        """The partition's upper surface (side 1) or lower one (side -1) from u0 to u1, in n
+        points (by default TAPER_SAMPLES + 1): the same count at every angle, as sweep needs."""
+        n = n or TAPER_SAMPLES + 1
+        return [(float(u), side * self.half_thickness(float(u))) for u in np.linspace(u0, u1, n)]
+
+
+TAPER_SAMPLES = 8  # points along the lamina's thinning edge
+
 
 @functools.lru_cache(maxsize=None)
 def section(spiral: Spiral, t: float) -> Section:
@@ -814,12 +865,12 @@ def _stria_inset(spiral: Spiral, t: float) -> float:
 
 
 def profile_scala_tympani(spiral: Spiral, t: float) -> Profile:
-    """The floor from the modiolar to the lateral wall; the roof is the partition, a step
-    thinner under the basilar membrane than under the lamina."""
+    """The floor from the modiolar to the lateral wall; the roof is the partition, thinner under
+    the basilar membrane than under the lamina, which thins towards it."""
     sec = section(spiral, t)
-    g, m, e, w = sec.lamina, sec.membrane, sec.bm_edge, sec.w
+    m, e, w = sec.membrane, sec.bm_edge, sec.w
     floor = _floor(sec, math.pi, 0.0, ARC_SAMPLES)
-    return [floor, [floor[-1], (w, -m), (e, -m), (e, -g), floor[0]]]
+    return [floor, [floor[-1], (w, -m), *sec.taper(e, sec.taper_start, -1.0), floor[0]]]
 
 
 def profile_scala_vestibuli(spiral: Spiral, t: float) -> Profile:
@@ -859,8 +910,11 @@ def profile_scala_media(spiral: Spiral, t: float) -> Profile:
     d = _stria_inset(spiral, t)
     a_top, _ = _reissner_meets(spiral, t, d, c)
     o = organ_of_corti(spiral, t)
-    around = _offset_polyline([(o.floor[0][0], sec.lamina), *o.top[1:-1], (o.floor[-1][0], sec.membrane)], c)
-    floor = [(sec.lip + c, sec.lamina), around[0]]
+    u_med = o.floor[0][0]
+    around = _offset_polyline([(u_med, sec.half_thickness(u_med)), *o.top[1:-1], (o.floor[-1][0], sec.membrane)], c)
+    # On the lamina, which rises medially: no lower than its surface.
+    around[0] = (around[0][0], max(around[0][1], sec.half_thickness(around[0][0])))
+    floor = [*sec.taper(sec.lip + c, around[0][0])[:-1], around[0]]
     outer = [around[-1], (sec.w - d, sec.membrane)]
     lateral = [outer[-1], *_dome(sec, 0.0, a_top, 10, -d)]
     lip = (sec.lip + c, _limbus(spiral, t)[2][1])
@@ -990,8 +1044,12 @@ def _plate(u0: float, u1: float, thickness: float) -> Profile:
 
 
 def profile_osl(spiral: Spiral, t: float) -> Profile:
+    """A plate from the modiolar wall, thinning over the bridge to the basilar membrane's edge."""
     sec = section(spiral, t)
-    return _plate(-sec.w * 0.995, sec.bm_edge, 2 * sec.lamina)
+    u0, e, g, m = -sec.w * 0.995, sec.bm_edge, sec.lamina, sec.membrane
+    lower = [(u0, -g), *sec.taper(sec.taper_start, e, -1.0)]
+    upper = [*sec.taper(e, sec.taper_start), (u0, g)]
+    return [lower, [lower[-1], (e, m)], upper, [upper[-1], lower[0]]]
 
 
 def profile_basilar_membrane(spiral: Spiral, t: float) -> Profile:
@@ -1044,6 +1102,7 @@ class Organ:
     pillar_head: tuple[float, float]  # where the pillars meet, on the reticular lamina
     pillar_foot_out: tuple[float, float]  # the outer pillar's foot, on the basilar membrane
     hensen: tuple[float, float]  # the top of the Hensen's cells
+    shoulder: float  # where its top, rising from the medial end, reaches the inner hair cell
     height: float
 
     @property
@@ -1057,7 +1116,10 @@ def organ_of_corti(spiral: Spiral, t: float) -> Organ:
     sec = section(spiral, t)
     c = p("contact_gap")
     e, bm = sec.bm_edge, sec.bm_width
-    on_bm, on_lamina = sec.membrane + c, sec.lamina + c
+    on_bm = sec.membrane + c
+
+    def on_partition(u: float) -> float:
+        return sec.half_thickness(u) + c
 
     # The tunnel: base, apex angle and the ratio of its sides give the triangle.
     base = kf("pillar_share", t) * bm
@@ -1091,20 +1153,24 @@ def organ_of_corti(spiral: Spiral, t: float) -> Organ:
     u_ihc = e - 0.3 * base
     u_ohc = head[0] + 0.45 * (u_lat - head[0])
     u_hensen = head[0] + 0.62 * (u_lat - head[0])
-    v_ihc = max(lamina(u_ihc), on_lamina + 0.25 * height)
+    v_ihc = max(lamina(u_ihc), on_partition(u_ihc) + 0.25 * height)
     v_hensen = max(on_bm + height, lamina(u_ohc) + 0.1 * height)
+    floor = [(u, v + c) for u, v in sec.taper(u_med, e, n=4)] + [(u_lat, on_bm)]
+    # From the floor's medial end round to its lateral end: its corners rounded off too, so the
+    # organ rises from the partition as a mound rather than a slab with upright ends.
     control = [
-        (u_med, on_lamina + 0.6 * (v_ihc - on_lamina)),
+        floor[0],
+        (u_med + 0.15 * (u_ihc - u_med), on_partition(u_med) + 0.6 * (v_ihc - on_partition(u_med))),
         (u_med + 0.4 * (u_ihc - u_med), v_ihc),
         (u_ihc, v_ihc),
         head,
         (u_ohc, lamina(u_ohc)),
         (u_hensen, v_hensen),
         (u_hensen + 0.55 * (u_lat - u_hensen), on_bm + 0.45 * height),
-        (u_lat, on_bm + 0.15 * height),
+        (u_lat - 0.02 * (u_lat - u_hensen), on_bm + 0.15 * height),
+        floor[-1],
     ]
-    floor = [(u_med, on_lamina), (e + c, on_lamina), (e + c, on_bm), (u_lat, on_bm)]
-    top = [floor[0], *_chaikin(control, ORGAN_SMOOTHING), floor[-1]]
+    top = _chaikin(control, ORGAN_SMOOTHING)
     return Organ(
         floor=floor,
         top=top,
@@ -1113,6 +1179,7 @@ def organ_of_corti(spiral: Spiral, t: float) -> Organ:
         pillar_head=head,
         pillar_foot_out=(float(foot_out[0]), float(foot_out[1])),
         hensen=(u_hensen, v_hensen),
+        shoulder=control[2][0],
         height=v_hensen - on_bm,
     )
 
@@ -1156,8 +1223,8 @@ def tectorial_outline(spiral: Spiral, t: float) -> list[tuple[float, float]]:
     # Over the organ: a coarser run than the organ's top (a contact-gap offset of it must not fold),
     # raised where the organ bulges between its points.
     tip_u = o.hensen[0]
-    organ = o.top[1:-1]
-    over = [(float(u), _top_at(o.top, float(u)) + gap) for u in np.linspace(organ[0][0], tip_u, TECTORIAL_SAMPLES)]
+    organ = [pt for pt in o.top[1:-1] if pt[0] > o.shoulder]
+    over = [(float(u), _top_at(o.top, float(u)) + gap) for u in np.linspace(o.shoulder, tip_u, TECTORIAL_SAMPLES)]
     for i in range(len(over) - 1):
         (u0_, v0_), (u1_, v1_) = over[i], over[i + 1]
         lift = max(
@@ -1166,9 +1233,10 @@ def tectorial_outline(spiral: Spiral, t: float) -> list[tuple[float, float]]:
         )
         if lift > 0:
             over[i], over[i + 1] = (u0_, v0_ + lift), (u1_, v1_ + lift)
-    # Over the inner sulcus, a straight run from the limbus down to the inner hair cell's region.
+    # Over the inner sulcus, a run from the limbus down to the inner hair cell's region, arching
+    # up a little (never three points in a line, which the end caps cannot triangulate).
     u_a = 0.5 * (u0 + over[0][0])
-    under = [(u0, under0), (u_a, 0.5 * (under0 + over[0][1])), *over]
+    under = [(u0, under0), (u_a, 0.5 * (under0 + over[0][1]) + 0.2 * limbal), *over]
 
     def thickness(u: float) -> float:
         # Thinnest at the limbus, full over the hair cells, thinning to its lateral edge.
@@ -1777,13 +1845,17 @@ def ganglion_geometry(spiral: Spiral, grow: float = 0.0) -> Geometry:
 
 
 NERVE_SAMPLES = 60
+# Rows in each rounded end of the nerve, and the superellipse exponent of its outline there: 2, a
+# quarter ellipse (illustrative).
+NERVE_END_ROWS = 10
+NERVE_END_EXPONENT = 2.0
 NERVE_STEP_DEG = 5.0
 
 
-def _tube(zs: np.ndarray, radii: np.ndarray, tip: float | None = None) -> Geometry:
+def _tube(zs: np.ndarray, radii: np.ndarray, bottom: float | None = None, top: float | None = None) -> Geometry:
     """A closed tube round the modiolar axis: at height zs[i] and azimuth j * NERVE_STEP_DEG its
-    radius is radii[i, j]. Flat at the bottom; at the top flat too, or, given ``tip``, closed by
-    a point on the axis at that height."""
+    radius is radii[i, j]. Each end is closed by a point on the axis at the height given
+    (``bottom``, ``top``), or else flat."""
     nz, n = radii.shape
     phis = np.radians(np.arange(n) * NERVE_STEP_DEG)
     ring = np.stack([np.cos(phis), np.sin(phis)], axis=1)
@@ -1803,22 +1875,23 @@ def _tube(zs: np.ndarray, radii: np.ndarray, tip: float | None = None) -> Geomet
             hints += [h, h]
     parts_pos, parts_uv = [pos], [uvs]
     base = len(pos)
-    ends = [(0, zs[0], -1.0)]
-    if tip is None:
-        ends.append((nz - 1, zs[-1], 1.0))
-    else:
-        top = (nz - 1) * n
+    flat = []
+    for row, tip, sign in ((0, bottom, -1.0), (nz - 1, top, 1.0)):
+        if tip is None:
+            flat.append((row, zs[row], sign))
+            continue
+        # A point on the axis, joined to the end ring.
         parts_pos.append(np.array([[0.0, 0.0, tip]]))
-        parts_uv.append(np.array([[1.0, 0.5]]))
+        parts_uv.append(np.array([[0.0 if sign < 0 else 1.0, 0.5]]))
         for j in range(n):
-            tris.append((top + j, base, top + (j + 1) % n))
-            hints.append(np.array([ring[j][0], ring[j][1], 1.0]))
+            tris.append((row * n + j, base, row * n + (j + 1) % n))
+            hints.append(np.array([ring[j][0], ring[j][1], sign]))
         base += 1
     side = _orient(tris, np.vstack(parts_pos), np.asarray(hints))
     positions = np.vstack(parts_pos)
     normals = _vertex_normals(positions, side)
     all_pos, all_nrm, all_uv, all_tris = [positions], [normals], [np.vstack(parts_uv)], [side]
-    for i, z, sign in ends:
+    for i, z, sign in flat:
         # A flat end with its own vertices (a crisp edge): a fan from the axis.
         cap = np.vstack([[0.0, 0.0, z], pos[i * n : (i + 1) * n]])
         fan = [(base, base + 1 + j, base + 1 + (j + 1) % n) for j in range(n)]
@@ -1831,6 +1904,23 @@ def _tube(zs: np.ndarray, radii: np.ndarray, tip: float | None = None) -> Geomet
     return Geometry(np.vstack(all_pos), np.vstack(all_nrm), np.vstack(all_uv), np.vstack(all_tris).reshape(-1))
 
 
+def _rounded_rows(z0: float, z1: float, bottom: float, top: float, step: float) -> tuple[np.ndarray, np.ndarray]:
+    """Heights from z0 to z1 and the share of the full width at each, rounding off both ends.
+
+    Over ``bottom`` above z0 and ``top`` below z1 the share falls to 0 along a superellipse
+    quadrant (NERVE_END_EXPONENT), so the outline meets the axis square to it: a rounded end, no
+    flat cap, no spike. Rows crowd towards the ends, where the outline turns fastest."""
+    th = np.linspace(0.0, 0.5 * math.pi, NERVE_END_ROWS)
+    rise = 1.0 - np.cos(th)  # 0 .. 1, dense near 0
+    n = NERVE_END_EXPONENT
+    share = (1.0 - (1.0 - rise) ** n) ** (1.0 / n)
+    lo, hi = z0 + bottom * rise, z1 - top * rise[::-1]
+    k = max(int(math.ceil((hi[0] - lo[-1]) / step)), 1)
+    mid = np.linspace(lo[-1], hi[0], k + 1)[1:-1]
+    zs = np.concatenate([lo, mid, hi])
+    return zs, np.concatenate([share, np.ones(len(mid)), share[::-1]])
+
+
 @functools.lru_cache(maxsize=None)
 def nerve_profile(modiolus: Modiolus) -> tuple[np.ndarray, np.ndarray]:
     """Heights and radii (one column per azimuth) of the nerve's trunk in the modiolus.
@@ -1839,7 +1929,8 @@ def nerve_profile(modiolus: Modiolus) -> tuple[np.ndarray, np.ndarray]:
     auditory canal towards the ganglion, filling part of the room the core leaves it at each
     azimuth: inside the core's side and inside the ganglion wherever the ganglion lies at that
     height. The room winds with the turns, so the trunk is lobed and twists as it rises; it
-    tapers with the core and ends where the room runs out.
+    tapers with the core and ends where the room runs out. Both ends are rounded off and close
+    on the axis: the first and last rows have radius 0.
     """
     spiral = modiolus.spiral
     margin = 2 * p("neural_clearance") + p("neural_bone")
@@ -1871,7 +1962,14 @@ def nerve_profile(modiolus: Modiolus) -> tuple[np.ndarray, np.ndarray]:
     radius = np.minimum(smooth, radius)
     ok = radius.min(axis=1) >= 0.06  # thinner than this, the trunk would not read (illustrative)
     end = int(np.argmin(ok)) if not ok.all() else len(zs)
-    return zs[:end], radius[:end]
+    zs, radius = zs[:end], radius[:end]
+    # Rounded off at both ends: a dome over the modiolus's floor and a longer one at the top,
+    # where the room runs out, instead of flat ends and a spike.
+    rows, share = _rounded_rows(
+        float(zs[0]), float(zs[-1]), p("cochlear_nerve_end_rounding"), p("cochlear_nerve_tip_rounding"), float(zs[1] - zs[0])
+    )
+    radius = np.column_stack([np.interp(rows, zs, radius[:, j]) for j in range(radius.shape[1])])
+    return rows, radius * share[:, None]
 
 
 def fascicle_grooves(zs: np.ndarray) -> np.ndarray:
@@ -1893,22 +1991,24 @@ def fascicle_grooves(zs: np.ndarray) -> np.ndarray:
 def nerve_geometry(modiolus: Modiolus, grow: float = 0.0) -> Geometry:
     zs, radii = nerve_profile(modiolus)
     radii = radii * (1.0 - fascicle_grooves(zs))
-    zs = zs.copy()
-    zs[0] -= grow
-    tip = float(zs[-1]) + 0.5 * float(zs[-1] - zs[-2]) + grow
-    return _tube(zs, radii + grow, tip=tip)
+    # The end rows are points on the axis; grown, those move out along it.
+    return _tube(zs[1:-1], radii[1:-1] + grow, bottom=float(zs[0]) - grow, top=float(zs[-1]) + grow)
 
 
 def nerve_below(capsule_bottom: float) -> Geometry:
     """The nerve below the capsule, on its way to the internal auditory canal: slightly oval,
-    its long axis turning as it goes, as the nerve twists in the canal."""
+    its long axis turning as it goes, as the nerve twists in the canal. Its ends are rounded off,
+    the upper one facing the trunk's rounded base across the bony floor."""
     top = capsule_bottom - p("capsule_clearance")
-    zs = np.linspace(top - p("cochlear_nerve_shown"), top, 41)  # rows enough for the grooves
+    end = p("cochlear_nerve_end_rounding")
+    # Rows enough for the grooves.
+    zs, share = _rounded_rows(top - p("cochlear_nerve_shown"), top, end, end, p("cochlear_nerve_shown") / 40)
     phis = np.radians(np.arange(0.0, 360.0, NERVE_STEP_DEG))
     twist = math.radians(p("cochlear_nerve_twist"))
     r0, oval = 0.5 * p("cochlear_nerve_diameter"), NERVE_OVALITY
     radii = np.array([r0 * (1 + oval * np.cos(2 * (phis - twist * (z - top)))) for z in zs])
-    return _tube(zs, radii * (1.0 - fascicle_grooves(zs)))
+    radii = radii * share[:, None] * (1.0 - fascicle_grooves(zs))
+    return _tube(zs[1:-1], radii[1:-1], bottom=float(zs[0]), top=float(zs[-1]))
 
 
 def _convex_hull(points: np.ndarray) -> np.ndarray:
@@ -2275,7 +2375,7 @@ def _scala_media_label(spiral: Spiral, t: float) -> tuple[float, float]:
     lip = (sec.lip + c, _limbus(spiral, t)[2][1])
     u = lip[0] + 0.75 * (sec.w - _stria_inset(spiral, t) - lip[0])
     top = lip[1] + (u - lip[0]) * math.tan(sec.reissner) - c / math.cos(sec.reissner)
-    floor = sec.membrane if u > sec.bm_edge else sec.lamina
+    floor = sec.half_thickness(u)
     # Above the organ of Corti and the tectorial membrane where they reach this far.
     o = organ_of_corti(spiral, t)
     floor = max(floor, _top_at(o.top, u) + c, _top_at(tectorial_outline(spiral, t), u) + c)
@@ -2381,6 +2481,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     nerve_zs, nerve_radii = nerve_profile(modiolus)
     section_col = int(round(SECTION_AZIMUTH_DEG / NERVE_STEP_DEG))
     core_col = int(round(185.0 / NERVE_STEP_DEG))
+    nerve_low = float(nerve_zs[0] + 0.25 * (nerve_zs[-1] - nerve_zs[0]))
     core_z = 0.5 * (float(spiral.center_z(deg(185.0))) - section_extent(spiral, deg(185.0))[2] + modiolus.z_bot)
     below_mid = capsule.z_bot - p("capsule_clearance") - 0.5 * p("cochlear_nerve_shown")
     # Facing the default camera, which looks from glTF (+x, +y, +z): OCF azimuth about -49 deg.
@@ -2418,7 +2519,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         # carries the scala media's label), the nerve low in its trunk on the other cut, and the
         # bone below the basal ganglion, between the trunk and the basal turn.
         "spiral-ganglion": ganglion_anchor(185.0),
-        "cochlear-nerve": axial(0.5 * float(nerve_radii[len(nerve_radii) // 4, section_col]), SECTION_AZIMUTH_DEG, float(nerve_zs[len(nerve_zs) // 4])),
+        "cochlear-nerve": axial(0.5 * float(np.interp(nerve_low, nerve_zs, nerve_radii[:, section_col])), SECTION_AZIMUTH_DEG, nerve_low),
         # In the bone between the nerve's trunk and the side of the core, halfway between the
         # bottom of the basal turn and the modiolus's floor.
         "modiolus": axial(
