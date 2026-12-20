@@ -123,7 +123,9 @@ Liu 2015's 96 % of type I neurons, already marked full text for their other valu
 All values checked matched, except one rounding in our own notes (Agrawal 2026's per-angle SDs
 are 14–21 % of the mean areas, not 13–20 %) and one generator keyframe, fixed in issue #1:
 `canal_width` at 720° was 1.45 mm, but the larger of Agrawal 2026's two long-axis widths there is
-the scala tympani's 1.58 mm, the value now used.
+the scala tympani's 1.58 mm, now the keyframe's value. The model does not draw it: the spiral's
+cap on the canal's width (at most 80 % of the lateral-wall radius) overrides the keyframe there,
+and the canal is 1.05 mm wide at 720°.
 
 ## Full text not read
 

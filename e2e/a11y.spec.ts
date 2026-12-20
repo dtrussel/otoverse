@@ -78,6 +78,17 @@ test('each camera view, described for screen readers', async ({ page }) => {
   }
 })
 
+test('the section view, which has no view button, described for screen readers', async ({
+  page,
+}) => {
+  await openExplorer(page, '/#v=1&view=section')
+  const scene = page.getByRole('region', { name: 'Interactive 3D model of the cochlea' })
+  const words = /The mid-modiolar section/
+  await expect(page.getByRole('status').filter({ hasText: 'Section view.' })).toContainText(words)
+  await expect(scene).toHaveAccessibleDescription(words)
+  await expectNoViolations(page)
+})
+
 test('the tonotopy map and the section', async ({ page }) => {
   test.slow()
   await openExplorer(page)

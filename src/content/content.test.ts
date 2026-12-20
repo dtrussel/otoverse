@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { deserialize, serialize } from '../domain/deepLink'
 import { createViewerState } from '../domain/viewerState'
 import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES, DEFAULT_DISPLAY } from './cochleaStructures'
-import { cochleaManifest } from './manifest'
+import { cochleaManifest, manifestDerived } from './manifest'
 import referencesDoc from '../../docs/science/references.md?raw'
 import { REFERENCES } from './references'
 
@@ -94,6 +94,14 @@ describe('cochlea content', () => {
       expect(['sourced', 'qualitative', 'illustrative']).toContain(frames.status)
       expect(frames.values).toHaveLength(cochleaManifest.keyframes.angles_deg.length)
     }
+  })
+
+  it("quotes the basilar membrane's modelled length as the generated model has it", () => {
+    // The note says "about 33 mm": the manifest's length, rounded to the millimetre.
+    const length = Math.round(manifestDerived('basilarMembraneLength_mm'))
+    expect(COCHLEA_STRUCTURES['basilar-membrane'].geometry.note).toContain(
+      `Its modelled length, about ${length} mm`,
+    )
   })
 
   it('restores deep links written before a structure was added unchanged', () => {

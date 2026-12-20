@@ -1,6 +1,8 @@
 /**
  * Bibliography. `verified` records how the citation was checked; see
- * docs/science/references.md before adding a reference.
+ * docs/science/references.md before adding a reference. `bibliographic` means only the record
+ * was confirmed: any values used were read elsewhere, as for erixon2009, whose turns come from
+ * papers citing it (references.md, "Full text not read").
  */
 export interface Reference {
   id: string

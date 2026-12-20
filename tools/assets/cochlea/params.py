@@ -1,4 +1,5 @@
-"""Generator parameters: every value tagged ``sourced`` (a cited literature value),
+"""Generator parameters: every value tagged ``sourced`` (a cited literature value, or one we
+derived from cited values by a stated calculation, such as a fit, which its note names as ours),
 ``qualitative`` (a well-established trend, magnitude chosen by us) or ``illustrative`` (chosen
 for a plausible, legible visual), and the quantities that vary along the spiral (keyframes).
 Do not present illustrative values as anatomy."""
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 class Param:
     value: float
     unit: str
-    status: str  # "sourced" | "qualitative" | "illustrative"
+    status: str  # "sourced" (cited, or derived by us from cited values) | "qualitative" | "illustrative"
     note: str
 
 
@@ -23,11 +24,11 @@ PARAMETERS: dict[str, Param] = {
         "mm",
         "sourced",
         "Scale c of the lateral wall's logarithmic spiral R = c exp(-b t): its radius at the round "
-        "window (0 deg). Fitted, with lateral_wall_spiral_decay, by least squares to the mean "
-        "lengths of the lateral wall from 0 deg to 180, 360, 540 and 720 deg in 100 human bones "
-        "(13.76, 22.80, 29.43, 35.08 mm; Agrawal et al. 2026, Table 2), measured along the model's "
-        "own lateral wall, its rise included; rms misfit 0.33 mm, every length within 0.6 SD. The "
-        "fit is ours. It replaces the distance A (9.23 mm, Escude et al. 2006) as the spiral's "
+        "window (0 deg). Fitted by us, with lateral_wall_spiral_decay, to sourced means (Agrawal "
+        "et al. 2026, Table 2): a least-squares fit to the mean lengths of the lateral wall from "
+        "0 deg to 180, 360, 540 and 720 deg in 100 human bones (13.76, 22.80, 29.43, 35.08 mm), "
+        "measured along the model's own lateral wall, its rise included; rms misfit 0.33 mm, "
+        "every length within 0.6 SD. Not a published value. It replaces the distance A (9.23 mm, Escude et al. 2006) as the spiral's "
         "scale: A runs from the round window's centre, which need not lie on the lateral wall's "
         "spiral, so R(0) + R(180) = 8.52 mm here.",
     ),
@@ -35,8 +36,9 @@ PARAMETERS: dict[str, Param] = {
         0.1056,
         "1/rad",
         "sourced",
-        "Decay b of the lateral wall's logarithmic spiral, from the same least-squares fit to "
-        "Agrawal et al. 2026, Table 2 (see lateral_wall_spiral_scale). With the angular length it "
+        "Decay b of the lateral wall's logarithmic spiral: fitted by us to sourced means (Agrawal "
+        "et al. 2026, Table 2), in the same least-squares fit as lateral_wall_spiral_scale. Not a "
+        "published value. With the angular length it "
         "sets the apex's radius (a derived value in the manifest). A single logarithmic spiral "
         "tightens too fast apically: the measured radius shrinks less per half-turn beyond 360 deg "
         "(a known limitation, docs/science/cochlea-model.md).",
@@ -54,7 +56,7 @@ PARAMETERS: dict[str, Param] = {
         "illustrative",
         "Axial rise of the canal centre from base to apex: enough for the turns, as tightly wound "
         "as the measured lateral wall makes them, to keep bone between them. With the scalae's "
-        "heights it makes the canal about 4.55 mm tall, within the bony height of 100 human cochleae (4.12 +/- 0.26 mm, "
+        "heights it makes the canal about 4.59 mm tall (modelHeight_mm), within the bony height of 100 human cochleae (4.12 +/- 0.26 mm, "
         "range 3.52-4.62; Agrawal et al. 2026).",
     ),
     "rise_exponent": Param(
@@ -146,6 +148,22 @@ PARAMETERS: dict[str, Param] = {
         "Least share of the canal width left to the osseous spiral lamina where the canal is narrow "
         "near the apex: the basilar membrane, the bridge and the basilar crest give way to it "
         "there, so the limbus keeps room for the tectorial membrane's attachment.",
+    ),
+    "bridge_min_share": Param(
+        0.25,
+        "ratio",
+        "illustrative",
+        "Least width of the bridge (from the spiral limbus's lip to the basilar membrane), as a "
+        "share of the basilar membrane's width, where the canal is too narrow near the apex for "
+        "the bridge, the membrane and the basilar crest at their full widths: the bridge narrows "
+        "to this first, then the crest gives way. A drawing choice.",
+    ),
+    "basilar_crest_end_trim": Param(
+        0.5,
+        "deg",
+        "illustrative",
+        "How far short of the cochlear partition's apical end the spiral ligament's basilar crest "
+        "ends, so it stays clear of the helicotrema's start. A drawing choice.",
     ),
     "spiral_ligament_thickness_base": Param(
         0.25,
@@ -605,7 +623,7 @@ class Keyframes:
 
     values: tuple[float, ...]
     unit: str
-    status: str  # "sourced" | "qualitative" | "illustrative"
+    status: str  # "sourced" (cited, or derived by us from cited values) | "qualitative" | "illustrative"
     note: str
 
 
@@ -639,9 +657,13 @@ KEYFRAMES: dict[str, Keyframes] = {
         "mm",
         "qualitative",
         "Radial width of the canal: the larger of the two scalae's long-axis widths at each angle "
-        "(Agrawal et al. 2026, Table 7: 1.69, 1.58, 1.44 and 1.58 mm at 180-720 deg), rounded and "
-        "read as a radial width. Near the apex the spiral's narrowing room caps it (at most 80 % "
-        "of the lateral-wall radius, leaving room for the modiolus), from about 540 deg on.",
+        "(Agrawal et al. 2026, Table 7: 1.69, 1.58, 1.44 and 1.58 mm at 180-720 deg), rounded to "
+        "1.7, 1.6 and 1.45 mm at 180-540 deg and 1.58 mm as measured at 720 deg; 0 deg and the "
+        "apex are illustrative. Qualitative, not sourced: a scala's long-axis width is not the "
+        "canal's radial width, so reading it as one is our interpretation. Near the apex the "
+        "spiral's narrowing room caps it: the canal is at most 80 % of the lateral-wall radius "
+        "wide, leaving room for the modiolus. The cap binds from about 550 deg on and overrides "
+        "the keyframes there: at 720 deg the model's canal is 1.05 mm wide, not 1.58 mm.",
     ),
     "scala_tympani_exponent": Keyframes(
         (2.3, 2.3, 2.0, 1.8, 1.7, 1.7),

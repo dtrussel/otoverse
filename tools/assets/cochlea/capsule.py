@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from .canal import Profile, bony_canal_outline, hook_start
+from .canal import Profile, bony_canal_outline, capsule_cavity_outline, hook_start
 from .core import _rz, _smin, core
 from .meshing import (
     Geometry,
@@ -15,13 +15,12 @@ from .meshing import (
     _inward,
     _merge,
     _orient,
-    _smoothstep,
     _vertex_normals,
     surface_relief,
     sweep,
 )
 from .params import p
-from .spiral import Spiral
+from .spiral import Spiral, smoothstep
 
 
 def _ray_hits(hull: np.ndarray, origin: np.ndarray, angles: np.ndarray) -> np.ndarray:
@@ -163,7 +162,7 @@ class Capsule:
         dr, dz = r - self.origin[0], pts[:, 2] - self.origin[1]
         length = np.hypot(dr, dz)
         d = np.column_stack([dr * cos, dr * sin, dz]) / length[:, None]
-        fade = _smoothstep((pts[:, 2] - self.z_bot) / p("capsule_relief_fade"))
+        fade = smoothstep((pts[:, 2] - self.z_bot) / p("capsule_relief_fade"))
         return pts + d * (p("capsule_relief") * fade * surface_relief(pts))[:, None]
 
     def outer(self) -> Geometry:
@@ -236,7 +235,7 @@ class Capsule:
             # The bony canal: the fluid spaces and the spiral ligament on their lateral side; bone
             # under the hook's partition, where the scala tympani has ended.
             # Finely sampled, so its chords clear the round window by the hook's floor.
-            outline = bony_canal_outline(spiral, t, gap, fill_hook=True, samples=24)
+            outline = capsule_cavity_outline(spiral, t, gap, samples=24)
             return [[*outline, outline[0]]]
 
         # Past both ends of the canal far enough to clear its end caps (the basal one at the
@@ -246,8 +245,15 @@ class Capsule:
         if not (start > math.radians(p("capsule_basal_cut"))):
             raise ValueError("the canal cavity reaches the basal cut")
         end = s.theta_max + 2 * gap / float(s.center_radius(s.theta_max))
-        fine = (math.radians(CAPSULE_WINDOW_UNTIL_DEG), CAPSULE_WINDOW_STEP_DEG)
-        canal = sweep(s, grown_canal, start, end, step_deg=CAPSULE_STEP_DEG, fine=fine)
+        canal = sweep(
+            s,
+            grown_canal,
+            start,
+            end,
+            step_deg=CAPSULE_STEP_DEG,
+            fine_until=math.radians(CAPSULE_WINDOW_UNTIL_DEG),
+            fine_step_deg=CAPSULE_WINDOW_STEP_DEG,
+        )
         return [_inward(canal), _inward(self.modiolus.geometry())]
 
     def geometry(self) -> Geometry:

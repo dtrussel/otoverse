@@ -64,7 +64,8 @@ and parameter names match `tools/assets/cochlea/params.py`.
 ## Outcome (generator v0.13.0, issue #1)
 
 The tables under "The model against the published values" and "Draft validation table" record
-the model **before** the changes (v0.11.1). What was done, and the result; the final table is
+the model **before** the changes (v0.11.1; v0.12.0, #32, changed only the bone, so its canal
+was the same). What was done, and the result; the final table is
 in [cochlea-model.md](../cochlea-model.md#validation-against-published-human-morphometry):
 
 - Change 1 done: keyframe `lateral_wall_to_basilar_membrane` (0.63, 0.63, 0.48, 0.51, 0.44,
@@ -79,6 +80,8 @@ in [cochlea-model.md](../cochlea-model.md#validation-against-published-human-mor
 - Change 4 done with illustrative levers (lamina share, a narrower bridge, a stronger scala
   vestibuli tilt, smaller apical areas): scala media ≈8.1 mm³, within Morita's range.
 - `canal_width` at 720°: 1.45 → 1.58 mm, the larger of the two Table 7 widths, as the note says.
+  The spiral's cap (the canal at most 80 % of the lateral-wall radius wide) overrides it from
+  about 550° on: the model's width at 720° stays 1.05 mm.
 
 Result (z on Agrawal 2026 unless stated): BM 42.47 → 33.09 mm (−0.9 SD); BM partials 13.76,
 21.61, 26.97, 30.48 mm (−0.7 to +0.2); BM relative positions 41.6, 65.3, 81.5, 92.1 % (+0.5,
@@ -86,7 +89,8 @@ Result (z on Agrawal 2026 unless stated): BM 42.47 → 33.09 mm (−0.9 SD); BM 
 929°, −1.2); its partials 13.35, 22.94, 29.83, 34.80 mm (−0.6 to +0.3); LW–BM 0.63, 0.48,
 0.51, 0.40 mm; modiolar wall 7.97, 12.43, 14.67, 15.84 mm (−0.5 to −1.6); height 4.57 →
 4.59 mm (+1.8); ST areas 1.36, 1.03, 0.75, 0.70 mm² and SV + SM 1.14, 1.17, 1.00, 0.82 mm²
-(within 1 SD); volumes ST 29.5, SV + SM 31.8, SM 8.1 mm³ (SM +0.3 SD on Morita). The round
+(within 1 SD); volumes ST 29.5, SV + SM 31.8, SM 8.1 mm³ (SM +0.3 SD on Morita, but +7.0 SD on
+Kanaris, far above that series). The round
 window's fitted axes became 1.81 × 1.35 mm and the hook's extent 26.9°.
 
 ## Verification levels used here
@@ -170,7 +174,7 @@ wall's **mean radius** over each half-turn is 13.76/π = **4.38**, then **2.88**
 **1.57 mm**. The radius shrinks by a factor of 0.66, then 0.73, then 0.85 per half-turn: the
 apical turn tightens less than a single logarithmic spiral would. A least-squares log-spiral fit
 to the four partial lengths gives **c = 4.96 mm, b = 0.105 /rad** (rms error 0.33 mm), so
-R(0°) + R(180°) = 8.53 mm, not the A-value (9.17 ± 0.39 mm, Agrawal; 9.23 mm, Escudé et al.
+R(0°) + R(180°) = 8.52 mm (the manifest's `basalTurnDiameterModel_mm`), not the A-value (9.17 ± 0.39 mm, Agrawal; 9.23 mm, Escudé et al.
 2006). The A-value runs from the round window's centre, which lies in the hook and need not be
 on the lateral wall's spiral (our inference).
 
@@ -292,7 +296,7 @@ first-turn lateral wall, and the scala media. In order of effect:
 2. **Fit the spiral to the measured lateral-wall partial lengths, not to the A-value.**
    `basal_turn_diameter` (9.23 mm, sourced, Escudé 2006) is used as R(0°) + R(180°) of the
    lateral wall. The partial lengths (W2) imply **c = 4.96 mm, b = 0.105 /rad**, so
-   R(0°) + R(180°) = 8.53 mm and an apex radius of 0.90 mm at 929° (derived, our fit). Either
+   R(0°) + R(180°) = 8.52 mm and an apex radius of 0.90 mm at 929° (derived, our fit). Either
    parametrise the spiral by c and b (tag `qualitative`: a fit to sourced means), or keep A as
    a reported measurement and drive the fit from Table 2. `apex_lateral_radius` (1.0 mm,
    illustrative) would then follow from the fit. Effect with change 1: all lateral-wall and BM

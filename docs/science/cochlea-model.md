@@ -24,6 +24,8 @@ Each parameter is tagged in code and in the generated manifest:
 | Lamina taper                             | over the whole bridge                              | illustrative | Thins smoothly to the membrane's thickness; the shape is a drawing choice  |
 | Basilar membrane drawn thickness         | 0.03 mm                                            | illustrative | Rendering only (the real membrane is about 1 µm thick)                     |
 | Lamina's least share of the canal width  | 40 %                                               | illustrative | Where the canal is narrow near the apex; room for the limbus               |
+| Bridge's least width                     | 25 % of the basilar membrane's width               | illustrative | Where the canal is narrow near the apex; then the basilar crest gives way  |
+| Basilar crest end                        | 0.5° short of the partition's end                  | illustrative | Clear of the helicotrema's start                                           |
 | Stria vascularis thickness               | 0.03 mm                                            | qualitative  | Human strial areas (Kurata et al. 2016) ÷ drawn strial height              |
 | Stria lower end                          | 25 % of Reissner's height                          | illustrative | Leaves room for the spiral prominence below                                |
 | Spiral ligament thickness (base → apex)  | 0.25 → 0.12 mm                                     | illustrative | No measured human value; clearly thicker than the stria                    |
@@ -89,23 +91,23 @@ interpolated smoothly (monotone cubic) in between. The research note
 [scala-cross-sections.md](./research/scala-cross-sections.md) gives the sources and how each was
 read.
 
-| Quantity                                       | 0°   | 180°  | 360°  | 540°  | 720°  | 929°  | Status       | Basis                                                                                                   |
-| ---------------------------------------------- | ---- | ----- | ----- | ----- | ----- | ----- | ------------ | ------------------------------------------------------------------------------------------------------- |
-| Scala tympani area (mm²)                       | 1.25 | 1.35  | 1.01  | 0.73  | 0.68  | 0.12  | sourced      | Means of 100 bones at 180–720° (Agrawal et al. 2026); both ends illustrative                            |
-| Scala vestibuli + media area (mm²)             | 1.2  | 1.19  | 1.24  | 1.07  | 0.88  | 0.15  | sourced      | As above                                                                                                |
-| Canal width (mm)                               | 1.75 | 1.7   | 1.6   | 1.45  | 1.58  | 1.2   | qualitative  | Larger long-axis width (Agrawal et al. 2026), read as radial; capped at 80 % of the lateral-wall radius |
-| Scala tympani floor exponent                   | 2.3  | 2.3   | 2.0   | 1.8   | 1.7   | 1.7   | illustrative | Rounded box at the base, wedge apically                                                                 |
-| Scala tympani lateral / modiolar depth         | 1.0  | 1.0   | 1.0   | 0.8   | 0.5   | 0.4   | qualitative  | ≈1 at the round window, ≈0.5 by 720° (Avci et al. 2014); apex illustrative                              |
-| Scala vestibuli dome exponent                  | 2.0  | 2.0   | 2.0   | 2.0   | 2.0   | 2.0   | illustrative | Elliptical dome; no source for its shape                                                                |
-| Scala vestibuli lateral / modiolar height      | 1.0  | 1.0   | 2.2   | 2.5   | 1.8   | 1.0   | illustrative | Lowest beside the modiolus from the second turn, so each turn nests under the next                      |
-| Basilar membrane width (mm)                    | 0.13 | 0.15  | 0.23  | 0.28  | 0.35  | 0.42  | qualitative  | One specimen (Liu et al. 2015); widening confirmed by Raufer et al. 2020                                |
-| Lateral wall to basilar membrane middle (mm)   | 0.63 | 0.63  | 0.48  | 0.51  | 0.44  | 0.44  | sourced      | Means of 100 bones at 180–720° (Agrawal et al. 2026, Table 5); both ends illustrative                   |
-| Reissner's membrane angle to the partition (°) | 40   | 38    | 36    | 34    | 32    | 30    | illustrative | No human value found                                                                                    |
-| Pillar base / basilar membrane width           | 0.3  | 0.323 | 0.354 | 0.364 | 0.358 | 0.373 | sourced      | Floor of the tunnel of Corti, 30–37 % (Giese et al. 2024, Table 3)                                      |
-| Angle between the pillar cells (°)             | 57.8 | 68.3  | 79.2  | 76.6  | 83.2  | 85.9  | sourced      | Apex of the tunnel of Corti (Giese et al. 2024, Table 4)                                                |
-| Outer / inner pillar cell length               | 1.07 | 1.17  | 1.28  | 1.38  | 1.49  | 1.6   | qualitative  | 46/43 µm at the base to 99/62 µm at the apex (Giese et al. 2024, text); linear in between               |
-| Reticular lamina slope (°)                     | 10   | 13.7  | 19.3  | 27.4  | 28.4  | 27.1  | sourced      | Top of the organ over the hair cells (Giese et al. 2024, Table 4)                                       |
-| Organ of Corti width / height                  | 2.1  | 2.4   | 2.5   | 2.6   | 2.6   | 2.6   | sourced      | X-ray microscopy, one specimen (Jang et al. 2026, Table 2), at Greenwood positions                      |
+| Quantity                                       | 0°   | 180°  | 360°  | 540°  | 720°  | 929°  | Status       | Basis                                                                                       |
+| ---------------------------------------------- | ---- | ----- | ----- | ----- | ----- | ----- | ------------ | ------------------------------------------------------------------------------------------- |
+| Scala tympani area (mm²)                       | 1.25 | 1.35  | 1.01  | 0.73  | 0.68  | 0.12  | sourced      | Means of 100 bones at 180–720° (Agrawal et al. 2026); both ends illustrative                |
+| Scala vestibuli + media area (mm²)             | 1.2  | 1.19  | 1.24  | 1.07  | 0.88  | 0.15  | sourced      | As above                                                                                    |
+| Canal width (mm)                               | 1.75 | 1.7   | 1.6   | 1.45  | 1.58  | 1.2   | qualitative  | Larger long-axis width (Agrawal et al. 2026), rounded, read as radial; capped near the apex |
+| Scala tympani floor exponent                   | 2.3  | 2.3   | 2.0   | 1.8   | 1.7   | 1.7   | illustrative | Rounded box at the base, wedge apically                                                     |
+| Scala tympani lateral / modiolar depth         | 1.0  | 1.0   | 1.0   | 0.8   | 0.5   | 0.4   | qualitative  | ≈1 at the round window, ≈0.5 by 720° (Avci et al. 2014); apex illustrative                  |
+| Scala vestibuli dome exponent                  | 2.0  | 2.0   | 2.0   | 2.0   | 2.0   | 2.0   | illustrative | Elliptical dome; no source for its shape                                                    |
+| Scala vestibuli lateral / modiolar height      | 1.0  | 1.0   | 2.2   | 2.5   | 1.8   | 1.0   | illustrative | Lowest beside the modiolus from the second turn, so each turn nests under the next          |
+| Basilar membrane width (mm)                    | 0.13 | 0.15  | 0.23  | 0.28  | 0.35  | 0.42  | qualitative  | One specimen (Liu et al. 2015); widening confirmed by Raufer et al. 2020                    |
+| Lateral wall to basilar membrane middle (mm)   | 0.63 | 0.63  | 0.48  | 0.51  | 0.44  | 0.44  | sourced      | Means of 100 bones at 180–720° (Agrawal et al. 2026, Table 5); both ends illustrative       |
+| Reissner's membrane angle to the partition (°) | 40   | 38    | 36    | 34    | 32    | 30    | illustrative | No human value found                                                                        |
+| Pillar base / basilar membrane width           | 0.3  | 0.323 | 0.354 | 0.364 | 0.358 | 0.373 | sourced      | Floor of the tunnel of Corti, 30–37 % (Giese et al. 2024, Table 3)                          |
+| Angle between the pillar cells (°)             | 57.8 | 68.3  | 79.2  | 76.6  | 83.2  | 85.9  | sourced      | Apex of the tunnel of Corti (Giese et al. 2024, Table 4)                                    |
+| Outer / inner pillar cell length               | 1.07 | 1.17  | 1.28  | 1.38  | 1.49  | 1.6   | qualitative  | 46/43 µm at the base to 99/62 µm at the apex (Giese et al. 2024, text); linear in between   |
+| Reticular lamina slope (°)                     | 10   | 13.7  | 19.3  | 27.4  | 28.4  | 27.1  | sourced      | Top of the organ over the hair cells (Giese et al. 2024, Table 4)                           |
+| Organ of Corti width / height                  | 2.1  | 2.4   | 2.5   | 2.6   | 2.6   | 2.6   | sourced      | X-ray microscopy, one specimen (Jang et al. 2026, Table 2), at Greenwood positions          |
 
 The values marked _sourced_ were checked against the papers' abstracts or bibliographic records
 (see [references](./references.md)), not the full texts.
@@ -139,6 +141,11 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   area at that angle requires for the canal's width (area ÷ (width × fill of the
   superellipse)), so the drawn areas follow the human means of Agrawal et al. 2026 at
   180–720°: the scala tympani is the larger at 180°, the upper scalae from 360° on.
+  - The **canal's width** follows its keyframes, but never exceeds 80 % of the lateral-wall
+    radius (`Spiral.half_width` in `spiral.py`), leaving room for the modiolus where the
+    spiral tightens. The cap binds from about 550° to the apex and overrides the keyframes
+    there: at 720° the canal is 1.05 mm wide, not the keyframe's 1.58 mm, 2.6 SD narrower than
+    Agrawal et al. 2026's lateral-to-modiolar distance (see the validation below).
   - The **scala tympani** is a rounded box at the base (exponent 2.3) and a narrower wedge
     apically (1.7). From 450° its depth tilts so it is shallow laterally and deepest next to the
     modiolus, about half as deep 0.2 mm from the lateral wall as 0.2 mm from the modiolar wall
@@ -328,19 +335,19 @@ average cochlea, not that its shapes are validated anatomy.
 | Lateral-wall partial length at 180/360/540/720° †  | 13.35 / 22.94 / 29.83 / 34.80 mm | 13.76 ± 0.73 / 22.80 ± 1.07 / 29.43 ± 1.33 / 35.08 ± 1.59 mm (Agrawal et al. 2026, Table 2; the spiral is fitted to these)                        | Yes (−0.6 to +0.3 SD)                                            |
 | Lateral wall to BM middle at 180/360/540/720° †    | 0.63 / 0.48 / 0.51 / 0.40 mm     | 0.63 ± 0.07 / 0.48 ± 0.07 / 0.51 ± 0.10 / 0.44 ± 0.08 mm, 0.20–0.92 (Agrawal et al. 2026, Table 5; placed by this keyframe)                       | Yes (0 to −0.6 SD)                                               |
 | Modiolar-wall partial length at 180/360/540/720°   | 7.97 / 12.43 / 14.67 / 15.84 mm  | 8.42 ± 0.49 / 12.80 ± 0.75 / 16.02 ± 0.96 / 17.64 ± 1.10 mm (Agrawal et al. 2026, Table 4)                                                        | Yes (−0.5 to −1.6 SD)                                            |
-| Canal radial width at 180/360/540/720°             | 1.70 / 1.60 / 1.45 / 1.05 mm     | Lateral to modiolar wall 1.91 ± 0.33 / 1.27 ± 0.22 / 1.55 ± 0.22 / 1.46 ± 0.16 mm, 0.99–2.94 (Agrawal et al. 2026, Table 5)                       | Yes (−0.6, +1.5, −0.5, −2.6 SD; the cap at 40 % of the radius)   |
+| Canal radial width at 180/360/540/720°             | 1.70 / 1.60 / 1.45 / 1.05 mm     | Lateral to modiolar wall 1.91 ± 0.33 / 1.27 ± 0.22 / 1.55 ± 0.22 / 1.46 ± 0.16 mm, 0.99–2.94 (Agrawal et al. 2026, Table 5)                       | **Partly**: −0.6, +1.5, −0.5; −2.6 SD at 720° (the width cap)    |
 | Model height †                                     | 4.59 mm                          | 4.12 ± 0.26 mm, 3.52–4.62, n = 100 (Agrawal et al. 2026); 4.4 ± 0.3, 3.9–4.8, n = 16 (Avci et al. 2014)                                           | Yes (+1.8 SD on Agrawal, near the maximum; +0.6 SD on Avci)      |
 | Scala tympani area at 180/360/540/720° †           | 1.36 / 1.03 / 0.75 / 0.70 mm²    | 1.35 ± 0.23 / 1.01 ± 0.14 / 0.73 ± 0.13 / 0.68 ± 0.14 mm² (Agrawal et al. 2026, Table 7)                                                          | Yes (+0.1 SD)                                                    |
 | Scala tympani area at 0°                           | 1.26 mm²                         | Peak 2.3 mm² within 20° of the round window (Avci et al. 2014)                                                                                    | **No** (−45 %): held down by the height budget                   |
 | Scala vestibuli + media area at 180/360/540/720° † | 1.14 / 1.17 / 1.00 / 0.82 mm²    | 1.19 ± 0.22 / 1.24 ± 0.25 / 1.07 ± 0.21 / 0.88 ± 0.17 mm² (Agrawal et al. 2026, Table 7)                                                          | Yes (−0.2 to −0.4 SD)                                            |
 | Scala tympani / vestibuli + media volume †         | 29.5 / 31.8 mm³                  | 33.01 ± 5.26 / 30.74 ± 4.67 mm³ (Agrawal et al. 2026)                                                                                             | Yes (−0.7 / +0.2 SD)                                             |
-| Scala media (cochlear duct) volume †               | 8.1 mm³                          | 7.67 ± 1.66 mm³, 3.45–11.53, n = 31 (Morita et al. 2009); 4.48 ± 0.52, n = 6 (Kanaris et al. 2026)                                                | Yes on Morita (+0.3 SD); above Kanaris's mean (the two disagree) |
+| Scala media (cochlear duct) volume †               | 8.1 mm³                          | 7.67 ± 1.66 mm³, 3.45–11.53, n = 31 (Morita et al. 2009); 4.48 ± 0.52, n = 6 (Kanaris et al. 2026)                                                | **Partly**: within Morita (+0.3 SD), far above Kanaris (+7.0)    |
 | Lateral-wall R(0°) + R(180°)                       | 8.52 mm                          | A = 9.23 ± 0.53 mm, 7.9–10.8 (Escudé et al. 2006)                                                                                                 | Yes (−1.3 SD); not like for like (A starts at the round window)  |
 | Turns                                              | 2.58 (929°)                      | 2.66 ± 0.13 (Agrawal et al. 2026); 2.6 (Erixon et al. 2009)                                                                                       | Yes                                                              |
 
-Before #1 (v0.12.0) the basilar membrane was 42.47 mm (+3.5 SD, above the maximum), its partial
-lengths 3.3–5.2 SD long, and its middle only 0.08–0.18 mm from the lateral wall; the lateral
-wall was 42.01 mm, the scala media ≈2.1 mm³ (below both studies). Placing the membrane by the
+Before #1 (measured at v0.11.1; v0.12.0, #32, changed only the bone) the basilar membrane was
+42.47 mm (+3.5 SD, above the maximum), its partial lengths 3.3–5.2 SD long, and its middle
+only 0.08–0.18 mm from the lateral wall; the lateral wall was 42.01 mm, the scala media ≈2.1 mm³ (below both studies). Placing the membrane by the
 measured distance from the wall, and fitting the spiral to the measured lateral-wall lengths
 instead of reading _A_ as two radii, brought them into range. The relative positions beyond
 360° remain high: see the known limitations.

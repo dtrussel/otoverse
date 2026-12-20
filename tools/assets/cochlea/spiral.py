@@ -9,6 +9,12 @@ import numpy as np
 
 from .params import kf, p
 
+def smoothstep(x: np.ndarray | float) -> np.ndarray:
+    """0 below 0, 1 above 1, and the cubic 3x^2 - 2x^3 in between: a smooth blend."""
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
 # --------------------------------------------------------------------------
 # Spiral model
 # --------------------------------------------------------------------------
@@ -45,7 +51,8 @@ class Spiral:
         return np.clip(np.asarray(t) / self.theta_max, 0.0, 1.0)
 
     def half_width(self, t: np.ndarray | float) -> np.ndarray:
-        """Half the canal's radial width: from its keyframes, capped by the room near the apex."""
+        """Half the canal's radial width: from its keyframes, capped near the apex so that the canal is
+        at most 80 % of the lateral-wall radius wide (canal_width's note)."""
         ts = np.asarray(t, dtype=float)
         w = np.vectorize(lambda x: 0.5 * kf("canal_width", x), otypes=[float])(ts)
         return np.minimum(w, 0.4 * self.lateral_radius(ts))
