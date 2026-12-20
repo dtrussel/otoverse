@@ -16,11 +16,11 @@ information panel; tonotopy overlay; tests; CI; Pages deployment.
    PubMed search links with DOIs.
 3. **Basal hook and round window orientation.** Model the hook region and a realistic window
    orientation.
-4. **Variable cross-sections.** Vary the scala tympani and scala vestibuli sections along the
+4. ✅ **Variable cross-sections** (#24). Vary the scala tympani and scala vestibuli sections along the
    spiral, using literature profiles.
 5. **Left and right chirality** with a clear UI indicator.
 
-## M2b: Visual detail
+## M2b: Visual detail ✅
 
 More anatomical detail and a more impressive render for the cochlea scene. Spec:
 [cochlea-visual-detail](./specs/cochlea-visual-detail.md).
@@ -38,7 +38,7 @@ More anatomical detail and a more impressive render for the cochlea scene. Spec:
 7. Cross-section clipping plane ("mid-modiolar section" view). ✅
 8. Deep links (URL state for view, selection, display). ✅
 9. Accessibility audit (WCAG 2.1 AA), reduced-motion support, screen-reader descriptions of views.
-10. Performance budget: code-split three.js, Draco/meshopt compression, Lighthouse in CI.
+10. Performance budget: code-split three.js, Lighthouse in CI (#10). Meshopt compression is done (#23).
 
 ## M4: Cochlear implants
 
