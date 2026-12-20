@@ -96,9 +96,14 @@ def _grid_strip(index: np.ndarray, hint) -> tuple[list[tuple[int, int, int]], li
     return tris, hints
 
 
+# Where _centre_length measures from (deg): basal to the hook's tip.
+CENTRE_LENGTH_ORIGIN_DEG = -90.0
+
+
 def _centre_length(spiral: Spiral, ts: np.ndarray) -> np.ndarray:
-    """Length of the canal's centre line from the basal end (0) to each angle in ts (mm)."""
-    fine = np.radians(np.arange(0.0, math.degrees(float(np.max(ts))) + 0.25, 0.25))
+    """Length of the canal's centre line from a fixed point basal to the hook's tip to each angle
+    in ts (mm): only differences between two such lengths mean anything."""
+    fine = np.radians(np.arange(CENTRE_LENGTH_ORIGIN_DEG, math.degrees(float(np.max(ts))) + 0.25, 0.25))
     centers = np.array([spiral.point(t, 0.0, 0.0) for t in fine])
     length = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(centers, axis=0), axis=1))])
     return np.interp(ts, fine, length)
@@ -112,14 +117,39 @@ def sweep(
     caps: bool = True,
     step_deg: float = ANGULAR_STEP_DEG,
     uv_span: tuple[float, float] | None = None,
+    start_angles: tuple[float, ...] | None = None,
 ) -> Geometry:
     """Sweep a (possibly angle-dependent) profile along the spiral from t0 to t1.
 
     uv.x is the fraction of the way along the sweep, by the length of the canal's centre line;
     with ``uv_span`` (angles), the fraction of the way through that span instead, so a structure
-    swept over part of another's stretch shares its uv.x at each angle."""
+    swept over part of another's stretch shares its uv.x at each angle.
+
+    With ``start_angles`` (one per point of the profile, none past t0), each point starts at its
+    own angle and the points come together at t0 over the first rings: an oblique start, its cap
+    a ring of points at different angles."""
     steps = max(2, int(math.ceil(math.degrees(t1 - t0) / step_deg)) + 1)
     ts = np.linspace(t0, t1, steps)
+    profiles = [profile_fn(spiral, t) for t in ts]
+    seg_sizes = [len(seg) for seg in profiles[0]]
+    ring = sum(seg_sizes)
+    angles = np.repeat(ts[:, None], ring, axis=1)
+    if start_angles is not None:
+        a0 = np.asarray(start_angles, dtype=float)
+        if not (len(a0) == ring and a0.max() <= t0):
+            raise ValueError("one start angle per profile point, none past t0")
+        k = max(1, int(math.ceil(math.degrees(t0 - a0.min()) / step_deg)))
+        skew = a0[None, :] + (np.arange(k) / k)[:, None] * (t0 - a0[None, :])
+
+        def skewed(row: np.ndarray):
+            flat = [[pt for seg in profile_fn(spiral, float(a)) for pt in seg][j] for j, a in enumerate(row)]
+            cut = np.cumsum([0, *seg_sizes])
+            return [flat[cut[q] : cut[q + 1]] for q in range(len(seg_sizes))]
+
+        profiles = [skewed(row) for row in skew] + profiles
+        angles = np.vstack([skew, angles])
+        ts = np.concatenate([skew.mean(axis=1), ts])
+        steps = len(ts)
 
     centers = np.array([spiral.point(t, 0.0, 0.0) for t in ts])
     if uv_span is None:
@@ -129,10 +159,6 @@ def sweep(
     else:
         lo, hi = _centre_length(spiral, np.array(uv_span))
         along = np.clip((_centre_length(spiral, ts) - lo) / (hi - lo), 0.0, 1.0)
-
-    profiles = [profile_fn(spiral, t) for t in ts]
-    seg_sizes = [len(seg) for seg in profiles[0]]
-    ring = sum(seg_sizes)
 
     pos = np.zeros((steps * ring, 3))
     uvs = np.zeros((steps * ring, 2))
@@ -147,7 +173,7 @@ def sweep(
         perim = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(np.array(flat), axis=0), axis=1))])
         perim = perim / (perim[-1] or 1.0)
         for j, (u, v) in enumerate(flat):
-            pos[k + j] = spiral.point(t, u, v)
+            pos[k + j] = spiral.point(float(angles[i, j]), u, v)
             uvs[k + j] = (along[i], perim[j])
             out_hint_v[k + j] = (u - cu) * er + (v - cv) * ez
 
@@ -181,12 +207,10 @@ def sweep(
         for i, sign in ((0, -1.0), (steps - 1, 1.0)):
             ring_pts = []
             seen: list[np.ndarray] = []
-            for seg in profiles[i]:
-                for u, v in seg:
-                    pt = spiral.point(ts[i], u, v)
-                    if not any(np.allclose(pt, s) for s in seen[-1:]):
-                        ring_pts.append(pt)
-                        seen.append(pt)
+            for pt in pos[i * ring : (i + 1) * ring]:
+                if not any(np.allclose(pt, s) for s in seen[-1:]):
+                    ring_pts.append(pt)
+                    seen.append(pt)
             if np.allclose(ring_pts[0], ring_pts[-1]):
                 ring_pts.pop()
             ring_arr = np.array(ring_pts)
@@ -215,6 +239,46 @@ def sweep(
     # Caps get flat normals (their own vertices); strips get smooth normals.
     normals = _vertex_normals(positions, indices)
     return Geometry(positions, normals, np.vstack(all_uv), indices.reshape(-1))
+
+
+def slab(ring: np.ndarray, normal: np.ndarray, offset: float, thickness: float) -> Geometry:
+    """A thin plate over a planar ring of OCF points, from ``offset`` to ``offset + thickness``
+    along the plane's normal: two flat faces and a rim, each on vertices of its own (crisp edges)."""
+    n = len(ring)
+    centre = ring.mean(axis=0)
+    e1 = (ring[0] - centre) / np.linalg.norm(ring[0] - centre)
+    e2 = np.cross(normal, e1)
+    flat = np.column_stack([(ring - centre) @ e1, (ring - centre) @ e2])
+    if _star_shaped(flat, flat.mean(axis=0)):
+        face = np.vstack([centre, ring])
+        face_tris = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)]
+        face_flat = np.vstack([[0.0, 0.0], flat])
+    else:
+        face, face_tris, face_flat = ring, _ear_clip(flat), flat
+    span = np.abs(face_flat).max()
+    face_uv = 0.5 + 0.5 * face_flat / span
+    lo, hi = face + offset * normal, face + (offset + thickness) * normal
+    m = len(face)
+    pos = [lo, hi]
+    tris = [(a, b, c) for a, b, c in face_tris] + [(m + a, m + b, m + c) for a, b, c in face_tris]
+    hints = [-normal] * len(face_tris) + [normal] * len(face_tris)
+    # The rim: the ring at both faces, joined edge by edge.
+    rim_lo, rim_hi = ring + offset * normal, ring + (offset + thickness) * normal
+    base = 2 * m
+    pos += [rim_lo, rim_hi]
+    for j in range(n):
+        k = (j + 1) % n
+        a, b, c, d = base + j, base + k, base + n + j, base + n + k
+        out = 0.5 * (ring[j] + ring[k]) - centre
+        tris += [(a, b, d), (a, d, c)]
+        hints += [out, out]
+    positions = np.vstack(pos)
+    indices = _orient(tris, positions, np.asarray(hints))
+    normals = _vertex_normals(positions, indices)
+    normals[:m], normals[m : 2 * m] = -normal, normal
+    rim_uv = np.column_stack([np.tile(np.linspace(0.0, 1.0, n), 2), np.repeat([0.0, 1.0], n)])
+    uvs = np.vstack([face_uv, face_uv, rim_uv])
+    return Geometry(positions, normals, uvs, indices.reshape(-1))
 
 
 # --------------------------------------------------------------------------

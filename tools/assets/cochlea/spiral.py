@@ -14,9 +14,14 @@ from .params import kf, p
 # --------------------------------------------------------------------------
 
 
+# The angle below 0 deg at which the hook's opening (hook_opening) is given.
+HOOK_OPENING_REFERENCE = math.radians(30.0)
+
+
 @dataclass(frozen=True)
 class Spiral:
-    """Logarithmic lateral-wall spiral R(t) = c * exp(-b t), t in radians."""
+    """Logarithmic lateral-wall spiral R(t) = c * exp(-b t), t in radians, from the round window
+    (0) to the apex. Below 0 lies the hook: the curve opens out from the spiral (hook_opening)."""
 
     c: float
     b: float
@@ -40,7 +45,9 @@ class Spiral:
         return Spiral(c=c, b=b, theta_max=theta_max)
 
     def lateral_radius(self, t: np.ndarray | float) -> np.ndarray | float:
-        return self.c * np.exp(-self.b * np.asarray(t))
+        ts = np.asarray(t, dtype=float)
+        hook = np.minimum(ts, 0.0) / HOOK_OPENING_REFERENCE
+        return self.c * np.exp(-self.b * ts) * (1.0 + p("hook_opening") * hook * hook)
 
     def fraction(self, t: np.ndarray | float) -> np.ndarray:
         return np.clip(np.asarray(t) / self.theta_max, 0.0, 1.0)

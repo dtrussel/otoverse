@@ -36,6 +36,8 @@ export interface CochleaManifest {
   derived: Record<string, number>
   /** The mid-modiolar section plane: points with normal · p + constant < 0 are clipped. */
   section: { normal: Vec3; constant: number }
+  /** The round window membrane's centre and its unit normal towards the middle ear. */
+  roundWindow: { centre: Vec3; normal: Vec3 }
   structures: ManifestStructure[]
 }
 

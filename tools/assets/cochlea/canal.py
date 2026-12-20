@@ -122,6 +122,36 @@ def section(spiral: Spiral, t: float) -> Section:
     )
 
 
+def basilar_membrane_midline(spiral: Spiral, ts: np.ndarray) -> np.ndarray:
+    """OCF points along the middle of the basilar membrane at the angles ts."""
+    out = []
+    for t in ts:
+        sec = section(spiral, float(t))
+        out.append(spiral.point(float(t), sec.w - 0.5 * sec.bm_width, 0.0))
+    return np.array(out)
+
+
+def _length(points: np.ndarray) -> float:
+    return float(np.linalg.norm(np.diff(points, axis=0), axis=1).sum())
+
+
+@functools.lru_cache(maxsize=None)
+def hook_start(spiral: Spiral) -> float:
+    """The angle (negative, radians) of the hook's basal tip: where the basilar membrane, measured
+    along its middle, lies hook_length basal to 0 deg."""
+
+    def length(t0: float) -> float:
+        return _length(basilar_membrane_midline(spiral, np.linspace(t0, 0.0, 200)))
+
+    lo, hi = -math.pi / 2, 0.0
+    if not (length(lo) > p("hook_length")):
+        raise ValueError("the hook is longer than a quarter turn")
+    for _ in range(50):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if length(mid) < p("hook_length") else (mid, hi)
+    return 0.5 * (lo + hi)
+
+
 def _wall(sec: Section, upper: bool, a: float, grow: float) -> tuple[float, float]:
     """A point of the canal's wall, grown by ``grow`` (negative: inset), at parameter a in
     [0, pi]: 0 at the lateral wall, pi/2 at the top (or bottom), pi at the modiolar wall."""
@@ -375,6 +405,156 @@ def profile_full(spiral: Spiral, t: float) -> Profile:
     return [canal_outline(spiral, t)]
 
 
-def profile_round_window(spiral: Spiral, t: float) -> Profile:
-    # A slightly smaller copy of the scala tympani section.
-    return [[(0.88 * u, 0.88 * v) for u, v in seg] for seg in profile_scala_tympani(spiral, 0.0)]
+# --------------------------------------------------------------------------
+# Round window (research: docs/science/research/basal-hook-and-round-window.md)
+#
+# The scala tympani ends at the round window: an oblique plane through it at round_window_tilt to
+# its centre line. Each point of its section meets the plane at an angle of its own; the scala is
+# swept from there, so its basal end is the plane's cut through it. The membrane is an ellipse on
+# that cut, of the measured shape, as large as fits inside it, centred at 0 deg; around it the
+# cut stands for the bone that closes the rest (crista fenestrae, the hook's wall). The partition
+# and the scala vestibuli run on into the hook.
+# --------------------------------------------------------------------------
+
+MEMBRANE_SAMPLES = 64
+
+
+@dataclass(frozen=True)
+class RoundWindow:
+    normal: np.ndarray  # unit, out of the scala tympani: down and towards the hook
+    angles: tuple[float, ...]  # where each point of the scala tympani's section meets the plane
+    centre: np.ndarray  # the membrane's centre, on the plane (OCF)
+    long: np.ndarray  # unit, in the plane: the membrane's long axis, along the canal
+    short: np.ndarray  # unit, in the plane, across the canal
+    half_long: float
+    half_short: float
+
+    def membrane(self) -> np.ndarray:
+        """The membrane's edge: a ring of OCF points on the plane."""
+        a = np.linspace(0.0, 2 * math.pi, MEMBRANE_SAMPLES, endpoint=False)
+        return (
+            self.centre[None, :]
+            + np.outer(self.half_long * np.cos(a), self.long)
+            + np.outer(self.half_short * np.sin(a), self.short)
+        )
+
+
+def _flat_scala_tympani(spiral: Spiral, t: float) -> list[tuple[float, float]]:
+    return [pt for seg in profile_scala_tympani(spiral, t) for pt in seg]
+
+
+def scala_tympani_centre(spiral: Spiral, t: float) -> np.ndarray:
+    """The middle of the scala tympani at angle t: halfway down its depth at the canal's middle."""
+    sec = section(spiral, t)
+    return spiral.point(t, 0.0, -(sec.lamina + 0.5 * sec.st_depth))
+
+
+def _plane_crossings(spiral: Spiral, point: np.ndarray, normal: np.ndarray) -> tuple[float, ...]:
+    """For each point of the scala tympani's section, the angle at which it meets the plane."""
+    reach = math.radians(45.0)
+    out = []
+    for j in range(len(_flat_scala_tympani(spiral, 0.0))):
+
+        def side(t: float) -> float:
+            return float(normal @ (spiral.point(t, *_flat_scala_tympani(spiral, t)[j]) - point))
+
+        lo, hi = -reach, reach
+        if not (side(lo) > 0 > side(hi)):
+            raise ValueError("the round window's plane misses the scala tympani")
+        for _ in range(40):
+            mid = 0.5 * (lo + hi)
+            lo, hi = (mid, hi) if side(mid) > 0 else (lo, mid)
+        out.append(0.5 * (lo + hi))
+    return tuple(out)
+
+
+def _cut_outline(spiral: Spiral, angles: tuple[float, ...]) -> np.ndarray:
+    """The scala tympani's points at their crossing angles: its cut by the plane (OCF)."""
+    return np.array([spiral.point(a, *_flat_scala_tympani(spiral, a)[j]) for j, a in enumerate(angles)])
+
+
+def _clearance(poly: np.ndarray, pts: np.ndarray) -> np.ndarray:
+    """Signed distance from 2D points to a closed polygon's outline: positive inside."""
+    a, e = poly, np.roll(poly, -1, axis=0) - poly
+    w = pts[:, None, :] - a[None, :, :]
+    k = np.clip((w * e[None]).sum(axis=2) / np.maximum((e * e).sum(axis=1), 1e-18)[None], 0.0, 1.0)
+    d = np.sqrt(((w - e[None] * k[..., None]) ** 2).sum(axis=2)).min(axis=1)
+    y, x = pts[:, 1:2], pts[:, 0:1]
+    crosses = (a[None, :, 1] > y) != (a[None, :, 1] + e[None, :, 1] > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        x_at = a[None, :, 0] + (y - a[None, :, 1]) * e[None, :, 0] / e[None, :, 1]
+    inside = (crosses & (x < x_at)).sum(axis=1) % 2 == 1
+    return np.where(inside, d, -d)
+
+
+def _inscribed_ellipse(poly: np.ndarray, aspect: float, margin: float) -> tuple[float, float, float]:
+    """The largest ellipse of the given aspect (long along y over short along x) that keeps
+    ``margin`` from a polygon's outline: its centre (x, y) and half long axis. A grid search over
+    centres, refined twice, with the size found by bisection at each."""
+    a = np.linspace(0.0, 2 * math.pi, MEMBRANE_SAMPLES, endpoint=False)
+
+    def size(cx: float, cy: float) -> float:
+        lo, hi = 0.0, float(np.ptp(poly[:, 1]))
+        for _ in range(20):
+            mid = 0.5 * (lo + hi)
+            pts = np.column_stack([cx + mid / aspect * np.cos(a), cy + mid * np.sin(a)])
+            lo, hi = (mid, hi) if _clearance(poly, pts).min() >= margin else (lo, mid)
+        return lo
+
+    (x0, x1), (y0, y1) = (float(poly[:, 0].min()), float(poly[:, 0].max())), (float(poly[:, 1].min()), float(poly[:, 1].max()))
+    best = (0.0, 0.5 * (x0 + x1), 0.5 * (y0 + y1))
+    span_x, span_y = 0.25 * (x1 - x0), 0.5 * (y1 - y0)
+    for _ in range(3):
+        _, bx, by = best
+        for cx in np.linspace(bx - span_x, bx + span_x, 5):
+            for cy in np.linspace(by - span_y, by + span_y, 9):
+                r = size(float(cx), float(cy))
+                if r > best[0]:
+                    best = (r, float(cx), float(cy))
+        span_x, span_y = span_x / 2, span_y / 4
+    r, cx, cy = best
+    return cx, cy, r
+
+
+@functools.lru_cache(maxsize=None)
+def round_window(spiral: Spiral) -> RoundWindow:
+    """The round window: its plane, tilted round_window_tilt to the scala tympani's centre line,
+    placed along the canal so the membrane's centre lies at 0 deg (Verbist et al. 2010)."""
+    d = math.radians(0.5)
+    origin = scala_tympani_centre(spiral, 0.0)
+    tangent = scala_tympani_centre(spiral, d) - scala_tympani_centre(spiral, -d)
+    tangent = tangent / np.linalg.norm(tangent)
+    up = np.array([0.0, 0.0, 1.0])
+    up = up - (up @ tangent) * tangent
+    up = up / np.linalg.norm(up)
+    tilt = math.radians(p("round_window_tilt"))
+    normal = -math.sin(tilt) * tangent - math.cos(tilt) * up
+    # In-plane axes: across the canal (the radial direction at 0 deg) and along it.
+    radial = np.array([1.0, 0.0, 0.0])
+    short = radial - (radial @ normal) * normal
+    short = short / np.linalg.norm(short)
+    long = np.cross(normal, short)
+    aspect = p("round_window_long_axis") / p("round_window_short_axis")
+
+    def window(shift: float) -> tuple[RoundWindow, float]:
+        point = origin + shift * tangent
+        angles = _plane_crossings(spiral, point, normal)
+        cut = _cut_outline(spiral, angles)
+        cx, cy, r = _inscribed_ellipse(np.column_stack([cut @ short, cut @ long]), aspect, p("contact_gap"))
+        centre = cx * short + cy * long + float(point @ normal) * normal
+        w = RoundWindow(normal, angles, centre, long, short, r, r / aspect)
+        return w, math.atan2(centre[1], centre[0])
+
+    # The centre's angle changes with the shift by about one over the radius: a few secant steps.
+    slope = float(np.hypot(origin[0], origin[1]))
+    shift, (w, az) = 0.0, window(0.0)
+    for _ in range(8):
+        if abs(az) < 1e-6:
+            break
+        prev = shift
+        shift -= az * slope
+        w, az_new = window(shift)
+        if az_new != az:
+            slope = (shift - prev) / (az_new - az)
+        az = az_new
+    return w

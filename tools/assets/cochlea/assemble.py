@@ -18,22 +18,24 @@ from .canal import (
     _limbus,
     _stria_inset,
     band_midpoint,
+    basilar_membrane_midline,
     bony_canal_outline,
     profile_basilar_membrane,
     profile_full,
     profile_limbus,
     profile_osl,
-    profile_round_window,
     profile_scala_tympani,
     profile_scala_vestibuli,
     profile_spiral_ligament,
     profile_stria,
     section,
     section_extent,
+    hook_start,
+    round_window,
 )
 from .capsule import Capsule, _ray_hits
 from .core import NERVE_STEP_DEG, ganglion_geometry, ganglion_section, nerve_below, nerve_geometry, nerve_profile
-from .meshing import Geometry, _merge, sweep
+from .meshing import Geometry, _merge, slab, sweep
 from .organ import (
     _top_at,
     duct_span,
@@ -46,7 +48,7 @@ from .organ import (
 from .params import KEYFRAME_DEG, KEYFRAMES, PARAMETERS, p
 from .spiral import Spiral
 
-GENERATOR_VERSION = "0.10.0"
+GENERATOR_VERSION = "0.11.0"
 
 # Structures around the canal rather than in it, left out of the canal's derived metrics. The
 # modiolus's base reaches below the basal turn, so the model height is the canal's own.
@@ -103,11 +105,11 @@ CANAL_LABEL_ANGLES_DEG = {
 # Mid-modiolar section: a plane containing the modiolar axis at azimuth SECTION_AZIMUTH_DEG, so
 # the canal is cut at that angle + k·180°. The viewer clips the half from that azimuth to +180°
 # and keeps the round window and the helicotrema. A viewing choice, not a geometry parameter
-# (illustrative). Not exactly 0°: the canal's basal end cap lies
-# at 0° and a coplanar surface breaks the stencil-drawn cut faces.
+# (illustrative). Not exactly 0°, where the canal was once capped: 5° cuts through the round
+# window's region, by the membrane's apical half.
 SECTION_AZIMUTH_DEG = 5.0
-# Where the section plane cuts the basal turn on its far side (the near side, at 5°, is the
-# canal's basal end).
+# Where the section plane cuts the basal turn on its far side (the near side, at 5°, is by the
+# round window).
 BASAL_SECTION_DEG = SECTION_AZIMUTH_DEG + 180.0
 # Where each cut structure is labelled on the cut face, spread over turns so labels don't overlap;
 # the others are not cut and keep their anchor.
@@ -180,21 +182,28 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     deg = math.radians
     capsule = Capsule(spiral, t_part)
     modiolus = capsule.modiolus
-    duct = duct_span(t_part)
+    duct = duct_span(spiral, t_part)
+    # The partition and the scala vestibuli run on past the round window (0) into the hook.
+    t_hook = hook_start(spiral)
+    window = round_window(spiral)
 
     geometries: dict[str, Geometry] = {
-        "scala-tympani": sweep(spiral, profile_scala_tympani, 0.0, t_part),
-        "scala-vestibuli": sweep(spiral, profile_scala_vestibuli, 0.0, t_part),
+        # It ends at the round window: swept from the window's oblique plane.
+        "scala-tympani": sweep(
+            spiral, profile_scala_tympani, max(window.angles) + deg(1.0), t_part, start_angles=window.angles
+        ),
+        "scala-vestibuli": sweep(spiral, profile_scala_vestibuli, t_hook, t_part),
         "scala-media": sweep(spiral, profile_scala_media, *duct),
-        "basilar-membrane": sweep(spiral, profile_basilar_membrane, 0.0, t_part),
-        "osseous-spiral-lamina": sweep(spiral, profile_osl, 0.0, t_part),
+        "basilar-membrane": sweep(spiral, profile_basilar_membrane, t_hook, t_part),
+        "osseous-spiral-lamina": sweep(spiral, profile_osl, t_hook, t_part),
         "helicotrema": sweep(spiral, profile_full, t_part, theta_max),
-        "round-window": sweep(spiral, profile_round_window, deg(p("round_window_start")), deg(p("round_window_end"))),
+        # Over the scala tympani's cut, a contact gap outside it.
+        "round-window": slab(window.membrane(), window.normal, p("contact_gap"), p("min_drawn_thickness")),
         "modiolus": modiolus.housing(),
         "otic-capsule": capsule.geometry(),
-        "spiral-ligament": sweep(spiral, profile_spiral_ligament, 0.0, theta_max),
+        "spiral-ligament": sweep(spiral, profile_spiral_ligament, t_hook, theta_max),
         "stria-vascularis": sweep(spiral, profile_stria, *duct),
-        "spiral-limbus": sweep(spiral, profile_limbus, 0.0, t_part),
+        "spiral-limbus": sweep(spiral, profile_limbus, t_hook, t_part),
         "spiral-ganglion": ganglion_geometry(spiral),
         "cochlear-nerve": _merge([nerve_geometry(modiolus), nerve_below(capsule.z_bot)]),
         # In the scala media, over the same stretch of the spiral; its uv.x is the membrane's.
@@ -265,12 +274,16 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     # Keep in step with the overview pose in src/content/views.ts (position x 13, z 15).
     facing = math.degrees(math.atan2(-15.0, 13.0))
 
+    window_centre = window.centre + window.normal * (
+        p("contact_gap") + 0.5 * p("min_drawn_thickness")
+    )
     t_hel = math.degrees((t_part + theta_max) / 2)
     _, h_hel, _ = wh(t_hel)
     anchors = {
         **{name: canal_anchor(name, t) for name, t in CANAL_LABEL_ANGLES_DEG.items()},
         "helicotrema": anchor(t_hel, 0.0, h_hel),
-        "round-window": anchor(-1.3, 0.0, -0.5 * wh(0)[2]),
+        # The middle of the membrane, at 0 deg.
+        "round-window": [float(x) for x in snap(ocf_to_gltf(window_centre)[0], 4)],
         # On the flank of its base, below the basal turn and facing the default camera (its core
         # holds the cochlear nerve).
         "modiolus": axial(modiolus.radius_at(deg(facing % 360.0), 0.5 * modiolus.z_bot), facing, 0.5 * modiolus.z_bot),
@@ -339,9 +352,8 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     lateral = np.array(
         [[float(spiral.lateral_radius(t)) * math.cos(t), float(spiral.lateral_radius(t)) * math.sin(t), float(spiral.center_z(t))] for t in ts]
     )
-    bm_mid = np.array(
-        [spiral.point(t, section(spiral, t).w - 0.5 * section(spiral, t).bm_width, 0.0) for t in ts]
-    )
+    bm_mid = basilar_membrane_midline(spiral, np.linspace(t_hook, t_part, 4000))
+    hook_mid = basilar_membrane_midline(spiral, np.linspace(t_hook, 0.0, 200))
     # The bone and the ligament lining it are not part of the canal: they would inflate its height.
     all_points = snap(np.vstack([g.positions for name, g in geometries.items() if name not in OUTSIDE_CANAL]), 4)
     derived = {
@@ -350,7 +362,10 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "turns": round(p("angular_length") / 360.0, 3),
         "basalTurnDiameterModel_mm": round(float(spiral.lateral_radius(0.0) + spiral.lateral_radius(math.pi)), 3),
         "lateralWallLengthToHelicotrema_mm": round(float(np.linalg.norm(np.diff(lateral, axis=0), axis=1).sum()), 2),
+        # The whole membrane, hook included: the tonotopic map spans it (Agrawal et al. 2026).
         "basilarMembraneLength_mm": round(float(np.linalg.norm(np.diff(bm_mid, axis=0), axis=1).sum()), 2),
+        "hookBasilarMembraneLength_mm": round(float(np.linalg.norm(np.diff(hook_mid, axis=0), axis=1).sum()), 2),
+        "hookAngularExtent_deg": round(math.degrees(-t_hook), 1),
         "modelHeight_mm": round(float(all_points[:, 2].max() - all_points[:, 2].min()), 2),
         "partitionAngularLength_deg": round(math.degrees(t_part), 1),
     }
@@ -367,7 +382,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
             "name": "Otoverse Cochlear Frame (OCF), exported Y-up",
             "units": "mm",
             "upAxis": "+Y = modiolar axis, base to apex",
-            "angularZero": "+X = basal end of the canal (round window)",
+            "angularZero": "+X = centre of the round window; the basal hook lies at negative angles",
         },
         "parameters": {k: asdict(v) for k, v in PARAMETERS.items()},
         # Quantities that vary along the spiral: values at the listed angles, interpolated
@@ -378,6 +393,12 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         },
         "derived": derived,
         "section": section_plane(),
+        # The membrane's centre and its normal out of the scala tympani (towards the middle ear),
+        # for the camera view that faces it.
+        "roundWindow": {
+            "centre": anchors["round-window"],
+            "normal": [float(x) for x in snap(ocf_to_gltf(window.normal)[0], 6)],
+        },
         "structures": structures,
     }
     out_manifest.parent.mkdir(parents=True, exist_ok=True)

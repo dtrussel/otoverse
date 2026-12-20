@@ -52,6 +52,55 @@ PARAMETERS: dict[str, Param] = {
         "carry its lamina under the second turn, and the middle turn leaves room for the apical "
         "turn stacked above it. >1 keeps the basal turn flatter.",
     ),
+    "hook_length": Param(
+        2.38,
+        "mm",
+        "sourced",
+        "Length of the basilar membrane basal to 0 deg (the hook region), along its middle: 2.38 mm "
+        "(SD 0.20, range 1.86-2.92), synchrotron imaging of 100 human cochleae, Agrawal et al. "
+        "2026. The partition is extended this far below 0 deg; the hook's angular extent follows "
+        "from it and the hook's shape (hook_opening). The hook stays level with the basal end: no "
+        "measurement of its rise or tilt out of the basal turn's plane was found.",
+    ),
+    "hook_opening": Param(
+        0.15,
+        "ratio",
+        "illustrative",
+        "How much the hook opens out instead of continuing the logarithmic spiral: 30 deg below "
+        "0 deg its lateral wall lies this fraction further from the axis than the spiral's "
+        "(growing with the square of the angle, so the curve joins the spiral smoothly). No human "
+        "radius of curvature of the hook was found; the base is where the cochlea departs most "
+        "from a logarithmic spiral (Pietsch et al. 2017).",
+    ),
+    "round_window_long_axis": Param(
+        2.20,
+        "mm",
+        "sourced",
+        "Long axis of the round window membrane, its longest edge-to-edge dimension: 2.20 mm (SD "
+        "0.21, range 1.68-2.64) in 100 human cochleae, Agrawal et al. 2026. With the short axis it "
+        "gives the drawn ellipse's shape; the ellipse is as large as fits in the model's scala "
+        "tympani (about 1.9 x 1.4 mm, area about 2.1 mm2, like the measured 2.08-2.29 mm2 of Atturo "
+        "et al. 2014 and Okuno & Sando 1988).",
+    ),
+    "round_window_short_axis": Param(
+        1.64,
+        "mm",
+        "sourced",
+        "Short axis of the round window membrane, its longest dimension perpendicular to the long "
+        "axis: 1.64 mm (SD 0.18, range 1.20-2.01), Agrawal et al. 2026. Sets the drawn ellipse's "
+        "shape with round_window_long_axis.",
+    ),
+    "round_window_tilt": Param(
+        28.2,
+        "deg",
+        "sourced",
+        "Angle between the round window membrane's plane and the scala tympani's centre line at the "
+        "window's centre: 28.2 deg (SD 10.9) on 3D CT of 28 human ears, Anschuetz et al. 2019 "
+        "(25.9 +/- 5.6 deg endoscopically). The membrane is an oblique window in the scala's wall, "
+        "not a cross-section of it. Which way it tilts was not found in text (a figure only): here "
+        "it faces down and towards the hook, its long axis along the canal (illustrative). Its "
+        "centre lies at 0 deg by definition (Verbist et al. 2010).",
+    ),
     "helicotrema_extent": Param(
         25.0,
         "deg",
@@ -366,11 +415,12 @@ PARAMETERS: dict[str, Param] = {
         "so the nerve never grows into the bone around it.",
     ),
     "capsule_basal_cut": Param(
-        -5.0,
+        -30.0,
         "deg",
         "illustrative",
-        "Angle of the flat face that ends the capsule just beyond the canal's basal end. The hook "
-        "region, round window niche and vestibule that continue from here are not modelled.",
+        "Angle of the flat face that ends the capsule just beyond the canal's basal end, the "
+        "hook's tip (about -23 deg). The round window niche and the vestibule, which continue from "
+        "here, are not modelled.",
     ),
     "organ_medial_reach": Param(
         0.6,
@@ -422,9 +472,10 @@ PARAMETERS: dict[str, Param] = {
         3.0,
         "deg",
         "illustrative",
-        "Where the scala media and what it holds (stria, organ of Corti, tectorial membrane) begin "
-        "along the spiral: just past the canal's basal end cap, so their own end caps stay inside "
-        "the canal.",
+        "How far past the hook's tip the scala media and what it holds (stria, organ of Corti, "
+        "tectorial membrane) begin: just past the canal's basal end cap, so their own end caps stay "
+        "inside the canal. The basilar membrane, and with it the organ of Corti, runs on into the "
+        "hook (Agrawal et al. 2026).",
     ),
     "duct_end_trim": Param(
         4.0,
@@ -432,18 +483,6 @@ PARAMETERS: dict[str, Param] = {
         "illustrative",
         "How far short of the end of the partition the scala media and what it holds end: the "
         "duct ends blindly before the helicotrema.",
-    ),
-    "round_window_start": Param(
-        -2.0,
-        "deg",
-        "illustrative",
-        "Angular start of the round window membrane, just before the canal's basal end at 0 deg.",
-    ),
-    "round_window_end": Param(
-        -0.6,
-        "deg",
-        "illustrative",
-        "Angular end of the round window membrane, short of the canal's basal end cap.",
     ),
     "surface_relief_gain": Param(
         2.5,
@@ -560,13 +599,14 @@ KEYFRAME_DEG = (0.0, 180.0, 360.0, 540.0, 720.0, 929.0)
 
 KEYFRAMES: dict[str, Keyframes] = {
     "scala_tympani_area": Keyframes(
-        (1.3, 1.35, 1.01, 0.73, 0.68, 0.3),
+        (1.37, 1.35, 1.01, 0.73, 0.68, 0.3),
         "mm2",
         "sourced",
         "Sectional area of the scala tympani. 180-720 deg: means of 100 human bones (SD 0.13-0.23 "
         "mm2), Agrawal et al. 2026. 0 deg and apex are illustrative: the area peaks at 2.3 mm2 "
-        "within the first 20 deg (Avci et al. 2014), in the hook region, which is not modelled; "
-        "at both ends the canal's height is kept down so the model stays as tall as measured.",
+        "within the first 20 deg (Avci et al. 2014), at the round window; at 0 deg it is as large "
+        "as the measured cochlear height leaves room for (the canal's lowest point lies there), "
+        "and at the apex the canal's height is kept down for the same reason.",
     ),
     "scala_vestibuli_media_area": Keyframes(
         (1.2, 1.19, 1.24, 1.07, 0.88, 0.35),

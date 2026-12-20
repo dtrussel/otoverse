@@ -9,7 +9,8 @@ Coordinate frame ("Otoverse Cochlear Frame", OCF), see docs/architecture.md:
   * units: millimetres
   * +z: along the modiolar axis, from base towards the apex/helicotrema
   * origin: on the modiolar axis, at the height of the basal-turn canal centre
-  * angle 0 (the +x axis): the basal end of the canal, at the round window
+  * angle 0 (the +x axis): the centre of the round window; the basal hook lies
+    at negative angles, basal to it
   * angles increase counter-clockwise when looking down +z (from apex to base
     the spiral is seen clockwise). Chirality is illustrative, see docs.
 This follows the conventions of the consensus cochlear coordinate system

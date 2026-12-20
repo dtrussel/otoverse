@@ -777,7 +777,7 @@ class OrganOfCortiShapeTest(unittest.TestCase):
         t_part = math.radians(p("angular_length") - p("helicotrema_extent"))
         # The membrane sampled finely, so the nearest vertex of the organ's underside lies at
         # nearly the same angle (higher up, the membrane's end caps can be nearer).
-        bm = cochlea.meshing.sweep(self.s, cochlea.canal.profile_basilar_membrane, 0.0, t_part, step_deg=0.25)
+        bm = cochlea.meshing.sweep(self.s, cochlea.canal.profile_basilar_membrane, cochlea.canal.hook_start(self.s), t_part, step_deg=0.25)
         organ = cochlea.organ.organ_geometry(self.s, t_part)
         pts, xs = organ.positions[::5], organ.uvs[::5, 0]
         errors = []
@@ -891,6 +891,130 @@ class OrganOfCortiTest(BuildFixture):
 def ocf_points(points) -> np.ndarray:
     """OCF points in the GLB's frame."""
     return cochlea.assemble.ocf_to_gltf(np.array(points))
+
+
+def azimuth_deg(pos: np.ndarray) -> np.ndarray:
+    """OCF azimuth (degrees from the round window, about the modiolar axis) of glTF points."""
+    return np.degrees(np.arctan2(-pos[:, 2], pos[:, 0]))
+
+
+def basal_end(pos: np.ndarray) -> np.ndarray:
+    """Which glTF points lie within 35 deg of the round window, in the basal turn or the hook."""
+    return (np.abs(azimuth_deg(pos)) < 35.0) & (np.hypot(pos[:, 0], pos[:, 2]) > 3.2)
+
+
+class BasalHookTest(BuildFixture):
+    """The partition runs on past the round window (0 deg, Verbist et al. 2010) into the hook."""
+
+    def midline_length_below_zero(self, name):
+        # Each ring of a swept plate shares one angle; its centroid follows the plate's midline.
+        pos, _ = self.mesh(name)
+        pos = pos[basal_end(pos)]
+        pos = pos[np.argsort(azimuth_deg(pos))]
+        phi = azimuth_deg(pos)
+        # Rings lie a few degrees apart; within one, the angles differ only by rounding.
+        groups = np.split(np.arange(len(pos)), np.flatnonzero(np.diff(phi) > 0.5) + 1)
+        rings = [float(phi[g].mean()) for g in groups]
+        centres = np.array([pos[g].mean(axis=0) for g in groups])
+        length = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(centres, axis=0), axis=1))])
+        return float(np.interp(0.0, rings, length)), rings[0]
+
+    def test_basilar_membrane_runs_the_measured_hook_length_below_zero(self):
+        # Agrawal et al. 2026 (n = 100): 2.38 +/- 0.20 mm of basilar membrane basal to 0 deg.
+        length, tip = self.midline_length_below_zero("basilar-membrane")
+        self.assertLess(tip, -10.0)
+        self.assertAlmostEqual(length, 2.38, delta=0.05)
+        self.assertAlmostEqual(self.manifest["derived"]["hookBasilarMembraneLength_mm"], 2.38, delta=0.05)
+
+    def test_partition_and_scala_vestibuli_continue_into_the_hook(self):
+        _, tip = self.midline_length_below_zero("basilar-membrane")
+        for name in ("osseous-spiral-lamina", "scala-vestibuli", "spiral-limbus", "spiral-ligament"):
+            pos, _ = self.mesh(name)
+            self.assertAlmostEqual(float(azimuth_deg(pos[basal_end(pos)]).min()), tip, delta=0.5, msg=name)
+        # The scala media and what it holds end just short of the hook's tip, inside the canal.
+        for name in ("scala-media", "organ-of-corti", "tectorial-membrane", "stria-vascularis"):
+            pos, _ = self.mesh(name)
+            self.assertTrue(tip < float(azimuth_deg(pos[basal_end(pos)]).min()) < tip + 5.0, name)
+
+    def test_hook_joins_the_spiral_smoothly_and_opens_out(self):
+        s = model_spiral()
+        eps = 1e-4
+        for f in (s.lateral_radius, s.center_z):
+            self.assertAlmostEqual(float(f(-1e-9)), float(f(1e-9)), places=6)
+        slope_below = (float(s.lateral_radius(-eps)) - float(s.lateral_radius(-2 * eps))) / eps
+        slope_above = (float(s.lateral_radius(2 * eps)) - float(s.lateral_radius(eps))) / eps
+        self.assertAlmostEqual(slope_below, slope_above, places=2)
+        # The hook curves less tightly than the logarithmic spiral it leaves (illustrative).
+        t = math.radians(-25.0)
+        self.assertGreater(float(s.lateral_radius(t)), s.c * math.exp(-s.b * t))
+
+
+class RoundWindowTest(BuildFixture):
+    """The round window closes the scala tympani at 0 deg (Verbist et al. 2010), obliquely."""
+
+    def window(self):
+        pos, _ = self.mesh("round-window")
+        centre = pos.mean(axis=0)
+        _, _, axes = np.linalg.svd(pos - centre)
+        return pos, centre, axes  # rows: long axis, short axis, normal
+
+    def test_round_window_is_centred_at_zero_degrees(self):
+        _, centre, _ = self.window()
+        self.assertAlmostEqual(float(azimuth_deg(centre[None])[0]), 0.0, delta=0.5)
+
+    def test_round_window_has_the_measured_size(self):
+        # Agrawal et al. 2026 (n = 100): long axis, the longest edge-to-edge dimension in any
+        # direction, 2.20 mm (1.68-2.64); short axis, the longest dimension perpendicular to it,
+        # 1.64 mm (1.20-2.01). The model's scala tympani is too small at 0 deg for the means, so
+        # the membrane keeps their ratio and the measured area instead: 2.08 mm2 (Atturo et al.
+        # 2014), about 2.29 mm2 (Okuno & Sando 1988).
+        pos, centre, axes = self.window()
+        xy = (pos - centre) @ axes[:2].T
+        chords = xy[:, None, :] - xy[None, :, :]
+        lengths = np.linalg.norm(chords, axis=2)
+        i, j = np.unravel_index(int(np.argmax(lengths)), lengths.shape)
+        along = chords[i, j] / lengths[i, j]
+        long, short = float(lengths[i, j]), float(np.ptp(xy @ np.array([-along[1], along[0]])))
+        self.assertTrue(1.68 <= long <= 2.64, long)
+        self.assertTrue(1.20 <= short <= 2.01, short)
+        self.assertAlmostEqual(long / short, 2.20 / 1.64, delta=0.03)
+        self.assertTrue(2.08 <= math.pi / 4 * long * short <= 2.29, math.pi / 4 * long * short)
+        self.assertLess(float(np.ptp((pos - centre) @ axes[2])), 0.1)  # a thin membrane
+
+    def test_round_window_lies_at_the_measured_angle_to_the_scala_tympani(self):
+        # Anschuetz et al. 2019 (3D CT, n = 28): the window's plane meets the tangent to the scala
+        # tympani's centre line at the window's centre at 28.2 +/- 10.9 deg.
+        s = model_spiral()
+        sec = cochlea.canal.section(s, 0.0)
+        v = -(sec.lamina + 0.5 * sec.st_depth)
+        d = math.radians(0.5)
+        tangent = cochlea.assemble.ocf_to_gltf(s.point(d, 0.0, v) - s.point(-d, 0.0, v))[0]
+        _, _, axes = self.window()
+        angle = 90.0 - math.degrees(math.acos(abs(float(axes[2] @ tangent)) / float(np.linalg.norm(tangent))))
+        self.assertAlmostEqual(angle, 28.2, delta=1.0)
+
+    def test_manifest_gives_the_window_centre_and_outward_normal(self):
+        _, centre, axes = self.window()
+        rw = self.manifest["roundWindow"]
+        np.testing.assert_allclose(rw["centre"], centre, atol=0.01)
+        self.assertAlmostEqual(abs(float(np.dot(rw["normal"], axes[2]))), 1.0, places=4)
+        st, st_tri = self.mesh("scala-tympani")
+        # Outward: a step along it leaves the scala tympani, a step against it enters it.
+        steps = np.array([centre + 0.2 * np.array(rw["normal"]), centre - 0.2 * np.array(rw["normal"])])
+        np.testing.assert_array_equal(crossings(steps, st, st_tri) % 2, [0, 1])
+
+    def test_scala_tympani_ends_at_the_round_window(self):
+        window, centre, axes = self.window()
+        st, st_tri = self.mesh("scala-tympani")
+        normal = axes[2] if axes[2][1] < 0 else -axes[2]  # out of the scala: downward
+        # It reaches past 0 deg to the window's plane, and no further into the hook.
+        near = st[basal_end(st)]
+        self.assertLess(float(azimuth_deg(near).min()), -5.0)
+        self.assertLess(float(((near - centre) @ normal).max()), 0.0)
+        # The membrane closes it from outside: on its far side lies the scala, on its near side not.
+        inside = crossings(np.array([centre - 0.2 * normal, centre + 0.2 * normal]), st, st_tri) % 2
+        np.testing.assert_array_equal(inside, [1, 0])
+        self.assertEqual(int((crossings(window, st, st_tri) % 2).sum()), 0)
 
 
 class CpuIndependenceTest(unittest.TestCase):

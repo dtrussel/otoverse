@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from .canal import Profile, bony_canal_outline
+from .canal import Profile, bony_canal_outline, hook_start
 from .core import _rz, _smin, core
 from .meshing import (
     Geometry,
@@ -233,9 +233,10 @@ class Capsule:
             outline = bony_canal_outline(spiral, t, gap)
             return [[*outline, outline[0]]]
 
-        # Past both ends of the canal far enough to clear its end caps and the round window, but
-        # short of the basal cut, which must stay solid bone for the surface to be closed.
-        start = math.radians(p("round_window_start") - 1.0)
+        # Past both ends of the canal far enough to clear its end caps (the basal one at the
+        # hook's tip), but short of the basal cut, which must stay solid bone for the surface to
+        # be closed.
+        start = hook_start(s) - math.radians(1.0)
         if not (start > math.radians(p("capsule_basal_cut"))):
             raise ValueError("the canal cavity reaches the basal cut")
         end = s.theta_max + 2 * gap / float(s.center_radius(s.theta_max))

@@ -1,5 +1,5 @@
 import { VIEW_IDS, type ViewId } from '../domain/views'
-import { manifestStructure, type Vec3 } from './manifest'
+import { cochleaManifest, manifestStructure, type Vec3 } from './manifest'
 import { SECTION_PLANE } from './section'
 
 export interface CameraView {
@@ -13,6 +13,17 @@ export interface CameraView {
 /** Scene units are millimetres; +Y is the modiolar axis (base → apex). */
 const CENTER: Vec3 = [0, 1.6, 0]
 const rw = manifestStructure('round-window').anchor
+// The membrane faces down and towards the hook. The view looks at it from that side, turned a
+// little towards the default camera's side (+x, +z) so the basal turn stays in sight.
+const RW_DISTANCE = 10
+const [rnx, rny, rnz] = cochleaManifest.roundWindow.normal
+const rwDir: Vec3 = [rnx + 0.3, rny + 0.4, rnz + 0.3]
+const rwScale = RW_DISTANCE / Math.hypot(...rwDir)
+const rwEye: Vec3 = [
+  rw[0] + rwScale * rwDir[0],
+  rw[1] + rwScale * rwDir[1],
+  rw[2] + rwScale * rwDir[2],
+]
 /** Facing the cut face: on the clipped side of the section plane, looking along its normal. */
 const [snx, sny, snz] = SECTION_PLANE.normal
 // Aimed 1 mm towards the 185° cut (normal × +Y, the in-plane horizontal), where the labels
@@ -72,8 +83,8 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
   'round-window': {
     id: 'round-window',
     label: 'Round window',
-    description: 'Facing the round window at the basal end of the scala tympani',
-    position: [rw[0] + 3, rw[1] + 2.5, rw[2] + 9],
+    description: 'Facing the round window, where the scala tympani ends',
+    position: rwEye,
     target: rw,
   },
   section: {

@@ -137,7 +137,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'The scala tympani is the usual target compartment for cochlear implant electrode arrays, inserted through the round window or a cochleostomy.',
     geometry: {
       status: 'research-informed',
-      note: 'Its sectional area follows the human means of Agrawal 2026 at 180–720° (both ends extrapolated), from rounded at the base to a wedge apically, deepest next to the modiolus and shallow laterally (Avci 2014). The exact curve of its floor is illustrative, and its vertical dips and jumps are not modelled. The basal "hook" region is not modelled.',
+      note: 'Its sectional area follows the human means of Agrawal 2026 at 180–720° (both ends extrapolated), from rounded at the base to a wedge apically, deepest next to the modiolus and shallow laterally (Avci 2014). The exact curve of its floor is illustrative, and its vertical dips and jumps are not modelled. It ends at the round window, which closes it obliquely just past 0°; it does not run on into the hook.',
     },
     references: ['agrawal2026', 'avci2014', 'wysocki1999'],
     defaultDisplay: { visible: true, opacity: 0.28 },
@@ -158,9 +158,17 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     ],
     geometry: {
       status: 'research-informed',
-      note: 'About 0.13 mm wide at the base to 0.42 mm at the apex, after one human specimen (Liu 2015); the widening is confirmed by Raufer 2020. Drawn 0.03 mm thick (the real membrane is far thinner). Frequencies use the Greenwood (1990) human function applied by relative length along the modelled membrane.',
+      note: 'About 0.13 mm wide at the base to 0.42 mm at the apex, after one human specimen (Liu 2015); the widening is confirmed by Raufer 2020. Drawn 0.03 mm thick (the real membrane is far thinner). It runs 2.38 mm past the round window into the basal hook, as measured in 100 cochleae (Agrawal 2026); the curve and height of the hook are illustrative. Frequencies use the Greenwood (1990) human function applied by relative length along the modelled membrane, hook included.',
     },
-    references: ['liu2015bm', 'raufer2020', 'greenwood1990', 'stakhovskaya2007'],
+    references: [
+      'liu2015bm',
+      'raufer2020',
+      'agrawal2026',
+      'helpard2021',
+      'pietsch2017',
+      'greenwood1990',
+      'stakhovskaya2007',
+    ],
     defaultDisplay: { visible: true, opacity: 1 },
   },
   'osseous-spiral-lamina': {
@@ -335,7 +343,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'Otosclerosis, a cause of conductive hearing loss, is a disorder of bone remodelling in the otic capsule.',
     geometry: {
       status: 'illustrative',
-      note: 'A shell of illustrative thickness that bulges over each turn and the modiolus, like a snail’s shell. The real capsule merges into the temporal bone without an outer surface of its own. It meets the modiolus without a gap: in the section the two read as one bone. It ends in a flat face at the basal end of the canal: the hook region, round window niche and vestibule are not modelled.',
+      note: 'A shell of illustrative thickness that bulges over each turn and the modiolus, like a snail’s shell. The real capsule merges into the temporal bone without an outer surface of its own. It meets the modiolus without a gap: in the section the two read as one bone. It ends in a flat face just past the tip of the basal hook: the round window niche and the vestibule are not modelled. Basal to the round window its cavity keeps the whole outline of the canal, so a space is left under the partition of the hook where in life there is bone.',
     },
     references: ['declau1989', 'babcock2018'],
     defaultDisplay: { visible: true, opacity: 0.15 },
@@ -372,18 +380,27 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     tissue: 'membrane',
     cutPattern: FIBROUS,
     summary:
-      'A membrane-covered opening of the scala tympani into the middle ear, at the basal end of the cochlea.',
+      'A thin membrane that closes the scala tympani at the base of the cochlea, facing the middle ear.',
     details: [
       'Its membrane bulges outward as the stapes pushes inward, allowing the incompressible cochlear fluids to move.',
-      'Angular insertion depth in the consensus coordinate system is measured from the round window.',
+      'It is about 2.2 × 1.6 mm, oval and saddle-shaped rather than round and flat. It lies obliquely, at about 28° to the scala tympani, not across it.',
+      'Angles in the consensus cochlear coordinate system are measured from its centre (0°). The basilar membrane runs on about 2.4 mm beyond it, into the basal hook.',
     ],
     clinical:
       'Round window insertion is a common, minimally traumatic route for cochlear implant electrodes.',
     geometry: {
-      status: 'illustrative',
-      note: 'Shown as a membrane closing the basal end of the scala tympani. Its real orientation relative to the canal is not modelled.',
+      status: 'research-informed',
+      note: 'Centred at 0° (Verbist 2010) and tilted 28° to the scala tympani, the measured mean (Anschuetz 2019). Which way it tilts was not found in text and is illustrative. A flat ellipse with the measured proportions (Agrawal 2026), as large as fits the modelled scala tympani: about 1.9 × 1.4 mm, close to the measured area (Atturo 2014; Okuno 1988) but smaller than the mean diameters. Its saddle shape, the crista fenestrae and the round window niche are not modelled.',
     },
-    references: ['verbist2010', 'escude2006'],
+    references: [
+      'verbist2010',
+      'anschuetz2019',
+      'agrawal2026',
+      'atturo2014rw',
+      'okuno1988',
+      'cornwall2021',
+      'escude2006',
+    ],
     defaultDisplay: { visible: true, opacity: 0.9 },
   },
   'spiral-ganglion': {

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .canal import Profile, _dome, _limbus, _offset_polyline, _reissner_meets, _stria_inset, section
+from .canal import Profile, _dome, _limbus, _offset_polyline, _reissner_meets, _stria_inset, hook_start, section
 from .meshing import Geometry, _inward, _merge, sweep
 from .params import kf, p
 from .spiral import Spiral
@@ -219,17 +219,18 @@ def profile_tectorial(spiral: Spiral, t: float) -> Profile:
     return [[*ring, ring[0]]]
 
 
-def duct_span(t_part: float) -> tuple[float, float]:
-    """Angles (rad) between which the scala media and what it holds are swept."""
-    return math.radians(p("duct_start")), t_part - math.radians(p("duct_end_trim"))
+def duct_span(spiral: Spiral, t_part: float) -> tuple[float, float]:
+    """Angles (rad) between which the scala media and what it holds are swept: from just past
+    the hook's tip to just short of the end of the partition."""
+    return hook_start(spiral) + math.radians(p("duct_start")), t_part - math.radians(p("duct_end_trim"))
 
 
 def organ_geometry(spiral: Spiral, t_part: float) -> Geometry:
     """The organ of Corti, with the tunnel of Corti as a cavity inside it, over the duct's span.
     It carries the tonotopic map too, so its uv.x is that of the basilar membrane under it (swept
-    from 0 to t_part)."""
-    t0, t1 = duct_span(t_part)
-    span = (0.0, t_part)
+    from the hook's tip to t_part)."""
+    t0, t1 = duct_span(spiral, t_part)
+    span = (hook_start(spiral), t_part)
     organ = sweep(spiral, profile_organ_of_corti, t0, t1, uv_span=span)
     return _merge([organ, _inward(sweep(spiral, profile_tunnel, t0, t1, uv_span=span))])
 

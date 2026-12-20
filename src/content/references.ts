@@ -27,9 +27,9 @@ export const REFERENCES = {
   verbist2010: {
     id: 'verbist2010',
     citation:
-      'Verbist BM, Skinner MW, Cohen LT, et al. Consensus panel on a cochlear coordinate system applicable in histologic, physiologic, and radiologic studies of the human cochlea. Otol Neurotol. 2010;31(5):722–730.',
+      'Verbist BM, Skinner MW, Cohen LT, Leake PA, James C, Boëx C, Holden TA, Finley CC, Roland PS, Roland JT Jr, Haller M, Patrick JF, Jolly CN, Faltys MA, Briaire JJ, Frijns JH. Consensus panel on a cochlear coordinate system applicable in histologic, physiologic, and radiologic studies of the human cochlea. Otol Neurotol. 2010;31(5):722–730.',
     url: 'https://doi.org/10.1097/MAO.0b013e3181d279e0',
-    verified: 'bibliographic',
+    verified: 'values-from-full-text',
   },
   greenwood1990: {
     id: 'greenwood1990',
@@ -267,6 +267,48 @@ export const REFERENCES = {
     citation:
       'Ishai R, Kamakura T, Nadol JB Jr. Abnormal tectorial membranes in sensorineural hearing loss: a human temporal bone study. Otol Neurotol. 2019;40(7):e732–e738.',
     url: 'https://doi.org/10.1097/MAO.0000000000002286',
+    verified: 'values-from-abstract',
+  },
+  anschuetz2019: {
+    id: 'anschuetz2019',
+    citation:
+      'Anschuetz L, Alicandri-Ciufelli M, Wimmer W, Bonali M, Caversaccio M, Presutti L. The endoscopic anatomy of the cochlear hook region and fustis: surgical implications. Acta Otorhinolaryngol Ital. 2019;39(5):353–357.',
+    url: 'https://doi.org/10.14639/0392-100X-2388',
+    verified: 'values-from-full-text',
+  },
+  helpard2021: {
+    id: 'helpard2021',
+    citation:
+      'Helpard L, Li H, Rohani SA, Rask-Andersen H, Ladak HM, Agrawal S. Three-dimensional modeling and measurement of the human cochlear hook region: considerations for tonotopic mapping. Otol Neurotol. 2021;42(6):e658–e665.',
+    url: 'https://doi.org/10.1097/MAO.0000000000003065',
+    verified: 'values-from-abstract',
+  },
+  pietsch2017: {
+    id: 'pietsch2017',
+    citation:
+      'Pietsch M, Aguirre Dávila L, Erfurt P, Avci E, Lenarz T, Kral A. Spiral form of the human cochlea results from spatial constraints. Sci Rep. 2017;7(1):7500.',
+    url: 'https://doi.org/10.1038/s41598-017-07795-4',
+    verified: 'values-from-full-text',
+  },
+  atturo2014rw: {
+    id: 'atturo2014rw',
+    citation:
+      'Atturo F, Barbara M, Rask-Andersen H. Is the human round window really round? An anatomic study with surgical implications. Otol Neurotol. 2014;35(8):1354–1360.',
+    url: 'https://doi.org/10.1097/MAO.0000000000000332',
+    verified: 'values-from-abstract',
+  },
+  okuno1988: {
+    id: 'okuno1988',
+    citation:
+      'Okuno H, Sando I. Anatomy of the round window. A histopathological study with a graphic reconstruction method. Acta Otolaryngol. 1988;106(1–2):55–63.',
+    url: 'https://doi.org/10.3109/00016488809107371',
+    verified: 'values-from-abstract',
+  },
+  cornwall2021: {
+    id: 'cornwall2021',
+    citation:
+      'Cornwall HL, Marway PS, Bance M. A micro-computed tomography study of round window anatomy and implications for atraumatic cochlear implant insertion. Otol Neurotol. 2021;42(2):327–334.',
+    url: 'https://doi.org/10.1097/MAO.0000000000002924',
     verified: 'values-from-abstract',
   },
 } satisfies Record<string, Reference>
