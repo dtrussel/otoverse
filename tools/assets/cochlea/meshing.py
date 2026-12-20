@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .canal import profile_points
 from .params import ANGULAR_STEP_DEG, p
 from .spiral import Spiral
 
@@ -142,7 +143,7 @@ def sweep(
         skew = a0[None, :] + (np.arange(k) / k)[:, None] * (t0 - a0[None, :])
 
         def skewed(row: np.ndarray):
-            flat = [[pt for seg in profile_fn(spiral, float(a)) for pt in seg][j] for j, a in enumerate(row)]
+            flat = [profile_points(profile_fn(spiral, float(a)))[j] for j, a in enumerate(row)]
             cut = np.cumsum([0, *seg_sizes])
             return [flat[cut[q] : cut[q + 1]] for q in range(len(seg_sizes))]
 
@@ -169,7 +170,7 @@ def sweep(
         er = np.array([math.cos(t), math.sin(t), 0.0])
         ez = np.array([0.0, 0.0, 1.0])
         k = i * ring
-        flat = [pt for seg in prof for pt in seg]
+        flat = profile_points(prof)
         perim = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(np.array(flat), axis=0), axis=1))])
         perim = perim / (perim[-1] or 1.0)
         for j, (u, v) in enumerate(flat):
@@ -182,7 +183,7 @@ def sweep(
     tris: list[tuple[int, int, int]] = []
     hints: list[np.ndarray] = []
     for i in range(steps - 1):
-        flat = np.array([pt for seg in profiles[i] for pt in seg])
+        flat = np.array(profile_points(profiles[i]))
         area = np.sum(flat[:, 0] * np.roll(flat[:, 1], -1) - np.roll(flat[:, 0], -1) * flat[:, 1])
         er = np.array([math.cos(ts[i]), math.sin(ts[i]), 0.0])
         ez = np.array([0.0, 0.0, 1.0])

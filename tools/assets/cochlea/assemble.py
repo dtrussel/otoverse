@@ -31,6 +31,7 @@ from .canal import (
     section,
     section_extent,
     hook_start,
+    polyline_length,
     round_window,
 )
 from .capsule import Capsule, _ray_hits
@@ -188,7 +189,9 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     window = round_window(spiral)
 
     geometries: dict[str, Geometry] = {
-        # It ends at the round window: swept from the window's oblique plane.
+        # It ends at the round window: swept from the window's oblique plane. The regular rings
+        # start 1 deg past the plane's last crossing, so every point of the oblique start has a
+        # step of its own (a point starting at t0 itself would give zero-length edges).
         "scala-tympani": sweep(
             spiral, profile_scala_tympani, max(window.angles) + deg(1.0), t_part, start_angles=window.angles
         ),
@@ -198,7 +201,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "osseous-spiral-lamina": sweep(spiral, profile_osl, t_hook, t_part),
         "helicotrema": sweep(spiral, profile_full, t_part, theta_max),
         # Over the scala tympani's cut, a contact gap outside it.
-        "round-window": slab(window.membrane(), window.normal, p("contact_gap"), p("min_drawn_thickness")),
+        "round-window": slab(window.membrane(), window.normal, window.gap, window.thickness),
         "modiolus": modiolus.housing(),
         "otic-capsule": capsule.geometry(),
         "spiral-ligament": sweep(spiral, profile_spiral_ligament, t_hook, theta_max),
@@ -274,16 +277,13 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     # Keep in step with the overview pose in src/content/views.ts (position x 13, z 15).
     facing = math.degrees(math.atan2(-15.0, 13.0))
 
-    window_centre = window.centre + window.normal * (
-        p("contact_gap") + 0.5 * p("min_drawn_thickness")
-    )
     t_hel = math.degrees((t_part + theta_max) / 2)
     _, h_hel, _ = wh(t_hel)
     anchors = {
         **{name: canal_anchor(name, t) for name, t in CANAL_LABEL_ANGLES_DEG.items()},
         "helicotrema": anchor(t_hel, 0.0, h_hel),
         # The middle of the membrane, at 0 deg.
-        "round-window": [float(x) for x in snap(ocf_to_gltf(window_centre)[0], 4)],
+        "round-window": [float(x) for x in snap(ocf_to_gltf(window.drawn_centre)[0], 4)],
         # On the flank of its base, below the basal turn and facing the default camera (its core
         # holds the cochlear nerve).
         "modiolus": axial(modiolus.radius_at(deg(facing % 360.0), 0.5 * modiolus.z_bot), facing, 0.5 * modiolus.z_bot),
@@ -361,10 +361,10 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "spiralDecayB_perRad": round(spiral.b, 5),
         "turns": round(p("angular_length") / 360.0, 3),
         "basalTurnDiameterModel_mm": round(float(spiral.lateral_radius(0.0) + spiral.lateral_radius(math.pi)), 3),
-        "lateralWallLengthToHelicotrema_mm": round(float(np.linalg.norm(np.diff(lateral, axis=0), axis=1).sum()), 2),
+        "lateralWallLengthToHelicotrema_mm": round(polyline_length(lateral), 2),
         # The whole membrane, hook included: the tonotopic map spans it (Agrawal et al. 2026).
-        "basilarMembraneLength_mm": round(float(np.linalg.norm(np.diff(bm_mid, axis=0), axis=1).sum()), 2),
-        "hookBasilarMembraneLength_mm": round(float(np.linalg.norm(np.diff(hook_mid, axis=0), axis=1).sum()), 2),
+        "basilarMembraneLength_mm": round(polyline_length(bm_mid), 2),
+        "hookBasilarMembraneLength_mm": round(polyline_length(hook_mid), 2),
         "hookAngularExtent_deg": round(math.degrees(-t_hook), 1),
         "modelHeight_mm": round(float(all_points[:, 2].max() - all_points[:, 2].min()), 2),
         "partitionAngularLength_deg": round(math.degrees(t_part), 1),

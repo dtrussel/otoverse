@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -25,6 +26,11 @@ from .spiral import Spiral
 # --------------------------------------------------------------------------
 
 Profile = list[list[tuple[float, float]]]
+
+
+def profile_points(profile: Profile) -> list[tuple[float, float]]:
+    """A profile's points, segment after segment: one ring of a sweep."""
+    return [pt for seg in profile for pt in seg]
 
 
 def _arc(a0: float, a1: float, n: int, w: float, h: float) -> list[tuple[float, float]]:
@@ -131,8 +137,18 @@ def basilar_membrane_midline(spiral: Spiral, ts: np.ndarray) -> np.ndarray:
     return np.array(out)
 
 
-def _length(points: np.ndarray) -> float:
+def polyline_length(points: np.ndarray) -> float:
+    """The length of a polyline through the given points."""
     return float(np.linalg.norm(np.diff(points, axis=0), axis=1).sum())
+
+
+def bisect(below: Callable[[float], bool], lo: float, hi: float, iterations: int) -> tuple[float, float]:
+    """Narrows [lo, hi] by halving it ``iterations`` times about where ``below`` turns from true
+    (at lo) to false (at hi)."""
+    for _ in range(iterations):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if below(mid) else (lo, mid)
+    return lo, hi
 
 
 @functools.lru_cache(maxsize=None)
@@ -141,14 +157,12 @@ def hook_start(spiral: Spiral) -> float:
     along its middle, lies hook_length basal to 0 deg."""
 
     def length(t0: float) -> float:
-        return _length(basilar_membrane_midline(spiral, np.linspace(t0, 0.0, 200)))
+        return polyline_length(basilar_membrane_midline(spiral, np.linspace(t0, 0.0, 200)))
 
-    lo, hi = -math.pi / 2, 0.0
+    lo = -math.pi / 2
     if not (length(lo) > p("hook_length")):
         raise ValueError("the hook is longer than a quarter turn")
-    for _ in range(50):
-        mid = 0.5 * (lo + hi)
-        lo, hi = (lo, mid) if length(mid) < p("hook_length") else (mid, hi)
+    lo, hi = bisect(lambda t: not (length(t) < p("hook_length")), lo, 0.0, 50)
     return 0.5 * (lo + hi)
 
 
@@ -429,6 +443,21 @@ class RoundWindow:
     half_long: float
     half_short: float
 
+    @property
+    def gap(self) -> float:
+        """How far outside the cut the membrane is drawn: a contact gap."""
+        return p("contact_gap")
+
+    @property
+    def thickness(self) -> float:
+        """The drawn membrane's thickness."""
+        return p("min_drawn_thickness")
+
+    @property
+    def drawn_centre(self) -> np.ndarray:
+        """The middle of the drawn membrane: on its centre line, halfway through its thickness."""
+        return self.centre + self.normal * (self.gap + 0.5 * self.thickness)
+
     def membrane(self) -> np.ndarray:
         """The membrane's edge: a ring of OCF points on the plane."""
         a = np.linspace(0.0, 2 * math.pi, MEMBRANE_SAMPLES, endpoint=False)
@@ -440,7 +469,7 @@ class RoundWindow:
 
 
 def _flat_scala_tympani(spiral: Spiral, t: float) -> list[tuple[float, float]]:
-    return [pt for seg in profile_scala_tympani(spiral, t) for pt in seg]
+    return profile_points(profile_scala_tympani(spiral, t))
 
 
 def scala_tympani_centre(spiral: Spiral, t: float) -> np.ndarray:
@@ -458,12 +487,9 @@ def _plane_crossings(spiral: Spiral, point: np.ndarray, normal: np.ndarray) -> t
         def side(t: float) -> float:
             return float(normal @ (spiral.point(t, *_flat_scala_tympani(spiral, t)[j]) - point))
 
-        lo, hi = -reach, reach
-        if not (side(lo) > 0 > side(hi)):
+        if not (side(-reach) > 0 > side(reach)):
             raise ValueError("the round window's plane misses the scala tympani")
-        for _ in range(40):
-            mid = 0.5 * (lo + hi)
-            lo, hi = (mid, hi) if side(mid) > 0 else (lo, mid)
+        lo, hi = bisect(lambda t: side(t) > 0, -reach, reach, 40)
         out.append(0.5 * (lo + hi))
     return tuple(out)
 
@@ -494,12 +520,11 @@ def _inscribed_ellipse(poly: np.ndarray, aspect: float, margin: float) -> tuple[
     a = np.linspace(0.0, 2 * math.pi, MEMBRANE_SAMPLES, endpoint=False)
 
     def size(cx: float, cy: float) -> float:
-        lo, hi = 0.0, float(np.ptp(poly[:, 1]))
-        for _ in range(20):
-            mid = 0.5 * (lo + hi)
-            pts = np.column_stack([cx + mid / aspect * np.cos(a), cy + mid * np.sin(a)])
-            lo, hi = (mid, hi) if _clearance(poly, pts).min() >= margin else (lo, mid)
-        return lo
+        def fits(r: float) -> bool:
+            pts = np.column_stack([cx + r / aspect * np.cos(a), cy + r * np.sin(a)])
+            return bool(_clearance(poly, pts).min() >= margin)
+
+        return bisect(fits, 0.0, float(np.ptp(poly[:, 1])), 20)[0]
 
     (x0, x1), (y0, y1) = (float(poly[:, 0].min()), float(poly[:, 0].max())), (float(poly[:, 1].min()), float(poly[:, 1].max()))
     best = (0.0, 0.5 * (x0 + x1), 0.5 * (y0 + y1))
