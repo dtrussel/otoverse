@@ -7,8 +7,8 @@ content) ships as files that GitHub Pages can serve.
                  offline (Python)                         runtime (browser)
  ┌────────────────────────────────────┐     ┌──────────────────────────────────────────┐
  │ tools/assets/generate_cochlea.py   │     │ src/content   text, refs, views, manifest│
- │  parameters (sourced/illustrative) │──┬─▶│ src/domain    pure logic (reducer, …)    │
- │  → parametric meshes               │  │  │ src/scene     R3F: model, labels, camera │
+ │  + cochlea/ package (params, canal,│──┬─▶│ src/domain    pure logic (reducer, …)    │
+ │  core, capsule…) → parametric mesh │  │  │ src/scene     R3F: model, labels, camera │
  └────────────────────────────────────┘  │  │ src/ui        panels, controls           │
    public/models/cochlea.glb ◀───────────┤  │ src/app       composition + state        │
    src/content/generated/*-manifest.json◀┘  └──────────────────────────────────────────┘
@@ -57,8 +57,9 @@ Adding a structure, every step (the compiler or a test catches each one you miss
 last two):
 
 1. Generator: a profile or builder, an entry in `build()`, an anchor and a section anchor
-   (`tools/assets/generate_cochlea.py`), a colour in `STRUCTURE_COLORS` (the fallback material
-   for third-party viewers) and the id in the generator test's `EXPECTED`.
+   (`tools/assets/cochlea/`, see [asset-pipeline.md](./asset-pipeline.md#generator-layout)), a
+   colour in `STRUCTURE_COLORS` (the fallback material for third-party viewers) and the id in
+   the generator test's `EXPECTED`.
 2. Content: the id in `COCHLEA_STRUCTURE_IDS` and an entry in `COCHLEA_STRUCTURES`, with its
    `cutPattern` and any of the optional facts above.
 3. Scene: its draw order in `RENDER_ORDER` (`scene/CochleaModel.tsx`).

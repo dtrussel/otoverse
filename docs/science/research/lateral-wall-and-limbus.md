@@ -3,7 +3,7 @@
 Date: 2026-12-19. Purpose: support adding the spiral ligament and stria vascularis (lateral wall
 of the cochlear duct) and the spiral limbus to the Cochlea Explorer. Conventions follow
 [references.md](../references.md) and [cochlea-model.md](../cochlea-model.md). Parameter names
-match the ones already in `tools/assets/generate_cochlea.py`.
+match the ones already in `tools/assets/cochlea/params.py`.
 
 ## Summary
 

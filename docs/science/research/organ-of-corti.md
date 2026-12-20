@@ -3,7 +3,7 @@
 Date: 2026-12-19. Purpose: support adding the organ of Corti (one sculpted solid with the
 tunnel of Corti) and the tectorial membrane to the Cochlea Explorer (#22). Conventions follow
 [references.md](../references.md) and [cochlea-model.md](../cochlea-model.md). Parameter names
-match the ones in `tools/assets/generate_cochlea.py`.
+match the ones in `tools/assets/cochlea/params.py`.
 
 ## Summary
 

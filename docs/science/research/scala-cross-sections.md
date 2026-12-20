@@ -6,7 +6,7 @@ anatomical, research-informed scala outlines that vary along the spiral. Convent
 [references.md](../references.md), [cochlea-model.md](../cochlea-model.md) and
 [spiral-ganglion-and-nerve.md](./spiral-ganglion-and-nerve.md). Angles are measured from the round
 window (0°) about the modiolar axis, as in Verbist et al. 2010, unless a row says otherwise.
-Parameter names match `tools/assets/generate_cochlea.py`.
+Parameter names match `tools/assets/cochlea/params.py`.
 
 ## Summary
 
