@@ -5,6 +5,7 @@ import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { COCHLEA_STRUCTURE_IDS } from '../content/cochleaStructures'
 import { CameraRig } from './CameraRig'
 import { CochleaModel } from './CochleaModel'
+import { effectsEnabled, effectsForced } from './effectsPolicy'
 import { createFrameBudget, isSoftwareRenderer } from './frameBudget'
 import { createFramePacer } from './framePacer'
 import { StructureLabels } from './StructureLabels'
@@ -134,13 +135,14 @@ function PacedFrames() {
 /**
  * Post-processing, unless the user prefers reduced motion, the browser renders in software, or
  * the device cannot keep up with it (then it is dropped for the rest of the session, see
- * frameBudget).
+ * frameBudget). A test can force it on (effectsPolicy).
  */
 function OptionalEffects({ software }: { software: boolean }) {
   const reducedMotion = usePrefersReducedMotion()
   const get = useThree((s) => s.get)
   const [budget] = useState(createFrameBudget)
   const [overBudget, setOverBudget] = useState(false)
+  const [forced] = useState(effectsForced)
   // Whether the frame just rendered had already requested the next one (frameloop="demand"):
   // then the next frame follows without an idle gap, and its interval is the cost of a frame.
   const continued = useRef(false)
@@ -155,7 +157,7 @@ function OptionalEffects({ software }: { software: boolean }) {
     budget.frame(performance.now(), continued.current)
     if (budget.overBudget && !overBudget) setOverBudget(true)
   })
-  if (reducedMotion || software || overBudget) return <PacedFrames />
+  if (!effectsEnabled({ reducedMotion, software, overBudget, forced })) return <PacedFrames />
   return (
     <Suspense fallback={null}>
       <Effects />
@@ -166,7 +168,8 @@ function OptionalEffects({ software }: { software: boolean }) {
 export function Viewer() {
   const dispatch = useExplorerDispatch()
   // A software rasterizer spends seconds on a frame: no multisampling and no post-processing
-  // there, the costliest parts of a frame after the model itself.
+  // there, the costliest parts of a frame after the model itself. A deliberate plainer look on
+  // such devices, not a stopgap (docs/architecture.md, Rendering).
   const [software] = useState(rendersInSoftware)
   return (
     <Canvas

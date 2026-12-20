@@ -110,8 +110,9 @@ documented transform into OCF (see roadmap).
   not count).
 - **Software rendering** (SwiftShader, llvmpipe, Microsoft Basic Render Driver: the browser's
   fallback on blocklisted GPUs and in VMs, and CI): no post-processing and no multisampling from
-  the start. Ambient occlusion and MSAA were the largest parts of a frame after the model
-  itself. A frame there still takes seconds at 1440 × 900 (CI's SwiftShader, 2 cores), and
+  the start. This plainer look is a decision, not a stopgap: devices that render in software
+  keep it. Ambient occlusion and MSAA were the largest parts of a frame after the model itself.
+  A frame there still takes seconds at 1440 × 900 (CI's SwiftShader, 2 cores), and
   Chromium keeps drawing commands coming faster than that: without pacing, a camera flight
   queued a dozen frames, and everything waiting on the GPU (the frame on screen, a screenshot,
   the next page) waited for the whole queue. So while the composer is off, `PacedFrames`
@@ -189,7 +190,13 @@ structures by clicking their cut faces (the details panel opens), and the unit t
 `cutFaceColor` and `emphasis` (`scene/structureLook.test.ts`, `scene/structureStyle.test.ts`)
 check the colour and glow the selected cap gets. The rendered pixels are not compared: under
 SwiftShader that would be brittle. Since SwiftShader is a software renderer, the E2E tests run
-without post-processing (see Rendering): `Effects.tsx` is not exercised by them.
+without post-processing (see Rendering), except `e2e/effects.spec.ts`: it sets the test-only
+switch `window.__otoverseForceEffects = true` before the page loads (Playwright
+`page.addInitScript`), which bypasses the software-rasterizer opt-out and the frame budget
+(`scene/effectsPolicy.ts`), and checks that `Effects.tsx` mounts (it marks the canvas
+`data-effects="on"`), renders a non-empty canvas and throws no page error. Only a script
+running in the page can set the flag: it is not read from the URL, so deep links cannot turn it
+on.
 
 ## Deployment
 
