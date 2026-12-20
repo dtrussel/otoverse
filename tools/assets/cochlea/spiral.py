@@ -28,21 +28,13 @@ class Spiral:
     theta_max: float
 
     @staticmethod
-    def fit(diameter_a: float, theta_max: float, apex_radius: float) -> Spiral:
-        # Solve c * (1 + e^{-b pi}) = A and c * e^{-b theta_max} = r_apex for b.
-        def residual(b: float) -> float:
-            return apex_radius * math.exp(b * theta_max) * (1 + math.exp(-b * math.pi)) - diameter_a
-
-        lo, hi = 1e-6, 2.0
-        for _ in range(200):
-            mid = 0.5 * (lo + hi)
-            if residual(mid) > 0:
-                hi = mid
-            else:
-                lo = mid
-        b = 0.5 * (lo + hi)
-        c = apex_radius * math.exp(b * theta_max)
-        return Spiral(c=c, b=b, theta_max=theta_max)
+    def from_parameters() -> Spiral:
+        """The model's spiral: its scale and decay fitted to measured lateral-wall lengths."""
+        return Spiral(
+            c=p("lateral_wall_spiral_scale"),
+            b=p("lateral_wall_spiral_decay"),
+            theta_max=math.radians(p("angular_length")),
+        )
 
     def lateral_radius(self, t: np.ndarray | float) -> np.ndarray | float:
         ts = np.asarray(t, dtype=float)

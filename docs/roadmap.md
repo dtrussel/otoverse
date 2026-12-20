@@ -9,9 +9,10 @@ information panel; tonotopy overlay; tests; CI; Pages deployment.
 
 ## M2: Scientific hardening (next)
 
-1. **Validate geometry against morphometric data.** Compare the model outputs (basilar membrane
-   length, lateral wall length, height, scala areas) with published ranges from full-text
-   sources, and record the results in `docs/science`.
+1. ✅ **Validate geometry against morphometric data** (#1). Compare the model outputs (basilar
+   membrane length, lateral wall length, height, scala areas) with published ranges from
+   full-text sources, and record the results in `docs/science`. Open: the apical turn (a
+   single log spiral tightens too fast; keyframed radii, 958°).
 2. **Verify references in full text.** Confirm author lists and exact values, and replace
    PubMed search links with DOIs.
 3. **Basal hook and round window orientation.** Model the hook region and a realistic window

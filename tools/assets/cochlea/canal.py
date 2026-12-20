@@ -69,12 +69,23 @@ class Section:
     sv_tilt: float
     bm_width: float
     bridge: float
+    crest: float  # width of the spiral ligament's basilar crest, from the membrane to the wall
     reissner: float  # angle of Reissner's membrane to the partition, radians
+
+    @property
+    def bm_lateral(self) -> float:
+        """Where the basilar membrane ends laterally, on the spiral ligament's basilar crest."""
+        return self.w - self.crest
 
     @property
     def bm_edge(self) -> float:
         """Where the basilar membrane begins: the lamina's lateral end."""
-        return self.w - self.bm_width
+        return self.bm_lateral - self.bm_width
+
+    @property
+    def bm_centre(self) -> float:
+        """The middle of the basilar membrane."""
+        return self.bm_lateral - 0.5 * self.bm_width
 
     @property
     def lip(self) -> float:
@@ -88,9 +99,13 @@ class Section:
 
     def half_thickness(self, u: float) -> float:
         """Half the partition's thickness at u: the lamina's medially, thinning smoothly over the
-        bridge to the basilar membrane's, which it keeps laterally."""
+        bridge to the basilar membrane's, which it keeps to its lateral end; over the basilar
+        crest it thickens smoothly again to the lamina's at the lateral wall."""
         if u <= self.taper_start:
             return self.lamina
+        if u >= self.bm_lateral:
+            f = min((u - self.bm_lateral) / self.crest, 1.0)
+            return self.membrane + (self.lamina - self.membrane) * f * f * (3 - 2 * f)
         if u >= self.bm_edge:
             return self.membrane
         f = (u - self.taper_start) / (self.bm_edge - self.taper_start)
@@ -104,6 +119,10 @@ class Section:
 
 
 TAPER_SAMPLES = 8  # points along the lamina's thinning edge
+CREST_SAMPLES = 6  # points along the basilar crest's thickening
+# Least width of the bridge, from the limbus's lip to the basilar membrane, as a share of the
+# membrane's width, where the canal is narrow near the apex (illustrative).
+BRIDGE_MIN_SHARE = 0.25
 
 
 @functools.lru_cache(maxsize=None)
@@ -112,6 +131,13 @@ def section(spiral: Spiral, t: float) -> Section:
     st_n, sv_n = kf("scala_tympani_exponent", t), kf("scala_vestibuli_exponent", t)
     # The basilar membrane and the bridge to the lamina have similar widths (Raufer et al. 2020).
     bm = min(kf("basilar_membrane_width", t), (1.0 - p("lamina_min_share")) * w)
+    # The basilar crest puts the membrane's middle at the measured distance from the lateral wall.
+    # The lamina keeps its least share of the canal; where the canal is too narrow for both, the
+    # bridge narrows first (to a quarter of the membrane's width), then the crest.
+    room = 2 * (1.0 - p("lamina_min_share")) * w - bm
+    crest = min(kf("lateral_wall_to_basilar_membrane", t) - 0.5 * bm, room - BRIDGE_MIN_SHARE * bm)
+    crest = max(crest, p("min_drawn_thickness"))
+    bridge = min(bm, room - crest)
     return Section(
         w=w,
         lamina=p("lamina_thickness") / 2,
@@ -123,7 +149,8 @@ def section(spiral: Spiral, t: float) -> Section:
         sv_n=sv_n,
         sv_tilt=_tilt(kf("scala_vestibuli_lateral_ratio", t), w),
         bm_width=bm,
-        bridge=bm,
+        bridge=bridge,
+        crest=crest,
         reissner=math.radians(kf("reissner_angle", t)),
     )
 
@@ -133,7 +160,7 @@ def basilar_membrane_midline(spiral: Spiral, ts: np.ndarray) -> np.ndarray:
     out = []
     for t in ts:
         sec = section(spiral, float(t))
-        out.append(spiral.point(float(t), sec.w - 0.5 * sec.bm_width, 0.0))
+        out.append(spiral.point(float(t), sec.bm_centre, 0.0))
     return np.array(out)
 
 
@@ -247,12 +274,12 @@ def _stria_inset(spiral: Spiral, t: float) -> float:
 
 
 def profile_scala_tympani(spiral: Spiral, t: float) -> Profile:
-    """The floor from the modiolar to the lateral wall; the roof is the partition, thinner under
-    the basilar membrane than under the lamina, which thins towards it."""
+    """The floor from the modiolar to the lateral wall; the roof is the partition: the basilar
+    crest, the basilar membrane, then the lamina, which thins towards the membrane."""
     sec = section(spiral, t)
-    m, e, w = sec.membrane, sec.bm_edge, sec.w
     floor = _floor(sec, math.pi, 0.0, ARC_SAMPLES)
-    return [floor, [floor[-1], (w, -m), *sec.taper(e, sec.taper_start, -1.0), floor[0]]]
+    crest = sec.taper(sec.w, sec.bm_lateral, -1.0, CREST_SAMPLES + 1)[1:]
+    return [floor, [floor[-1], *crest, *sec.taper(sec.bm_edge, sec.taper_start, -1.0), floor[0]]]
 
 
 def profile_scala_vestibuli(spiral: Spiral, t: float) -> Profile:
@@ -323,7 +350,7 @@ def _ligament_thickness(spiral: Spiral, t: float) -> float:
     )
 
 
-LIGAMENT_SAMPLES = 16
+LIGAMENT_SAMPLES = 32
 
 
 def _ligament_sides(spiral: Spiral, t: float, grow: float = 0.0):
@@ -373,7 +400,7 @@ def _ligament_below(spiral: Spiral, t: float) -> float:
 
     def lines_the_scala(a: float) -> bool:
         u, v = _wall(sec, False, a, c)
-        floor = window_floor(spiral, t, u, 0.0)
+        floor = window_floor(spiral, t, u, -WINDOW_LIGAMENT_MARGIN)
         return floor is None or v >= floor
 
     if lines_the_scala(full):
@@ -398,7 +425,9 @@ def profile_spiral_ligament(spiral: Spiral, t: float) -> Profile:
     return [inner, [inner[-1], outer[0]], outer, [outer[-1], inner[0]]]
 
 
-def bony_canal_outline(spiral: Spiral, t: float, grow: float, fill_hook: bool = False) -> list[tuple[float, float]]:
+def bony_canal_outline(
+    spiral: Spiral, t: float, grow: float, fill_hook: bool = False, samples: int = 12
+) -> list[tuple[float, float]]:
     """The canal and the spiral ligament together, grown by ``grow``: the outline of the bone's
     cavity. It hugs the canal except where the ligament lies on its lateral side. With
     ``fill_hook``, its floor rises where the scala tympani has ended: the capsule's cavity."""
@@ -408,20 +437,21 @@ def bony_canal_outline(spiral: Spiral, t: float, grow: float, fill_hook: bool = 
     above, below = math.radians(p("spiral_ligament_extent")), _ligament_below(spiral, t)
     # The rest of the wall starts past the ligament's ends, by more than the growth.
     above, below = (_beyond(sec, up, a, c + grow, 1.5 * grow) for up, a in ((True, above), (False, below)))
-    floor = _floor(sec, math.pi, below, 12, c + grow)
+    floor = _floor(sec, math.pi, below, samples, c + grow)
     if not fill_hook:
-        return [*outer, *_dome(sec, above, math.pi, 12, c + grow), *floor]
+        return [*outer, *_dome(sec, above, math.pi, samples, c + grow), *floor]
     # Where there is no scala tympani (beyond the round window's plane, past the membrane), the
     # floor rises to the plane, and no higher than just under the partition: bone fills the hook
-    # under its partition. Its last point, by the ligament's end, stays on the wall to clear it.
+    # under its partition. Its last point, by the ligament's end, stays on the wall to clear it,
+    # and the risen floor stays below it, so the outline does not zigzag there.
     window = round_window(spiral)
     beyond = window.gap + window.thickness + grow
-    lowest = -(sec.lamina + c + grow)
+    lowest = min(-(sec.lamina + c + grow), floor[-1][1])
     for k, (u, v) in enumerate(floor[:-1]):
         plane = window_floor(spiral, t, u, beyond)
         if plane is not None and v < lowest:
             floor[k] = (u, min(lowest, max(v, plane)))
-    return [*outer, *_dome(sec, above, math.pi, 12, c + grow), *floor]
+    return [*outer, *_dome(sec, above, math.pi, samples, c + grow), *floor]
 
 
 def profile_limbus(spiral: Spiral, t: float) -> Profile:
@@ -446,7 +476,19 @@ def profile_osl(spiral: Spiral, t: float) -> Profile:
 
 def profile_basilar_membrane(spiral: Spiral, t: float) -> Profile:
     sec = section(spiral, t)
-    return _plate(sec.bm_edge, sec.w * 0.995, 2 * sec.membrane)
+    return _plate(sec.bm_edge, sec.bm_lateral, 2 * sec.membrane)
+
+
+def profile_basilar_crest(spiral: Spiral, t: float) -> Profile:
+    """The spiral ligament's basilar crest: from a contact gap lateral to the basilar membrane to
+    the canal's lateral wall, a contact gap inside the partition's surfaces, which thicken from
+    the membrane's thickness to the lamina's at the wall."""
+    sec = section(spiral, t)
+    c = p("contact_gap")
+    us = np.linspace(sec.bm_lateral + c, sec.w, CREST_SAMPLES + 1)
+    upper = [(float(u), sec.half_thickness(float(u)) - c) for u in us]
+    lower = [(u, -v) for u, v in upper[::-1]]
+    return [lower, [lower[-1], upper[0]], upper, [upper[-1], lower[0]]]
 
 
 def profile_full(spiral: Spiral, t: float) -> Profile:
@@ -465,6 +507,9 @@ def profile_full(spiral: Spiral, t: float) -> Profile:
 # --------------------------------------------------------------------------
 
 MEMBRANE_SAMPLES = 64
+# The spiral ligament stops this far short of the round window's plane, inside the scala tympani,
+# so the oblique end of the scala, swept between rings, stays clear of it (rendering only).
+WINDOW_LIGAMENT_MARGIN = 0.1
 # How far either side of 0 deg the round window's plane is looked for, and stands for the end of
 # the scala tympani: it would meet the canal again in other turns.
 WINDOW_REACH = math.radians(45.0)

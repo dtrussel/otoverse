@@ -235,7 +235,8 @@ class Capsule:
         def grown_canal(spiral: Spiral, t: float) -> Profile:
             # The bony canal: the fluid spaces and the spiral ligament on their lateral side; bone
             # under the hook's partition, where the scala tympani has ended.
-            outline = bony_canal_outline(spiral, t, gap, fill_hook=True)
+            # Finely sampled, so its chords clear the round window by the hook's floor.
+            outline = bony_canal_outline(spiral, t, gap, fill_hook=True, samples=24)
             return [[*outline, outline[0]]]
 
         # Past both ends of the canal far enough to clear its end caps (the basal one at the

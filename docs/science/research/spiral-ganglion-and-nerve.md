@@ -174,7 +174,7 @@ read ourselves.
 
 ## Suggested parameters
 
-Model reference (computed from the current generator with `Spiral.fit`): the canal's inner wall
+Model reference (computed from the generator at the time, whose spiral was fitted to the A-value; it is fitted to measured lateral-wall lengths since #1): the canal's inner wall
 lies at radius 3.46 mm at 0°, 2.16 mm at 180°, 1.28 mm at 360°, 0.96 mm at 450°, 0.70 mm at 540°
 and 0.33 mm at 720°. Its mean over 0–360° (≈2.2 mm) is close to Danielian's first-turn inner
 wall (14.21 mm ÷ 2π ≈ 2.26 mm). The model's modiolus radius is capped at 1.25 mm.
