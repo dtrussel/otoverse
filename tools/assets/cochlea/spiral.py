@@ -9,6 +9,12 @@ import numpy as np
 
 from .params import kf, p
 
+def smoothstep(x: np.ndarray | float) -> np.ndarray:
+    """0 below 0, 1 above 1, and the cubic 3x^2 - 2x^3 in between: a smooth blend."""
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
 # --------------------------------------------------------------------------
 # Spiral model
 # --------------------------------------------------------------------------

@@ -119,7 +119,8 @@ def sweep(
     step_deg: float = ANGULAR_STEP_DEG,
     uv_span: tuple[float, float] | None = None,
     start_angles: tuple[float, ...] | None = None,
-    fine: tuple[float, float] | None = None,
+    fine_until: float | None = None,
+    fine_step_deg: float | None = None,
 ) -> Geometry:
     """Sweep a (possibly angle-dependent) profile along the spiral from t0 to t1.
 
@@ -131,19 +132,21 @@ def sweep(
     own angle and the points come together at t0 over the first rings: an oblique start, its cap
     a ring of points at different angles.
 
-    With ``fine`` (an angle and a step in degrees), the rings from t0 to that angle are that step
-    apart: for a stretch where the profile changes fast."""
+    With ``fine_until`` (an angle in radians, like t0 and t1) and ``fine_step_deg`` (degrees, like
+    ``step_deg``), the rings from t0 to that angle are that step apart: for a stretch where the
+    profile changes fast."""
 
     def rings(a: float, b: float, step: float) -> np.ndarray:
         return np.linspace(a, b, max(2, int(math.ceil(math.degrees(b - a) / step)) + 1))
 
-    if fine is None:
+    if fine_until is None:
         ts = rings(t0, t1, step_deg)
     else:
-        until, fine_step = fine
-        if not (t0 < until < t1):
+        if fine_step_deg is None:
+            raise ValueError("a fine stretch needs its step")
+        if not (t0 < fine_until < t1):
             raise ValueError("the fine stretch must end inside the sweep")
-        ts = np.concatenate([rings(t0, until, fine_step), rings(until, t1, step_deg)[1:]])
+        ts = np.concatenate([rings(t0, fine_until, fine_step_deg), rings(fine_until, t1, step_deg)[1:]])
     steps = len(ts)
     profiles = [profile_fn(spiral, t) for t in ts]
     seg_sizes = [len(seg) for seg in profiles[0]]
@@ -324,11 +327,6 @@ def surface_relief(points: np.ndarray) -> np.ndarray:
     # The plain sum mostly stays near zero; a soft saturation spreads it over the range without
     # creasing it.
     return np.tanh(p("surface_relief_gain") * (np.sin(np.asarray(points, dtype=float) @ waves.T + phases) @ weights))
-
-
-def _smoothstep(x: np.ndarray) -> np.ndarray:
-    x = np.clip(x, 0.0, 1.0)
-    return x * x * (3 - 2 * x)
 
 
 def _inward(g: Geometry) -> Geometry:

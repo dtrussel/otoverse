@@ -209,7 +209,10 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "otic-capsule": capsule.geometry(),
         # The ligament on the lateral wall and its basilar crest, which holds the membrane.
         "spiral-ligament": _merge(
-            [sweep(spiral, profile_spiral_ligament, t_hook, theta_max), sweep(spiral, profile_basilar_crest, t_hook, t_part - CREST_END_TRIM)]
+            [
+                sweep(spiral, profile_spiral_ligament, t_hook, theta_max),
+                sweep(spiral, profile_basilar_crest, t_hook, t_part - CREST_END_TRIM),
+            ]
         ),
         "stria-vascularis": sweep(spiral, profile_stria, *duct),
         "spiral-limbus": sweep(spiral, profile_limbus, t_hook, t_part),

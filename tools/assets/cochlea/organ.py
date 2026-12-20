@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .canal import CREST_SAMPLES, Profile, _dome, _limbus, _offset_polyline, _reissner_meets, _stria_inset, hook_start, section
+from .canal import Profile, _dome, _limbus, _offset_polyline, _reissner_meets, _stria_inset, hook_start, section
 from .meshing import Geometry, _inward, _merge, sweep
 from .params import kf, p
 from .spiral import Spiral
@@ -252,7 +252,7 @@ def profile_scala_media(spiral: Spiral, t: float) -> Profile:
     around[0] = (around[0][0], max(around[0][1], sec.half_thickness(around[0][0])))
     floor = [*sec.taper(sec.lip + c, around[0][0])[:-1], around[0]]
     # Along the basilar membrane, then up the basilar crest to the stria.
-    crest = [(u, v + c) for u, v in sec.taper(sec.bm_lateral, sec.w - d, n=CREST_SAMPLES + 1)]
+    crest = [(u, v + c) for u, v in sec.crest_surface(sec.bm_lateral, sec.w - d)]
     outer = [around[-1], *crest]
     # Up the lateral wall from the crest, which there stands above the wall's foot.
     lateral = [outer[-1], *_dome(sec, 0.0, a_top, 11, -d)[1:]]
