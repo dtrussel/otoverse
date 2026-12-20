@@ -114,9 +114,9 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     ],
     geometry: {
       status: 'illustrative',
-      note: "A triangle over the basilar membrane and the bridge to the lamina, under a straight Reissner's membrane. Its size and the membrane's angle are illustrative: no human measurement was found (the scala media is measured together with the scala vestibuli). The organ of Corti and the tectorial membrane are not modelled.",
+      note: "A triangle over the basilar membrane and the bridge to the lamina, under a straight Reissner's membrane. Its shape and the membrane's angle are illustrative: no per-angle human measurement was found (the scala media is measured together with the scala vestibuli). Its volume, about 8 mm³, lies within the range of 31 reconstructed human ducts (Morita 2009), above that of a smaller series (Kanaris 2026).",
     },
-    references: [],
+    references: ['morita2009', 'kanaris2026'],
     defaultDisplay: { visible: true, opacity: 0.85 },
   },
   'scala-tympani': {
@@ -158,7 +158,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     ],
     geometry: {
       status: 'research-informed',
-      note: 'About 0.13 mm wide at the base to 0.42 mm at the apex, after one human specimen (Liu 2015); the widening is confirmed by Raufer 2020. Drawn 0.03 mm thick (the real membrane is far thinner). It runs 2.38 mm past the round window into the basal hook, as measured in 100 cochleae (Agrawal 2026); the curve and height of the hook are illustrative. Frequencies use the Greenwood (1990) human function applied by relative length along the modelled membrane, hook included.',
+      note: 'About 0.13 mm wide at the base to 0.42 mm at the apex, after one human specimen (Liu 2015); the widening is confirmed by Raufer 2020. Drawn 0.03 mm thick (the real membrane is far thinner). It runs 2.38 mm past the round window into the basal hook, and its middle lies 0.44–0.63 mm inside the lateral wall, as measured in 100 cochleae (Agrawal 2026); the curve and height of the hook are illustrative. Its modelled length, about 33 mm with the hook, lies within the measured human range. Frequencies use the Greenwood (1990) human function applied by relative length along the modelled membrane, hook included.',
     },
     references: [
       'liu2015bm',
@@ -277,9 +277,9 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'In cochlear otosclerosis the spiral ligament can become scarred (hyalinized), together with atrophy of the stria vascularis and sensorineural hearing loss.',
     geometry: {
       status: 'illustrative',
-      note: 'A crescent on the outer side of the canal, thickest at the partition. Its thickness is illustrative: no human measurement was found. The spiral prominence is not modelled.',
+      note: 'A crescent on the outer side of the canal, thickest at the partition, and a thin basilar crest reaching in from the lateral wall to the basilar membrane, whose middle thus lies 0.44–0.63 mm inside the wall, as measured in 100 cochleae (Agrawal 2026). The thicknesses are illustrative: no human measurement was found. The spiral prominence is not modelled.',
     },
-    references: ['liu2017', 'spicer1996', 'doherty2004'],
+    references: ['liu2017', 'spicer1996', 'doherty2004', 'agrawal2026'],
     defaultDisplay: { visible: true, opacity: 0.35 },
   },
   'stria-vascularis': {

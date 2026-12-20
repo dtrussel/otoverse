@@ -17,7 +17,7 @@ describe('structure list and information panel', () => {
   it('shows model facts until a structure is selected', () => {
     renderPanels()
     expect(screen.getByRole('complementary', { name: 'About this model' })).toBeTruthy()
-    expect(screen.getByText('9.23 mm')).toBeTruthy()
+    expect(screen.getByText(/^929° \(/)).toBeTruthy()
   })
 
   it('opens the details of the structure chosen in the list', () => {

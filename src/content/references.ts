@@ -318,6 +318,20 @@ export const REFERENCES = {
     url: 'https://doi.org/10.1007/s00276-011-0896-5',
     verified: 'values-from-abstract',
   },
+  kanaris2026: {
+    id: 'kanaris2026',
+    citation:
+      'Kanaris AA, Xiao AY, Biswas E, Lekovic GP, Go JL, Cai SS, Ishii M, House JW, Lopez IA, Ishiyama GP, Ishiyama A. Temporal bone 3D reconstruction and analysis of endolymph volume in Meniere disease. Otol Neurotol. 2026;47(2):e447–e454.',
+    url: 'https://doi.org/10.1097/MAO.0000000000004689',
+    verified: 'values-from-full-text',
+  },
+  morita2009: {
+    id: 'morita2009',
+    citation:
+      'Morita N, Kariya S, Farajzadeh Deroee A, Cureoglu S, Nomiya S, Nomiya R, Harada T, Paparella MM. Membranous labyrinth volumes in normal ears and Ménière disease: a three-dimensional reconstruction study. Laryngoscope. 2009;119(11):2216–2220.',
+    url: 'https://doi.org/10.1002/lary.20723',
+    verified: 'values-from-full-text',
+  },
 } satisfies Record<string, Reference>
 
 export type ReferenceId = keyof typeof REFERENCES
