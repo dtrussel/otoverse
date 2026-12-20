@@ -110,8 +110,13 @@ documented transform into OCF (see roadmap).
   not count).
 - **Software rendering** (SwiftShader, llvmpipe, Microsoft Basic Render Driver: the browser's
   fallback on blocklisted GPUs and in VMs, and CI): no post-processing and no multisampling from
-  the start. A frame there takes about a second at 1440 × 900, of which ambient occlusion and
-  MSAA were the largest parts after the model itself.
+  the start. Ambient occlusion and MSAA were the largest parts of a frame after the model
+  itself. A frame there still takes seconds at 1440 × 900 (CI's SwiftShader, 2 cores), and
+  Chromium keeps drawing commands coming faster than that: without pacing, a camera flight
+  queued a dozen frames, and everything waiting on the GPU (the frame on screen, a screenshot,
+  the next page) waited for the whole queue. So while the composer is off, `PacedFrames`
+  (`Viewer`) draws a frame only once the GPU has finished the last one (`scene/framePacer.ts`,
+  a WebGL fence); a flight then draws fewer frames, each where the camera is by then.
 - Translucent shells (`scala-*`) use `depthWrite = false` and a fixed `renderOrder`
   (inner opaque structures first). Only opaque meshes receive shadows to avoid acne.
 - Shells below 20 % opacity let the pointer through, so inner structures stay selectable.
@@ -120,7 +125,9 @@ documented transform into OCF (see roadmap).
 - **Mid-modiolar section**: structure materials clip with one plane from the manifest
   (`section`, `content/section.ts`; needs `gl.localClippingEnabled`). `scene/SectionCaps.tsx`
   draws the cut faces solid with the stencil-capping technique (needs a stencil buffer and
-  closed, consistently wound meshes, which the generator tests). Raycasting ignores clipping,
+  closed, consistently wound meshes, which the generator tests). Each cap is a quad of the
+  plane only as large as its structure's bounds (`scene/capGeometry.ts`): the stencil trims it
+  anyway, but every pixel of it is shaded, which a software renderer pays for in full. Raycasting ignores clipping,
   so `CochleaModel` skips hits on the clipped side and picks a cut face by the same parity test
   the caps use (`scene/sectionPick.ts`). Shells below 20 % opacity get no cap, like picking,
   except structures whose content asks for a `solidCutFace` (the otic capsule): their cut face

@@ -2,14 +2,27 @@ import { expect, test, type Page } from '@playwright/test'
 
 /**
  * Clicks the scene just left of a structure's label, on the structure itself. Labels follow
- * the camera, so it first waits until the label has stopped moving.
+ * the camera, so it first waits until the label has stopped moving. A slow renderer can hold
+ * animation frames back for seconds; a label that did not move because no frame ran has not
+ * stopped, so a few frames must have run between the two looks.
  */
 async function clickBesideLabel(page: Page, name: string) {
   const label = page.getByRole('button', { name: `Select ${name}` })
+  const frames = (n: number) =>
+    page.evaluate(
+      (n) =>
+        new Promise<void>((done) => {
+          const step = (left: number) =>
+            left === 0 ? done() : requestAnimationFrame(() => step(left - 1))
+          step(n)
+        }),
+      n,
+    )
   await expect
     .poll(async () => {
       const a = await label.boundingBox()
       await page.waitForTimeout(250)
+      await frames(3)
       const b = await label.boundingBox()
       return Math.abs(a!.x - b!.x) + Math.abs(a!.y - b!.y)
     })

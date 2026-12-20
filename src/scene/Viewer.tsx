@@ -6,6 +6,7 @@ import { COCHLEA_STRUCTURE_IDS } from '../content/cochleaStructures'
 import { CameraRig } from './CameraRig'
 import { CochleaModel } from './CochleaModel'
 import { createFrameBudget, isSoftwareRenderer } from './frameBudget'
+import { createFramePacer } from './framePacer'
 import { StructureLabels } from './StructureLabels'
 import { isDrawn } from './structureStyle'
 
@@ -112,6 +113,25 @@ function rendersInSoftware(): boolean {
 }
 
 /**
+ * Draws the scene in place of R3F's default render (a frame callback with a priority takes it
+ * over), but only once the GPU has finished the previous frame (framePacer); until then the
+ * frame is asked for again. The effect composer draws the frames instead while it is shown.
+ */
+function PacedFrames() {
+  const gl = useThree((s) => s.gl)
+  const [pacer] = useState(() => createFramePacer(gl.getContext() as WebGL2RenderingContext))
+  useFrame(({ scene, camera, invalidate }) => {
+    if (!pacer.ready()) {
+      invalidate()
+      return
+    }
+    gl.render(scene, camera)
+    pacer.submitted()
+  }, 1)
+  return null
+}
+
+/**
  * Post-processing, unless the user prefers reduced motion, the browser renders in software, or
  * the device cannot keep up with it (then it is dropped for the rest of the session, see
  * frameBudget).
@@ -135,7 +155,7 @@ function OptionalEffects({ software }: { software: boolean }) {
     budget.frame(performance.now(), continued.current)
     if (budget.overBudget && !overBudget) setOverBudget(true)
   })
-  if (reducedMotion || software || overBudget) return null
+  if (reducedMotion || software || overBudget) return <PacedFrames />
   return (
     <Suspense fallback={null}>
       <Effects />
