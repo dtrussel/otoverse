@@ -106,6 +106,7 @@ export function CochleaModel() {
   const { display, selected, hovered, showTonotopy, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
   const invalidate = useThree((s) => s.invalidate)
+  const gl = useThree((s) => s.gl)
   const [probe, setProbe] = useState<{ point: [number, number, number]; text: string } | null>(null)
 
   useEffect(() => {
@@ -136,9 +137,12 @@ export function CochleaModel() {
       material.clippingPlanes = clipping
       material.clipShadows = true
     }
+    // What casts the shadows may have changed (the shadow map is not redrawn every frame, see
+    // Viewer).
+    gl.shadowMap.needsUpdate = true
     // Materials were mutated outside React: request a frame (frameloop="demand").
     invalidate()
-  }, [structures, display, selected, hovered, showTonotopy, showSection, invalidate])
+  }, [structures, display, selected, hovered, showTonotopy, showSection, gl, invalidate])
 
   /**
    * The nearest thing the user can see under the pointer. Faint shells are passed through, and

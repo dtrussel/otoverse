@@ -92,7 +92,10 @@ documented transform into OCF (see roadmap).
 
 - `@react-three/drei` `CameraControls` for orbit/pan/zoom and animated view transitions.
 - Procedural `Environment` built from `Lightformer`s (no HDR download, works offline), a warm
-  shadow-casting key light, a cool rim light and `ContactShadows`.
+  shadow-casting key light, a cool rim light and `ContactShadows`. Lights and model stay put
+  while the camera moves, so neither shadow is drawn every frame: the key light's shadow map is
+  redrawn when the structures' Display or the section changes (`CochleaModel`), the ground
+  shadow when the structures drawn or the section change (`GroundShadow` in `Viewer`).
 - **Materials** come from each structure's `tissue` (`bone`, `fluid`, `membrane`,
   `soft-tissue`; `scene/structureLook.ts`): a physically based response per tissue, and a
   colour tinted toward the tissue while keeping the key colour's hue. Selected and hovered
@@ -102,8 +105,13 @@ documented transform into OCF (see roadmap).
   ignores clipping planes), depth of field focused on the orbit target, ACES tone mapping and
   SMAA. The composer's output is opaque, so it draws the page's gradient as the scene
   background. It is skipped under `prefers-reduced-motion` and dropped for the session when the
-  frame budget (`scene/frameBudget.ts`) sees a median below 40 fps during continuous rendering;
-  idle gaps of on-demand rendering do not count.
+  frame budget (`scene/frameBudget.ts`) sees a median below 40 fps during continuous rendering
+  (frames the previous frame requested, however far apart; idle gaps of on-demand rendering do
+  not count).
+- **Software rendering** (SwiftShader, llvmpipe, Microsoft Basic Render Driver: the browser's
+  fallback on blocklisted GPUs and in VMs, and CI): no post-processing and no multisampling from
+  the start. A frame there takes about a second at 1440 × 900, of which ambient occlusion and
+  MSAA were the largest parts after the model itself.
 - Translucent shells (`scala-*`) use `depthWrite = false` and a fixed `renderOrder`
   (inner opaque structures first). Only opaque meshes receive shadows to avoid acne.
 - Shells below 20 % opacity let the pointer through, so inner structures stay selectable.
@@ -173,7 +181,8 @@ Selection highlighting on a textured cut face is checked in two halves: the E2E 
 structures by clicking their cut faces (the details panel opens), and the unit tests of
 `cutFaceColor` and `emphasis` (`scene/structureLook.test.ts`, `scene/structureStyle.test.ts`)
 check the colour and glow the selected cap gets. The rendered pixels are not compared: under
-SwiftShader with post-processing that would be brittle.
+SwiftShader that would be brittle. Since SwiftShader is a software renderer, the E2E tests run
+without post-processing (see Rendering): `Effects.tsx` is not exercised by them.
 
 ## Deployment
 
