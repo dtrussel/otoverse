@@ -67,7 +67,7 @@ estimated them from synchrotron imaging of a matched cochlea.
 
 | #   | Claim                                                                                                                                                                                        | Source         | Verification                     |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------------- |
-| T1  | Acellular, mostly type II collagen and α- and β-tectorin; attached medially to the spiral limbus through a dense matrix bound to the interdental cells. **Mouse**                            | Andrade 2016   | values-from-abstract             |
+| T1  | Acellular, mostly type II collagen and α- and β-tectorin; attached medially to the spiral limbus through a dense matrix bound to the interdental cells. **Mouse**                            | Andrade 2016   | values-from-full-text            |
 | T2  | **Human**: the tectorial membrane–limbus attachment lies above the moving soft-tissue bridge at the base, not above fixed bone                                                               | Raufer 2019    | values-from-abstract             |
 | T3  | **Human**: the distal (lateral) attachment to the reticular lamina is a "marginal net", extended through marginal pillars; stereocilia imprints reach the distal end of the marginal pillars | Glueckert 2005 | values-from-abstract             |
 | T4  | **Human**: the TM and the inner hair cells' cuticular plates stay parallel along the cochlea, the cilia at a right angle to the TM                                                           | Giese 2024     | values-from-full-text            |
@@ -135,3 +135,9 @@ at the generator's keyframe angles (0, 180, 360, 540, 720, 929°), holding the e
 - Absolute height and width of the human organ of Corti (only plotted in Giese 2024, Fig. 3).
 - Human tectorial membrane width and thickness, and how they change from base to apex.
 - Giese 2024 and Jang 2026 each rest on one specimen per method.
+
+## Update: full-text audit (2026-12-20)
+
+Andrade 2016 (T1) was read as its NIH author manuscript (PMC4805521). Glueckert 2005 now links
+its DOI (doi:10.1080/00016480510028537, from its Crossref record). Raufer 2019 remains
+abstract-only. See [references.md](../references.md#full-text-not-read).
