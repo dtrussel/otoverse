@@ -51,7 +51,8 @@ class Spiral:
         return np.clip(np.asarray(t) / self.theta_max, 0.0, 1.0)
 
     def half_width(self, t: np.ndarray | float) -> np.ndarray:
-        """Half the canal's radial width: from its keyframes, capped by the room near the apex."""
+        """Half the canal's radial width: from its keyframes, capped near the apex so that the canal is
+        at most 80 % of the lateral-wall radius wide (canal_width's note)."""
         ts = np.asarray(t, dtype=float)
         w = np.vectorize(lambda x: 0.5 * kf("canal_width", x), otypes=[float])(ts)
         return np.minimum(w, 0.4 * self.lateral_radius(ts))

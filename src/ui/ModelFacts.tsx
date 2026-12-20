@@ -7,7 +7,7 @@ const FACTS: { label: string; value: string; kind: 'sourced' | 'model' }[] = [
     kind: 'sourced',
   },
   {
-    label: 'Lateral wall length',
+    label: 'Lateral wall length (to helicotrema)',
     value: `${derived('lateralWallLengthToHelicotrema_mm')} mm`,
     kind: 'model',
   },

@@ -50,13 +50,11 @@ from .organ import (
 from .params import KEYFRAME_DEG, KEYFRAMES, PARAMETERS, p
 from .spiral import Spiral
 
-GENERATOR_VERSION = "0.13.0"
+GENERATOR_VERSION = "0.13.1"
 
 # Structures around the canal rather than in it, left out of the canal's derived metrics. The
 # modiolus's base reaches below the basal turn, so the model height is the canal's own.
 OUTSIDE_CANAL = ("otic-capsule", "spiral-ligament", "cochlear-nerve", "modiolus")
-# The basilar crest ends this far short of the partition's end, clear of the helicotrema's start.
-CREST_END_TRIM = math.radians(0.5)
 
 
 # --------------------------------------------------------------------------
@@ -211,7 +209,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "spiral-ligament": _merge(
             [
                 sweep(spiral, profile_spiral_ligament, t_hook, theta_max),
-                sweep(spiral, profile_basilar_crest, t_hook, t_part - CREST_END_TRIM),
+                sweep(spiral, profile_basilar_crest, t_hook, t_part - deg(p("basilar_crest_end_trim"))),
             ]
         ),
         "stria-vascularis": sweep(spiral, profile_stria, *duct),

@@ -129,9 +129,6 @@ class Section:
 
 TAPER_SAMPLES = 8  # points along the lamina's thinning edge
 CREST_SAMPLES = 6  # points along the basilar crest's thickening
-# Least width of the bridge, from the limbus's lip to the basilar membrane, as a share of the
-# membrane's width, where the canal is narrow near the apex (illustrative).
-BRIDGE_MIN_SHARE = 0.25
 
 
 @functools.lru_cache(maxsize=None)
@@ -142,9 +139,9 @@ def section(spiral: Spiral, t: float) -> Section:
     bm = min(kf("basilar_membrane_width", t), (1.0 - p("lamina_min_share")) * w)
     # The basilar crest puts the membrane's middle at the measured distance from the lateral wall.
     # The lamina keeps its least share of the canal; where the canal is too narrow for both, the
-    # bridge narrows first (to a quarter of the membrane's width), then the crest.
+    # bridge narrows first (to bridge_min_share of the membrane's width), then the crest.
     room = 2 * (1.0 - p("lamina_min_share")) * w - bm
-    crest = min(kf("lateral_wall_to_basilar_membrane", t) - 0.5 * bm, room - BRIDGE_MIN_SHARE * bm)
+    crest = min(kf("lateral_wall_to_basilar_membrane", t) - 0.5 * bm, room - p("bridge_min_share") * bm)
     crest = max(crest, p("min_drawn_thickness"))
     bridge = min(bm, room - crest)
     return Section(
