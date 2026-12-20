@@ -488,6 +488,26 @@ class OticCapsuleTest(BuildFixture):
         pts = cochlea.assemble.ocf_to_gltf(np.array([lateral(math.radians(a)) for a in (90, 450, 800)]))
         np.testing.assert_array_equal(crossings(pts, *self.mesh("otic-capsule")) % 2, 1)
 
+    def test_bone_fills_the_space_under_the_hooks_partition(self):
+        # Basal to the round window the hook has no scala tympani: under its partition there is
+        # bone, not a void (#32). Points under the partition, within the canal's floor as it would
+        # be there, and clear of the round window's plane by more than the membrane, its gap and
+        # the capsule's clearance, lie in the bone.
+        s = model_spiral()
+        window = cochlea.canal.round_window(s)
+        margin = 0.1  # mm beyond the plane: more than gap + membrane + clearance (0.065 mm)
+        pts = []
+        for t in np.linspace(cochlea.canal.hook_start(s) + math.radians(1.0), 0.0, 16):
+            sec = cochlea.canal.section(s, float(t))
+            for u in np.linspace(-0.9, 0.9, 9) * sec.w:
+                for depth in (0.1, 0.25, 0.4):  # mm below the lamina; its floor is >= 0.49 mm deep
+                    pt = s.point(float(t), float(u), -(sec.lamina + depth))
+                    if window.normal @ (pt - window.centre) > margin:
+                        pts.append(pt)
+        self.assertGreater(len(pts), 200)
+        n = crossings(cochlea.assemble.ocf_to_gltf(np.array(pts)), *self.mesh("otic-capsule"))
+        self.assertEqual(int((n % 2 == 0).sum()), 0, f"{int((n % 2 == 0).sum())} of {len(pts)} points in a void")
+
     def test_model_height_leaves_out_what_lies_outside_the_canal(self):
         # The capsule is context around the canal; the reported height is the canal's own.
         others = [s for s in self.manifest["structures"] if s["id"] not in cochlea.assemble.OUTSIDE_CANAL]

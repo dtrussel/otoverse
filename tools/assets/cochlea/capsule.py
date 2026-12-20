@@ -49,6 +49,10 @@ CAPSULE_RAYS = 160
 # The outer surface is finer than the canal's cavity: its relief needs the vertices.
 CAPSULE_OUTER_STEP_DEG = 2.5
 CAPSULE_STEP_DEG = 5.0
+# Near the round window the canal's cavity rises from the scala tympani's floor to the window's
+# plane, a kink in its outline that moves along the canal: finer rings there, up to this angle
+# (deg), keep the chords between them out of the scala and the membrane.
+CAPSULE_WINDOW_UNTIL_DEG, CAPSULE_WINDOW_STEP_DEG = 20.0, 1.0
 # Sphere tracing of the capsule's outer surface: where the rays start, outside it (mm), and when
 # they have arrived.
 CAPSULE_MARCH_REACH = 9.0
@@ -229,8 +233,9 @@ class Capsule:
         s, gap = self.spiral, p("capsule_clearance")
 
         def grown_canal(spiral: Spiral, t: float) -> Profile:
-            # The bony canal: the fluid spaces and the spiral ligament on their lateral side.
-            outline = bony_canal_outline(spiral, t, gap)
+            # The bony canal: the fluid spaces and the spiral ligament on their lateral side; bone
+            # under the hook's partition, where the scala tympani has ended.
+            outline = bony_canal_outline(spiral, t, gap, fill_hook=True)
             return [[*outline, outline[0]]]
 
         # Past both ends of the canal far enough to clear its end caps (the basal one at the
@@ -240,7 +245,8 @@ class Capsule:
         if not (start > math.radians(p("capsule_basal_cut"))):
             raise ValueError("the canal cavity reaches the basal cut")
         end = s.theta_max + 2 * gap / float(s.center_radius(s.theta_max))
-        canal = sweep(s, grown_canal, start, end, step_deg=CAPSULE_STEP_DEG)
+        fine = (math.radians(CAPSULE_WINDOW_UNTIL_DEG), CAPSULE_WINDOW_STEP_DEG)
+        canal = sweep(s, grown_canal, start, end, step_deg=CAPSULE_STEP_DEG, fine=fine)
         return [_inward(canal), _inward(self.modiolus.geometry())]
 
     def geometry(self) -> Geometry:

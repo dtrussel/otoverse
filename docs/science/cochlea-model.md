@@ -28,6 +28,7 @@ Each parameter is tagged in code and in the generated manifest:
 | Stria lower end                          | 25 % of Reissner's height                          | illustrative | Leaves room for the spiral prominence below                                |
 | Spiral ligament thickness (base → apex)  | 0.25 → 0.12 mm                                     | illustrative | No measured human value; clearly thicker than the stria                    |
 | Spiral ligament extent (above / below)   | 70° / 45° round the section                        | illustrative | Above Reissner's attachment; below, the lateral wall but not the floor     |
+| Spiral ligament extent in the hook       | 1° round the section                               | illustrative | Stops at the partition where there is no scala tympani to line             |
 | Spiral ligament taper                    | 0.3                                                | illustrative | Thickness at its ends over that at the partition: a crescent               |
 | Spiral limbus width                      | 35 % of the lamina medial to Reissner's attachment | illustrative | No measured human value                                                    |
 | Spiral limbus height                     | 0.08 mm                                            | illustrative | No measured human value; at most half its width, so a mound near the apex  |
@@ -241,9 +242,11 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   modiolus's cavity is the modiolus's own surface: the two bones meet without a gap, and in the
   section their cut faces share the capsule's colour and bone texture, so they read as one
   bone (the modiolus shows its own colour when selected). At the base the capsule ends in a flat face at −30°, just beyond the hook's tip, where the
-  basal turn's bone stops. Its cavity keeps the canal's whole outline in the hook, so under the
-  hook's partition, basal to the round window, it leaves an empty space where in life there is
-  bone. Between the turns it is solid bone (interscalar septa).
+  basal turn's bone stops. Basal to the round window, where the scala tympani has ended, its
+  cavity's floor rises to the window's plane (just beyond the membrane) and no higher than just
+  under the partition, so bone fills the hook under its partition. There the spiral ligament
+  stops at the partition, and near the window it ends where the scala tympani's lateral wall
+  meets the window's plane. Between the turns it is solid bone (interscalar septa).
   See [the research note](./research/otic-capsule.md): no measured capsule dimension could be
   verified, so all of its geometry is illustrative.
 - **Surface relief.** So the shells do not look machine-smooth, the outer surfaces carry a
@@ -313,8 +316,9 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
 - The basal **hook**'s length is measured, but its angular extent, curvature and rise are
   illustrative; its cross-sections copy those at 0°, and the twist of the lamina in it (about
   26°, Gibson et al. 2012) is not modelled. The otic capsule ends in a flat face just beyond
-  its tip, where the vestibule would continue, and its cavity leaves an empty space under the
-  hook's partition, basal to the round window, where in life there is bone.
+  its tip, where the vestibule would continue. The partition, scala vestibuli and ligament end
+  in flat faces at the hook's tip, and the bone under the hook's partition ends at the round
+  window's plane, a flat face standing for the crista fenestrae and the hook's wall.
 - The **round window** is a flat ellipse of the measured proportions, its size fitted to the
   model's scala tympani and smaller than the measured mean diameters (see above);
   its saddle shape and its two parts (Okuno & Sando 1988), the direction of its tilt, the
