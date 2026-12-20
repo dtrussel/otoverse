@@ -338,7 +338,9 @@ def _ligament_sides(spiral: Spiral, t: float, grow: float = 0.0):
     above, below = math.radians(p("spiral_ligament_extent")), math.radians(p("spiral_ligament_extent_below"))
     thickness, taper = _ligament_thickness(spiral, t), p("spiral_ligament_taper")
     half = LIGAMENT_SAMPLES // 2
-    params = [(False, float(a)) for a in np.linspace(below, 0.0, half)] + [
+    # Below the partition it ends at the round window's plane, or at the partition in the hook;
+    # its thinning keeps the full extent, so there it ends cut, not tapered.
+    params = [(False, float(a)) for a in np.linspace(_ligament_below(spiral, t), 0.0, half)] + [
         (True, float(a)) for a in np.linspace(0.0, above, half)
     ]
     eps = 1e-4
@@ -362,6 +364,25 @@ def _ligament_sides(spiral: Spiral, t: float, grow: float = 0.0):
     return inner, outer
 
 
+def _ligament_below(spiral: Spiral, t: float) -> float:
+    """How far the spiral ligament reaches below the partition at angle t: its full extent where
+    the scala tympani is, down to where the scala's lateral wall meets the round window's plane
+    near the window, and only spiral_ligament_extent_hook in the hook basal to it."""
+    full, least = math.radians(p("spiral_ligament_extent_below")), math.radians(p("spiral_ligament_extent_hook"))
+    sec, c = section(spiral, t), p("contact_gap")
+
+    def lines_the_scala(a: float) -> bool:
+        u, v = _wall(sec, False, a, c)
+        floor = window_floor(spiral, t, u, 0.0)
+        return floor is None or v >= floor
+
+    if lines_the_scala(full):
+        return full
+    if not lines_the_scala(least):
+        return least
+    return bisect(lines_the_scala, least, full, 30)[0]
+
+
 def _beyond(sec: Section, upper: bool, a: float, grow: float, distance: float) -> float:
     """The wall parameter about ``distance`` further along the wall (grown by ``grow``) than a."""
     eps = 1e-4
@@ -377,17 +398,30 @@ def profile_spiral_ligament(spiral: Spiral, t: float) -> Profile:
     return [inner, [inner[-1], outer[0]], outer, [outer[-1], inner[0]]]
 
 
-def bony_canal_outline(spiral: Spiral, t: float, grow: float) -> list[tuple[float, float]]:
+def bony_canal_outline(spiral: Spiral, t: float, grow: float, fill_hook: bool = False) -> list[tuple[float, float]]:
     """The canal and the spiral ligament together, grown by ``grow``: the outline of the bone's
-    cavity. It hugs the canal except where the ligament lies on its lateral side."""
+    cavity. It hugs the canal except where the ligament lies on its lateral side. With
+    ``fill_hook``, its floor rises where the scala tympani has ended: the capsule's cavity."""
     sec = section(spiral, t)
     c = p("contact_gap")
     _, outer = _ligament_sides(spiral, t, grow)
-    above, below = math.radians(p("spiral_ligament_extent")), math.radians(p("spiral_ligament_extent_below"))
+    above, below = math.radians(p("spiral_ligament_extent")), _ligament_below(spiral, t)
     # The rest of the wall starts past the ligament's ends, by more than the growth.
     above, below = (_beyond(sec, up, a, c + grow, 1.5 * grow) for up, a in ((True, above), (False, below)))
-    rest = [*_dome(sec, above, math.pi, 12, c + grow), *_floor(sec, math.pi, below, 12, c + grow)]
-    return [*outer, *rest]
+    floor = _floor(sec, math.pi, below, 12, c + grow)
+    if not fill_hook:
+        return [*outer, *_dome(sec, above, math.pi, 12, c + grow), *floor]
+    # Where there is no scala tympani (beyond the round window's plane, past the membrane), the
+    # floor rises to the plane, and no higher than just under the partition: bone fills the hook
+    # under its partition. Its last point, by the ligament's end, stays on the wall to clear it.
+    window = round_window(spiral)
+    beyond = window.gap + window.thickness + grow
+    lowest = -(sec.lamina + c + grow)
+    for k, (u, v) in enumerate(floor[:-1]):
+        plane = window_floor(spiral, t, u, beyond)
+        if plane is not None and v < lowest:
+            floor[k] = (u, min(lowest, max(v, plane)))
+    return [*outer, *_dome(sec, above, math.pi, 12, c + grow), *floor]
 
 
 def profile_limbus(spiral: Spiral, t: float) -> Profile:
@@ -431,6 +465,9 @@ def profile_full(spiral: Spiral, t: float) -> Profile:
 # --------------------------------------------------------------------------
 
 MEMBRANE_SAMPLES = 64
+# How far either side of 0 deg the round window's plane is looked for, and stands for the end of
+# the scala tympani: it would meet the canal again in other turns.
+WINDOW_REACH = math.radians(45.0)
 
 
 @dataclass(frozen=True)
@@ -468,6 +505,16 @@ class RoundWindow:
         )
 
 
+def window_floor(spiral: Spiral, t: float, u: float, offset: float) -> float | None:
+    """The height v at which the round window's plane, moved ``offset`` out of the scala tympani,
+    lies at (t, u): below it is beyond the window, where the scala tympani has ended. None away
+    from the window, where the plane would meet other parts of the canal."""
+    if not (-WINDOW_REACH < t < WINDOW_REACH):
+        return None
+    w = round_window(spiral)
+    return float((w.normal @ w.centre + offset - w.normal @ spiral.point(t, u, 0.0)) / w.normal[2])
+
+
 def _flat_scala_tympani(spiral: Spiral, t: float) -> list[tuple[float, float]]:
     return profile_points(profile_scala_tympani(spiral, t))
 
@@ -480,16 +527,15 @@ def scala_tympani_centre(spiral: Spiral, t: float) -> np.ndarray:
 
 def _plane_crossings(spiral: Spiral, point: np.ndarray, normal: np.ndarray) -> tuple[float, ...]:
     """For each point of the scala tympani's section, the angle at which it meets the plane."""
-    reach = math.radians(45.0)
     out = []
     for j in range(len(_flat_scala_tympani(spiral, 0.0))):
 
         def side(t: float) -> float:
             return float(normal @ (spiral.point(t, *_flat_scala_tympani(spiral, t)[j]) - point))
 
-        if not (side(-reach) > 0 > side(reach)):
+        if not (side(-WINDOW_REACH) > 0 > side(WINDOW_REACH)):
             raise ValueError("the round window's plane misses the scala tympani")
-        lo, hi = bisect(lambda t: side(t) > 0, -reach, reach, 40)
+        lo, hi = bisect(lambda t: side(t) > 0, -WINDOW_REACH, WINDOW_REACH, 40)
         out.append(0.5 * (lo + hi))
     return tuple(out)
 

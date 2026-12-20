@@ -162,6 +162,15 @@ PARAMETERS: dict[str, Param] = {
         "tympani's lateral wall but not its floor, which is shallow and nearly flat laterally in "
         "the upper turns.",
     ),
+    "spiral_ligament_extent_hook": Param(
+        1.0,
+        "deg",
+        "illustrative",
+        "As spiral_ligament_extent_below, basal to the round window, where the hook has no scala "
+        "tympani to line: the ligament stops at the partition (a token extent, so its outline "
+        "keeps its points). Near the window it ends where the scala tympani's lateral wall meets "
+        "the window's plane. A drawing choice; no measured value.",
+    ),
     "spiral_ligament_taper": Param(
         0.3,
         "ratio",
