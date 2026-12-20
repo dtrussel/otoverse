@@ -7,8 +7,8 @@ content) ships as files that GitHub Pages can serve.
                  offline (Python)                         runtime (browser)
  ┌────────────────────────────────────┐     ┌──────────────────────────────────────────┐
  │ tools/assets/generate_cochlea.py   │     │ src/content   text, refs, views, manifest│
- │  parameters (sourced/illustrative) │──┬─▶│ src/domain    pure logic (reducer, …)    │
- │  → parametric meshes               │  │  │ src/scene     R3F: model, labels, camera │
+ │  + cochlea/ package (params, canal,│──┬─▶│ src/domain    pure logic (reducer, …)    │
+ │  core, capsule…) → parametric mesh │  │  │ src/scene     R3F: model, labels, camera │
  └────────────────────────────────────┘  │  │ src/ui        panels, controls           │
    public/models/cochlea.glb ◀───────────┤  │ src/app       composition + state        │
    src/content/generated/*-manifest.json◀┘  └──────────────────────────────────────────┘
@@ -57,8 +57,9 @@ Adding a structure, every step (the compiler or a test catches each one you miss
 last two):
 
 1. Generator: a profile or builder, an entry in `build()`, an anchor and a section anchor
-   (`tools/assets/generate_cochlea.py`), a colour in `STRUCTURE_COLORS` (the fallback material
-   for third-party viewers) and the id in the generator test's `EXPECTED`.
+   (`tools/assets/cochlea/`, see [asset-pipeline.md](./asset-pipeline.md#generator-layout)), a
+   colour in `STRUCTURE_COLORS` (the fallback material for third-party viewers) and the id in
+   the generator test's `EXPECTED`.
 2. Content: the id in `COCHLEA_STRUCTURE_IDS` and an entry in `COCHLEA_STRUCTURES`, with its
    `cutPattern` and any of the optional facts above.
 3. Scene: its draw order in `RENDER_ORDER` (`scene/CochleaModel.tsx`).
@@ -80,8 +81,8 @@ round window):
 - +z (OCF) / **+Y (glTF, three.js)**: modiolar axis, base → apex
 - origin: on the modiolar axis at the height of the basal-turn canal centre (our choice; the
   consensus paper defines its own origin)
-- angle 0 / +X: basal end of the canal at the round window; angles increase counter-clockwise
-  seen from the apex
+- angle 0 / +X: the centre of the round window; angles increase counter-clockwise seen from
+  the apex, and the basal hook lies at negative angles
 - glTF export maps OCF (x, y, z) → (x, z, −y): a proper rotation, no mirroring
 
 Chirality is not tied to a specific ear yet; mirror across a plane containing the axis for the
@@ -155,16 +156,16 @@ ESLint and Prettier. Ask before adding a runtime dependency (AGENTS.md).
 Spec #17: GLB ≤ 10 MB gzipped, 60 fps on a recent iPad and on a laptop with an integrated GPU,
 first render ≤ 3 s on broadband.
 
-| Measure                     | Value (2026-12-19)                     | How                                    |
+| Measure                     | Value (2026-12-20)                     | How                                    |
 | --------------------------- | -------------------------------------- | -------------------------------------- |
-| `cochlea.glb`               | 5.07 MB raw, 3.26 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
-| Before compression          | 10.15 MB raw, 5.23 MB gzipped          | generator output (manifest `asset`)    |
-| Main JS chunk               | 1.44 MB raw, 0.40 MB gzipped           | `npm run build`                        |
+| `cochlea.glb`               | 5.16 MB raw, 3.31 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
+| Before compression          | 10.33 MB raw, 5.30 MB gzipped          | generator output (manifest `asset`)    |
+| Main JS chunk               | 1.45 MB raw, 0.40 MB gzipped           | `npm run build`                        |
 | Effects chunk (lazy)        | 0.40 MB raw, 0.19 MB gzipped           | `npm run build`                        |
 | Frame rate, target hardware | **pending**: not measured yet          | manual, see below                      |
 | First render on broadband   | **pending**: not measured yet          | manual, see below                      |
 
-Sizes are decimal megabytes (10⁶ bytes), gzip level 9, measured at generator version 0.10.0.
+Sizes are decimal megabytes (10⁶ bytes), gzip level 9, measured at generator version 0.11.1.
 
 **Pending:** the frame-rate and first-render targets of spec #17 (#23, #26) are not verified.
 They can only be measured on real devices; CI and the agent containers

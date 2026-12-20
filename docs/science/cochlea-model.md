@@ -46,7 +46,7 @@ Each parameter is tagged in code and in the generated manifest:
 | Otic capsule wall beyond the canal       | 0.5 mm                                             | illustrative | Legible shell; the real capsule has no outer surface                       |
 | Otic capsule rounding between turns      | 1.2 mm                                             | illustrative | Radius of the smooth union: the grooves of the shell                       |
 | Otic capsule clearance                   | 0.03 mm                                            | illustrative | Rendering only: keeps bone and fluid surfaces apart                        |
-| Otic capsule basal cut                   | −5°                                                | illustrative | Flat end just beyond the canal's basal end                                 |
+| Otic capsule basal cut                   | −30°                                               | illustrative | Flat end just beyond the hook's tip (−23°)                                 |
 | Spiral ganglion start                    | 10°                                                | illustrative | Clear of the modiolus's basal face; measurements start at the round window |
 | Spiral ganglion end                      | 700°                                               | sourced      | 720° (662–799°), Li et al. 2021; 695° (684–704°), Danielian et al. 2020    |
 | Spiral ganglion half-size (base → apex)  | 0.2 → 0.1 mm                                       | illustrative | Apex: a coil about 0.2 mm across (Li et al. 2025, one specimen)            |
@@ -75,8 +75,11 @@ Each parameter is tagged in code and in the generated manifest:
 | Modiolus relief fade near the axis       | 0.3 mm                                             | illustrative | The tip on the axis stays put                                              |
 | Surface relief gain                      | 2.5                                                | illustrative | tanh saturation that spreads the summed waves over −1..1                   |
 | Otic capsule relief fade above the base  | 0.4 mm                                             | illustrative | Keeps the base flat                                                        |
-| Round window                             | −2° to −0.6°                                       | illustrative | Just before the canal's basal end cap                                      |
-| Cochlear duct span                       | 3° to 4° short of the partition's end              | illustrative | Scala media, stria, organ of Corti and tectorial membrane; ends blindly    |
+| Hook length (basilar membrane below 0°)  | 2.38 mm                                            | sourced      | SD 0.20, range 1.86–2.92 mm, n = 100 (Agrawal et al. 2026)                 |
+| Hook opening at 30° below 0°             | 15 % beyond the logarithmic spiral                 | illustrative | No human radius of curvature found; gives the hook's extent of 23°         |
+| Round window tilt to the scala tympani   | 28.2°                                              | sourced      | SD 10.9°, 3D CT, n = 28 (Anschuetz et al. 2019); direction illustrative    |
+| Round window long ÷ short axis           | 2.20 ÷ 1.64 (1.34)                                 | sourced      | Ratio of the means, n = 100 (Agrawal et al. 2026); size fitted, see below  |
+| Cochlear duct span                       | 3° past the hook's tip to 4° short of the end      | illustrative | Scala media, stria, organ of Corti and tectorial membrane; ends blindly    |
 
 ### Along the spiral
 
@@ -87,7 +90,7 @@ read.
 
 | Quantity                                       | 0°   | 180°  | 360°  | 540°  | 720°  | 929°  | Status       | Basis                                                                                             |
 | ---------------------------------------------- | ---- | ----- | ----- | ----- | ----- | ----- | ------------ | ------------------------------------------------------------------------------------------------- |
-| Scala tympani area (mm²)                       | 1.3  | 1.35  | 1.01  | 0.73  | 0.68  | 0.3   | sourced      | Means of 100 bones at 180–720° (Agrawal et al. 2026); both ends illustrative                      |
+| Scala tympani area (mm²)                       | 1.37 | 1.35  | 1.01  | 0.73  | 0.68  | 0.3   | sourced      | Means of 100 bones at 180–720° (Agrawal et al. 2026); both ends illustrative                      |
 | Scala vestibuli + media area (mm²)             | 1.2  | 1.19  | 1.24  | 1.07  | 0.88  | 0.35  | sourced      | As above                                                                                          |
 | Canal width (mm)                               | 1.75 | 1.7   | 1.6   | 1.45  | 1.45  | 1.2   | qualitative  | Long-axis widths (Agrawal et al. 2026), read as radial; capped at 80 % of the lateral-wall radius |
 | Scala tympani floor exponent                   | 2.3  | 2.3   | 2.0   | 1.8   | 1.7   | 1.7   | illustrative | Rounded box at the base, wedge apically                                                           |
@@ -112,6 +115,17 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   c ≈ 5.36 mm and b ≈ 0.104 rad⁻¹. Interpreting _A_ as the sum of two lateral-wall radii is an
   approximation of its radiological definition, which runs from the round window through the
   modiolar axis to the opposite lateral wall.
+- **Basal hook.** 0° is the centre of the round window, as in the consensus coordinate system
+  (Verbist et al. 2010); the hook lies basal to it, at negative angles. The partition (lamina,
+  basilar membrane, limbus), the scala vestibuli, the spiral ligament and the cochlear duct run
+  on into it: the basilar membrane measures 2.38 mm along its middle below 0°, the mean of 100
+  human cochleae (Agrawal et al. 2026; Helpard et al. 2021 found a shorter 1.65 mm in 10). Its
+  shape is illustrative, as no human angle, curvature or rise was found: below 0° the lateral
+  wall opens out from the logarithmic spiral (15 % further out at 30° below 0°, growing with
+  the square of the angle, so the curve joins the spiral smoothly), the cochlea's base being
+  where it departs most from a logarithmic spiral (Pietsch et al. 2017). The 2.38 mm then take
+  23° of arc. The hook stays level with the basal end, and its cross-sections are those at 0°.
+  The scala vestibuli and the duct end in caps at its tip, where the vestibule would continue.
 - **Cross-sections** lie in the meridional (mid-modiolar) plane. The partition (lamina, then
   basilar membrane) runs across the middle; the canal's walls beside it are as tall as the
   lamina is thick. Above it the scala vestibuli and scala media together fill a superellipse
@@ -144,8 +158,8 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
     membrane and the bridge give way so the lamina keeps 30 % of the width.
   - Checks in the generator's tests: at 180°, 360°, 540° and 720° the drawn areas of both
     scalae lie within one SD of Agrawal et al. 2026's means, and the volumes of the scala
-    tympani (≈33 mm³) and of the scala vestibuli and media together (≈34 mm³) lie within the
-    measured ranges (21.7–45.5 and 21.2–43.8 mm³; means 33.0 and 30.7). The canal is ≈4.55 mm
+    tympani (≈33 mm³) and of the scala vestibuli and media together (≈35 mm³) lie within the
+    measured ranges (21.7–45.5 and 21.2–43.8 mm³; means 33.0 and 30.7). The canal is ≈4.6 mm
     tall, inside the measured bony height of 3.52–4.62 mm (mean 4.12, bone included), and
     turns stacked in a section keep bone between them. The scala media takes about 9 % of the
     volume above the partition; no human value was found.
@@ -226,8 +240,10 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   the clearance, is a closed cavity inside it, so the bone never touches the fluid spaces. The
   modiolus's cavity is the modiolus's own surface: the two bones meet without a gap, and in the
   section their cut faces share the capsule's colour and bone texture, so they read as one
-  bone (the modiolus shows its own colour when selected). At the base the capsule ends in a flat face 5° before the canal's basal end, where the
-  basal turn's bone stops. Between the turns it is solid bone (interscalar septa).
+  bone (the modiolus shows its own colour when selected). At the base the capsule ends in a flat face at −30°, just beyond the hook's tip, where the
+  basal turn's bone stops. Its cavity keeps the canal's whole outline in the hook, so under the
+  hook's partition, basal to the round window, it leaves an empty space where in life there is
+  bone. Between the turns it is solid bone (interscalar septa).
   See [the research note](./research/otic-capsule.md): no measured capsule dimension could be
   verified, so all of its geometry is illustrative.
 - **Surface relief.** So the shells do not look machine-smooth, the outer surfaces carry a
@@ -242,36 +258,67 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   and below the capsule. The capsule's outer surface is meshed more finely than before (every 2.5°, 160
   points per profile) to carry it. All of it is **illustrative**: the relief is not a
   measured surface texture of bone or nerve.
-- **Round window.** A thin membrane closing the basal end of the scala tympani.
+- **Round window.** The scala tympani ends at the round window, which closes it obliquely, not
+  across it. The membrane's plane meets the tangent to the scala's centre line at 28.2°, the
+  mean measured on 3D CT (Anschuetz et al. 2019, SD 10.9°). Which way it tilts is shown only in
+  a figure there; here it faces down and towards the hook, its long axis along the canal
+  (illustrative). Each point of the scala's cross-section meets that plane at an angle of its
+  own, and the scala is swept from there, so its basal end is the plane's cut through it, from
+  about −14° (under the partition) to +12° (its floor). The membrane is a flat ellipse on that
+  cut, a contact gap outside it. Only its proportions are sourced: the ratio of the mean long
+  and short axes, 2.20 mm (SD 0.21) and 1.64 mm (SD 0.18) in 100 cochleae (Agrawal et al.
+  2026). Its size is fitted, not measured: the ellipse is as large as fits inside the cut,
+  1.92 × 1.43 mm, within Agrawal's ranges (1.68–2.64 and 1.20–2.01 mm) but 1.2–1.3 SD under
+  the means, because the model's scala tympani is small at 0° (its area there is held down so
+  the cochlea stays as tall as measured; the real one peaks at 2.3 mm² near the window, Avci et
+  al. 2014). No area is claimed for it. The manifest records the fitted axes as derived
+  values. The plane is placed along the canal so the membrane's centre lies
+  at 0°. The rest of the cut, round the membrane, stands for the bone that closes it in life
+  (the crista fenestrae and the hook's wall, Cornwall et al. 2021). The membrane is drawn
+  0.03 mm thick.
 
 ## Derived metrics (model outputs, not measurements)
 
-| Metric                                      | Value    |
-| ------------------------------------------- | -------- |
-| Basilar membrane length (mid-membrane path) | 40.09 mm |
-| Lateral wall length to the helicotrema      | 42.01 mm |
-| Overall model height (the canal's own)      | 4.55 mm  |
+| Metric                                                                     | Scope                                        | Value          |
+| -------------------------------------------------------------------------- | -------------------------------------------- | -------------- |
+| Basilar membrane length (mid-membrane path)                                | Hook included: hook's tip to the helicotrema | 42.47 mm       |
+| … of which in the hook                                                     | Hook only: hook's tip to 0°                  | 2.38 mm        |
+| Angular extent of the hook                                                 | Hook only                                    | 23.1°          |
+| Lateral wall length                                                        | 0° to the helicotrema, hook excluded         | 42.01 mm       |
+| Round window long × short axis (fitted to the model's scala tympani at 0°) | The drawn membrane                           | 1.92 × 1.43 mm |
+| Overall model height (the canal's own)                                     | Whole canal                                  | 4.57 mm        |
 
 These come from the parameters above and are reported for transparency. They do not validate
 the model. Their agreement with published ranges has not been checked systematically yet
-(see roadmap: _validation against morphometric datasets_).
+(issue #1, the morphometry check). One disagreement is known: the modelled basilar membrane,
+hook included, is about 21 % longer than the mean Agrawal et al. 2026 measured for the whole
+membrane in 100 cochleae (35.04 ± 2.14 mm), and its hook is a smaller share of it (5.6 %,
+against 6.8 % measured). The hook's length matches the measurement, so the excess lies in the
+spiral beyond 0°. This is deferred to the morphometry check (#1).
 
 ## Tonotopy
 
 The basilar membrane, and the organ of Corti on it, can be coloured with the human Greenwood (1990) frequency-position function,
 _F = 165.4 · (10^(2.1·x) − 0.88)_ Hz, with _x_ the fraction of length from the apex. Greenwood
 defined it along the organ of Corti. We apply it by relative length along the modelled basilar
-membrane; the organ of Corti takes the membrane's position at each angle (its own mesh starts
-3° in and ends short of the partition's end, so it is mapped onto the membrane's length rather
-than its own), and hovering either reads the same frequency. Note that the spiral ganglion follows a different, shorter map (Stakhovskaya et al.
+membrane, hook included, as Agrawal et al. 2026 and Helpard et al. 2021 advise for tonotopic
+maps; the organ of Corti takes the membrane's position at each angle (its own mesh starts 3°
+past the hook's tip and ends short of the partition's end, so it is mapped onto the
+membrane's length rather than its own), and hovering either reads the same frequency. Note that the spiral ganglion follows a different, shorter map (Stakhovskaya et al.
 2007). Studies of cochlear implant users also report pitch percepts that deviate from Greenwood
 predictions. The overlay is therefore a teaching aid, not a fitting map.
 
 ## Known simplifications and omissions
 
-- The basal **hook** region, the round window niche and the real orientation of the round window
-  are not modelled. The canal starts abruptly at 0°, and the otic capsule ends in a flat face
-  just before it, where the hook and the vestibule would continue.
+- The basal **hook**'s length is measured, but its angular extent, curvature and rise are
+  illustrative; its cross-sections copy those at 0°, and the twist of the lamina in it (about
+  26°, Gibson et al. 2012) is not modelled. The otic capsule ends in a flat face just beyond
+  its tip, where the vestibule would continue, and its cavity leaves an empty space under the
+  hook's partition, basal to the round window, where in life there is bone.
+- The **round window** is a flat ellipse of the measured proportions, its size fitted to the
+  model's scala tympani and smaller than the measured mean diameters (see above);
+  its saddle shape and its two parts (Okuno & Sando 1988), the direction of its tilt, the
+  crista fenestrae and the round window niche are not modelled.
 - The **vestibule, oval window and semicircular canals** are not included. The scala vestibuli
   simply ends at the base.
 - The **organ of Corti** has no individual hair cells, supporting cells or stereocilia, and the
@@ -290,8 +337,8 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   The exact curves, the scala vestibuli's tilt, Reissner's membrane and the scala media's size
   are illustrative. Real scalae also show local enlargements, alternating dominance and
   vertical dips and jumps along their course (Wysocki 1999; Avci et al.
-  2014), which are not modelled. The round-window region, where the scala tympani is a
-  vertical oval, belongs to the unmodelled hook. The soft-tissue bridge is drawn as lamina.
+  2014), which are not modelled. Near the round window the scala tympani keeps the
+  section at 0°, smaller than measured there. The soft-tissue bridge is drawn as lamina.
 - **Inter-individual variability** is large (e.g. the ranges for _A_ and angular length above).
   The model shows one parameter set only.
 - **Chirality** is not assigned to a left or right ear.
@@ -309,8 +356,9 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   directions (fibres along or across the axis) are not traced from histology. It inherits the simplifications above (smooth illustrative outlines, an organ of Corti
   without cells). The otic
   capsule always gets a solid cut face, even at its faint default opacity, so the canals read
-  as tunnels in bone; other structures get one from 20 % opacity. Its plane lies 5° from the round window azimuth for rendering reasons (the canal's
-  basal end at 0° would coincide with it), not for anatomical ones.
+  as tunnels in bone; other structures get one from 20 % opacity. Its plane lies 5° from the round window's centre for rendering reasons (it once had to
+  miss the canal's basal end cap at 0°), not for anatomical ones; it cuts the round window's
+  apical half.
 
 ## Open questions
 

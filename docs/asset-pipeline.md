@@ -18,6 +18,26 @@ npm run assets:test   # geometry + glTF validity + "committed asset is up to dat
 `tools/assets/compress_glb.mjs` (Node, dev dependency `meshoptimizer`) rewrites it in place with
 meshopt compression. The asset tests need `node` on the path for the second step.
 
+## Generator layout
+
+`tools/assets/generate_cochlea.py` is the entry point (command line and `build()`). The model
+lives in the `tools/assets/cochlea/` package, one module per seam. Each module imports only
+those above it in this list (`test_cochlea_package.py` checks it, so there are no import
+cycles):
+
+| Module        | Holds                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `params.py`   | `PARAMETERS` and `KEYFRAMES`, each tagged sourced / qualitative / illustrative; `p`, `kf` |
+| `spiral.py`   | `Spiral`, the lateral-wall spiral                                                         |
+| `canal.py`    | cross-sections of the canal and its walls: scalae, partition, ligament, stria, limbus     |
+| `meshing.py`  | `Geometry`, `sweep`, triangulation, merging, surface relief                               |
+| `organ.py`    | organ of Corti, tectorial membrane and the scala media that wraps round them              |
+| `core.py`     | the modiolus, the spiral ganglion and the cochlear nerve (the modiolus houses them)       |
+| `capsule.py`  | the otic capsule                                                                          |
+| `assemble.py` | `GENERATOR_VERSION`, `build()`: every structure, colours, labels, section, GLB, manifest  |
+
+`tools/assets/glb.py` writes and reads the GLB container.
+
 ## Compression (meshopt)
 
 - Every buffer view is stored with `EXT_meshopt_compression` (listed in `extensionsRequired`),
@@ -65,10 +85,12 @@ meshopt compression. The asset tests need `node` on the path for the second step
 
 ## Adding a structure
 
-1. Add a profile or builder in the generator, then add it to `build()` with a new id, an anchor
-   and a section anchor. If the section cuts it, add it to `SECTIONED`.
-2. Add a colour in `STRUCTURE_COLORS` (the fallback material for third-party viewers; the app
-   uses the content colour) and the id to `EXPECTED` in `test_generate_cochlea.py`.
+1. Add a profile or builder in the module it belongs to (see
+   [Generator layout](#generator-layout)), then add it to `build()` in `cochlea/assemble.py`
+   with a new id, an anchor and a section anchor. If the section cuts it, add it to `SECTIONED`.
+2. Add a colour in `STRUCTURE_COLORS`, also in `assemble.py` (the fallback material for
+   third-party viewers; the app uses the content colour), and the id to `EXPECTED` in
+   `test_generate_cochlea.py`.
 3. Add the id to `COCHLEA_STRUCTURE_IDS` and a content entry in
    `src/content/cochleaStructures.ts`: `geometry.status`, `tissue`, `cutPattern`, and any of
    `cutFaceAs`, `solidCutFace`, `micro`, `tonotopic`.
@@ -81,5 +103,7 @@ The full list, with what each fact does, is in
 
 ## Changing the generator
 
-Bump `GENERATOR_VERSION` when the output changes and summarise the change in the commit
-message. Regenerate and commit the GLB and the manifest together, or `assets:test` fails.
+Bump `GENERATOR_VERSION` (in `tools/assets/cochlea/assemble.py`) when the output changes and
+summarise the change in the commit message. Regenerate and commit the GLB and the manifest
+together, or `assets:test` fails. New parameters go in `cochlea/params.py`, tagged like the
+others.
