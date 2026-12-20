@@ -68,10 +68,19 @@ function backdropTexture(): CanvasTexture {
 export default function Effects() {
   const { selected, showSection, display } = useExplorer()
   const scene = useThree((s) => s.scene)
+  const canvas = useThree((s) => s.gl.domElement)
   // CameraRig registers its CameraControls as the default controls (`makeDefault`).
   const controls = useThree((s) => s.controls) as CameraControls | null
   const dof = useRef<DepthOfFieldEffect>(null)
   const focus = useMemo(() => new Vector3(), [])
+
+  // Tells the E2E tests (and anyone inspecting the page) that the effects are mounted.
+  useEffect(() => {
+    canvas.dataset.effects = 'on'
+    return () => {
+      delete canvas.dataset.effects
+    }
+  }, [canvas])
 
   useEffect(() => {
     const texture = backdropTexture()

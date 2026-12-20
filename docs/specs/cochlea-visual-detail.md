@@ -118,8 +118,10 @@ at low opacity so the scalae stay visible.
   selection show the key colour at full strength. No colour-mode toggle.
 - **Post-processing.** `@react-three/postprocessing` is an approved runtime dependency, with its
   required peer `postprocessing` (added in implementation). It is
-  lazy-loaded, off when `prefers-reduced-motion` is set, and dropped automatically when the
-  frame rate during continuous rendering falls. No quality control in the UI. (drei's
+  lazy-loaded, off when `prefers-reduced-motion` is set, off on software rasterizers
+  (SwiftShader, llvmpipe and the like; with MSAA, a deliberate plainer look there, not a
+  stopgap), and dropped automatically when the frame rate during continuous rendering falls.
+  No quality control in the UI. (drei's
   `PerformanceMonitor` was the first choice; it misreads the idle gaps of on-demand rendering
   as a low frame rate, so a small frame-budget monitor that judges only continuous frames
   replaces it.)
