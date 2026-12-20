@@ -3,7 +3,20 @@ import { deserialize, serialize } from '../domain/deepLink'
 import { createViewerState } from '../domain/viewerState'
 import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES, DEFAULT_DISPLAY } from './cochleaStructures'
 import { cochleaManifest } from './manifest'
+import referencesDoc from '../../docs/science/references.md?raw'
 import { REFERENCES } from './references'
+
+/** The rows of docs/science/references.md's list: id → how it was verified (the cell's text). */
+function documentedReferences(): Record<string, string> {
+  const rows: Record<string, string> = {}
+  for (const line of referencesDoc.split('\n')) {
+    const cells = line.split('|').map((c) => c.trim())
+    const id = cells[1] ?? ''
+    if (!/^[a-z][a-z0-9]*$/.test(id) || id === 'id') continue
+    rows[id] = cells[cells.length - 2] ?? ''
+  }
+  return rows
+}
 
 describe('cochlea content', () => {
   it('describes exactly the structures present in the generated model', () => {
@@ -15,6 +28,14 @@ describe('cochlea content', () => {
     for (const s of Object.values(COCHLEA_STRUCTURES)) {
       for (const ref of s.references) expect(REFERENCES).toHaveProperty(ref)
     }
+  })
+
+  it('lists every documented reference in the bibliography, verified as documented', () => {
+    const documented = documentedReferences()
+    expect(Object.keys(documented).sort()).toEqual(Object.keys(REFERENCES).sort())
+    // A row may give levels per value ("values-from-abstract (96 %); values-from-full-text …").
+    for (const [id, ref] of Object.entries(REFERENCES))
+      expect(documented[id]).toContain(ref.verified)
   })
 
   it('declares the geometric status of every structure', () => {

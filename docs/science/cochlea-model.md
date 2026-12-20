@@ -78,7 +78,7 @@ Each parameter is tagged in code and in the generated manifest:
 | Hook length (basilar membrane below 0°)  | 2.38 mm                                            | sourced      | SD 0.20, range 1.86–2.92 mm, n = 100 (Agrawal et al. 2026)                 |
 | Hook opening at 30° below 0°             | 15 % beyond the logarithmic spiral                 | illustrative | No human radius of curvature found; gives the hook's extent of 23°         |
 | Round window tilt to the scala tympani   | 28.2°                                              | sourced      | SD 10.9°, 3D CT, n = 28 (Anschuetz et al. 2019); direction illustrative    |
-| Round window long × short axis           | 2.20 × 1.64 mm                                     | sourced      | Means, n = 100 (Agrawal et al. 2026); used for the ellipse's proportions   |
+| Round window long ÷ short axis           | 2.20 ÷ 1.64 (1.34)                                 | sourced      | Ratio of the means, n = 100 (Agrawal et al. 2026); size fitted, see below  |
 | Cochlear duct span                       | 3° past the hook's tip to 4° short of the end      | illustrative | Scala media, stria, organ of Corti and tectorial membrane; ends blindly    |
 
 ### Along the spiral
@@ -265,29 +265,36 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   (illustrative). Each point of the scala's cross-section meets that plane at an angle of its
   own, and the scala is swept from there, so its basal end is the plane's cut through it, from
   about −14° (under the partition) to +12° (its floor). The membrane is a flat ellipse on that
-  cut, a contact gap outside it, with the measured proportions (2.20 : 1.64, Agrawal et al.
-  2026), as large as fits inside the cut: 1.92 × 1.43 mm. Its area, 2.16 mm², lies within
-  the measured 2.08–2.29 mm² (Atturo et al. 2014; Okuno & Sando 1988), but both axes are 1.2–1.3
-  SD under Agrawal's means, because the model's scala tympani is small at 0° (its area there
-  is held down so the cochlea stays as tall as measured; the real one peaks at 2.3 mm² near the
-  window, Avci et al. 2014). The plane is placed along the canal so the membrane's centre lies
+  cut, a contact gap outside it. Only its proportions are sourced: the ratio of the mean long
+  and short axes, 2.20 mm (SD 0.21) and 1.64 mm (SD 0.18) in 100 cochleae (Agrawal et al.
+  2026). Its size is fitted, not measured: the ellipse is as large as fits inside the cut,
+  1.92 × 1.43 mm, within Agrawal's ranges (1.68–2.64 and 1.20–2.01 mm) but 1.2–1.3 SD under
+  the means, because the model's scala tympani is small at 0° (its area there is held down so
+  the cochlea stays as tall as measured; the real one peaks at 2.3 mm² near the window, Avci et
+  al. 2014). No area is claimed for it. The manifest records the fitted axes as derived
+  values. The plane is placed along the canal so the membrane's centre lies
   at 0°. The rest of the cut, round the membrane, stands for the bone that closes it in life
   (the crista fenestrae and the hook's wall, Cornwall et al. 2021). The membrane is drawn
   0.03 mm thick.
 
 ## Derived metrics (model outputs, not measurements)
 
-| Metric                                      | Value    |
-| ------------------------------------------- | -------- |
-| Basilar membrane length (mid-membrane path) | 42.47 mm |
-| … of which in the hook, basal to 0°         | 2.38 mm  |
-| Angular extent of the hook                  | 23.1°    |
-| Lateral wall length, 0° to the helicotrema  | 42.01 mm |
-| Overall model height (the canal's own)      | 4.57 mm  |
+| Metric                                                                     | Scope                                        | Value          |
+| -------------------------------------------------------------------------- | -------------------------------------------- | -------------- |
+| Basilar membrane length (mid-membrane path)                                | Hook included: hook's tip to the helicotrema | 42.47 mm       |
+| … of which in the hook                                                     | Hook only: hook's tip to 0°                  | 2.38 mm        |
+| Angular extent of the hook                                                 | Hook only                                    | 23.1°          |
+| Lateral wall length                                                        | 0° to the helicotrema, hook excluded         | 42.01 mm       |
+| Round window long × short axis (fitted to the model's scala tympani at 0°) | The drawn membrane                           | 1.92 × 1.43 mm |
+| Overall model height (the canal's own)                                     | Whole canal                                  | 4.57 mm        |
 
 These come from the parameters above and are reported for transparency. They do not validate
 the model. Their agreement with published ranges has not been checked systematically yet
-(see roadmap: _validation against morphometric datasets_).
+(issue #1, the morphometry check). One disagreement is known: the modelled basilar membrane,
+hook included, is about 21 % longer than the mean Agrawal et al. 2026 measured for the whole
+membrane in 100 cochleae (35.04 ± 2.14 mm), and its hook is a smaller share of it (5.6 %,
+against 6.8 % measured). The hook's length matches the measurement, so the excess lies in the
+spiral beyond 0°. This is deferred to the morphometry check (#1).
 
 ## Tonotopy
 
@@ -308,7 +315,8 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   26°, Gibson et al. 2012) is not modelled. The otic capsule ends in a flat face just beyond
   its tip, where the vestibule would continue, and its cavity leaves an empty space under the
   hook's partition, basal to the round window, where in life there is bone.
-- The **round window** is a flat ellipse, smaller than the measured mean diameters (see above);
+- The **round window** is a flat ellipse of the measured proportions, its size fitted to the
+  model's scala tympani and smaller than the measured mean diameters (see above);
   its saddle shape and its two parts (Okuno & Sando 1988), the direction of its tilt, the
   crista fenestrae and the round window niche are not modelled.
 - The **vestibule, oval window and semicircular canals** are not included. The scala vestibuli

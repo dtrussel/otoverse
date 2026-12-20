@@ -962,24 +962,42 @@ class RoundWindowTest(BuildFixture):
         _, centre, _ = self.window()
         self.assertAlmostEqual(float(azimuth_deg(centre[None])[0]), 0.0, delta=0.5)
 
-    def test_round_window_has_the_measured_size(self):
-        # Agrawal et al. 2026 (n = 100): long axis, the longest edge-to-edge dimension in any
-        # direction, 2.20 mm (1.68-2.64); short axis, the longest dimension perpendicular to it,
-        # 1.64 mm (1.20-2.01). The model's scala tympani is too small at 0 deg for the means, so
-        # the membrane keeps their ratio and the measured area instead: 2.08 mm2 (Atturo et al.
-        # 2014), about 2.29 mm2 (Okuno & Sando 1988).
+    def drawn_axes(self) -> tuple[float, float]:
+        """The membrane's long axis, its longest edge-to-edge chord, and its short axis, its
+        longest extent perpendicular to that: Agrawal et al. 2026's definitions."""
         pos, centre, axes = self.window()
         xy = (pos - centre) @ axes[:2].T
         chords = xy[:, None, :] - xy[None, :, :]
         lengths = np.linalg.norm(chords, axis=2)
         i, j = np.unravel_index(int(np.argmax(lengths)), lengths.shape)
         along = chords[i, j] / lengths[i, j]
-        long, short = float(lengths[i, j]), float(np.ptp(xy @ np.array([-along[1], along[0]])))
+        return float(lengths[i, j]), float(np.ptp(xy @ np.array([-along[1], along[0]])))
+
+    def test_round_window_has_the_measured_proportions_within_the_measured_ranges(self):
+        # Agrawal et al. 2026 (n = 100): long axis 2.20 mm (range 1.68-2.64), short axis 1.64 mm
+        # (range 1.20-2.01). The model's scala tympani is too small at 0 deg for the means, so
+        # the membrane keeps their ratio and is as large as fits; no area is claimed.
+        pos, centre, axes = self.window()
+        long, short = self.drawn_axes()
         self.assertTrue(1.68 <= long <= 2.64, long)
         self.assertTrue(1.20 <= short <= 2.01, short)
         self.assertAlmostEqual(long / short, 2.20 / 1.64, delta=0.03)
-        self.assertTrue(2.08 <= math.pi / 4 * long * short <= 2.29, math.pi / 4 * long * short)
         self.assertLess(float(np.ptp((pos - centre) @ axes[2])), 0.1)  # a thin membrane
+
+    def test_only_the_round_windows_proportions_are_a_sourced_parameter(self):
+        params = self.manifest["parameters"]
+        self.assertNotIn("round_window_long_axis", params)
+        self.assertNotIn("round_window_short_axis", params)
+        aspect = params["round_window_aspect"]
+        self.assertEqual(aspect["status"], "sourced")
+        self.assertAlmostEqual(aspect["value"], 2.20 / 1.64, places=9)
+
+    def test_manifest_records_the_drawn_size_as_fitted_to_the_model(self):
+        long, short = self.drawn_axes()
+        derived = self.manifest["derived"]
+        # Edge-to-edge of the drawn ellipse, polygonised and snapped: within 0.02 mm.
+        self.assertAlmostEqual(derived["roundWindowLongAxisFittedToModel_mm"], long, delta=0.02)
+        self.assertAlmostEqual(derived["roundWindowShortAxisFittedToModel_mm"], short, delta=0.02)
 
     def test_round_window_lies_at_the_measured_angle_to_the_scala_tympani(self):
         # Anschuetz et al. 2019 (3D CT, n = 28): the window's plane meets the tangent to the scala

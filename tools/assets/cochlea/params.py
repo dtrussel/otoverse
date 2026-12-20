@@ -72,23 +72,16 @@ PARAMETERS: dict[str, Param] = {
         "radius of curvature of the hook was found; the base is where the cochlea departs most "
         "from a logarithmic spiral (Pietsch et al. 2017).",
     ),
-    "round_window_long_axis": Param(
-        2.20,
-        "mm",
+    "round_window_aspect": Param(
+        2.20 / 1.64,
+        "ratio",
         "sourced",
-        "Long axis of the round window membrane, its longest edge-to-edge dimension: 2.20 mm (SD "
-        "0.21, range 1.68-2.64) in 100 human cochleae, Agrawal et al. 2026. With the short axis it "
-        "gives the drawn ellipse's shape; the ellipse is as large as fits in the model's scala "
-        "tympani (about 1.9 x 1.4 mm, area about 2.1 mm2, like the measured 2.08-2.29 mm2 of Atturo "
-        "et al. 2014 and Okuno & Sando 1988).",
-    ),
-    "round_window_short_axis": Param(
-        1.64,
-        "mm",
-        "sourced",
-        "Short axis of the round window membrane, its longest dimension perpendicular to the long "
-        "axis: 1.64 mm (SD 0.18, range 1.20-2.01), Agrawal et al. 2026. Sets the drawn ellipse's "
-        "shape with round_window_long_axis.",
+        "Proportions of the round window membrane: its long axis over its short axis, the ratio of "
+        "the means in 100 human cochleae, Agrawal et al. 2026 (long axis, the longest edge-to-edge "
+        "dimension, 2.20 mm, SD 0.21, range 1.68-2.64; short axis, the longest dimension "
+        "perpendicular to it, 1.64 mm, SD 0.18, range 1.20-2.01). Only the ratio is drawn: the "
+        "ellipse is as large as fits in the model's scala tympani at 0 deg, smaller than the mean "
+        "diameters (its fitted size is a derived value in the manifest, not a measurement).",
     ),
     "round_window_tilt": Param(
         28.2,

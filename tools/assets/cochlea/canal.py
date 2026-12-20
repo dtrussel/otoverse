@@ -559,7 +559,7 @@ def round_window(spiral: Spiral) -> RoundWindow:
     short = radial - (radial @ normal) * normal
     short = short / np.linalg.norm(short)
     long = np.cross(normal, short)
-    aspect = p("round_window_long_axis") / p("round_window_short_axis")
+    aspect = p("round_window_aspect")
 
     def window(shift: float) -> tuple[RoundWindow, float]:
         point = origin + shift * tangent

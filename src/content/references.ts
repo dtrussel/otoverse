@@ -311,6 +311,13 @@ export const REFERENCES = {
     url: 'https://doi.org/10.1097/MAO.0000000000002924',
     verified: 'values-from-abstract',
   },
+  gibson2012: {
+    id: 'gibson2012',
+    citation:
+      'Gibson D, Gluth MB, Whyte A, Atlas MD. Rotation of the osseous spiral lamina from the hook region along the basal turn of the cochlea: results of a magnetic resonance image anatomical study using high-resolution DRIVE sequences. Surg Radiol Anat. 2012;34(8):781–785.',
+    url: 'https://doi.org/10.1007/s00276-011-0896-5',
+    verified: 'values-from-abstract',
+  },
 } satisfies Record<string, Reference>
 
 export type ReferenceId = keyof typeof REFERENCES

@@ -389,8 +389,8 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
     clinical:
       'Round window insertion is a common, minimally traumatic route for cochlear implant electrodes.',
     geometry: {
-      status: 'research-informed',
-      note: 'Centred at 0° (Verbist 2010) and tilted 28° to the scala tympani, the measured mean (Anschuetz 2019). Which way it tilts was not found in text and is illustrative. A flat ellipse with the measured proportions (Agrawal 2026), as large as fits the modelled scala tympani: about 1.9 × 1.4 mm, close to the measured area (Atturo 2014; Okuno 1988) but smaller than the mean diameters. Its saddle shape, the crista fenestrae and the round window niche are not modelled.',
+      status: 'illustrative',
+      note: 'Only its centre and the size of its tilt are sourced: centred at 0° (Verbist 2010) and tilted 28° to the scala tympani, the measured mean (Anschuetz 2019). Which way it tilts was not found in text and is illustrative. Its outline is a flat ellipse (illustrative) with the measured proportions (Agrawal 2026); its size, about 1.9 × 1.4 mm, is fitted to the modelled scala tympani, smaller than the measured mean diameters. Its saddle shape, the crista fenestrae and the round window niche are not modelled.',
     },
     references: [
       'verbist2010',

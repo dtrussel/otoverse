@@ -165,7 +165,7 @@ first render ≤ 3 s on broadband.
 | Frame rate, target hardware | **pending**: not measured yet          | manual, see below                      |
 | First render on broadband   | **pending**: not measured yet          | manual, see below                      |
 
-Sizes are decimal megabytes (10⁶ bytes), gzip level 9, measured at generator version 0.11.0.
+Sizes are decimal megabytes (10⁶ bytes), gzip level 9, measured at generator version 0.11.1.
 
 **Pending:** the frame-rate and first-render targets of spec #17 (#23, #26) are not verified.
 They can only be measured on real devices; CI and the agent containers

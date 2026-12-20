@@ -49,7 +49,7 @@ from .organ import (
 from .params import KEYFRAME_DEG, KEYFRAMES, PARAMETERS, p
 from .spiral import Spiral
 
-GENERATOR_VERSION = "0.11.0"
+GENERATOR_VERSION = "0.11.1"
 
 # Structures around the canal rather than in it, left out of the canal's derived metrics. The
 # modiolus's base reaches below the basal turn, so the model height is the canal's own.
@@ -366,6 +366,10 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "basilarMembraneLength_mm": round(polyline_length(bm_mid), 2),
         "hookBasilarMembraneLength_mm": round(polyline_length(hook_mid), 2),
         "hookAngularExtent_deg": round(math.degrees(-t_hook), 1),
+        # The drawn membrane's axes: fitted to the model's scala tympani at 0 deg, with the
+        # measured proportions (round_window_aspect). Not a measured size.
+        "roundWindowLongAxisFittedToModel_mm": round(2 * window.half_long, 2),
+        "roundWindowShortAxisFittedToModel_mm": round(2 * window.half_short, 2),
         "modelHeight_mm": round(float(all_points[:, 2].max() - all_points[:, 2].min()), 2),
         "partitionAngularLength_deg": round(math.degrees(t_part), 1),
     }
