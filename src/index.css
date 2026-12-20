@@ -9,9 +9,11 @@
   --color-ink-900: #111723;
   --color-ink-800: #1a2232;
   --color-ink-700: #263044;
-  --color-ink-400: #8a94a8;
+  --color-ink-400: #949eb2;
   --color-ink-300: #aab3c5;
   --color-accent: #ec6b73;
+  /* The accent as text: light enough for 4.5:1 on the panels (docs/architecture.md). */
+  --color-accent-text: #f28a90;
 }
 
 @layer base {
@@ -30,7 +32,7 @@
 }
 
 @utility panel {
-  @apply rounded-2xl border border-white/10 bg-ink-900/70 shadow-2xl shadow-black/40 backdrop-blur-xl;
+  @apply rounded-2xl border border-white/10 bg-ink-900/90 shadow-2xl shadow-black/40 backdrop-blur-xl;
 }
 
 @utility chip {
@@ -46,4 +48,15 @@ input[type='range']::-webkit-slider-thumb {
 }
 input[type='range']::-moz-range-thumb {
   @apply size-3 rounded-full border-0 bg-white shadow;
+}
+
+/* Reduced motion: interface transitions finish at once (the camera jumps too, see motionPolicy). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
 }

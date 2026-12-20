@@ -143,12 +143,39 @@ documented transform into OCF (see roadmap).
   the organ of Corti); the frequency probe reads the same structures. The generator gives the
   organ the membrane's `uv.x` (`sweep(…, uv_span=…)`), tested within 0.1 %.
 
+## Accessibility
+
+Target: WCAG 2.1 AA. `e2e/a11y.spec.ts` runs axe (`@axe-core/playwright`, WCAG 2.1 A/AA and
+best-practice rules) on the main flows: first load, a selected structure, each camera view,
+tonotopy and section, a deep link. It fails on any violation and on anything axe leaves for
+review, except colour contrast:
+
+- **Contrast over the scene.** Panels and labels are translucent over the WebGL canvas, whose
+  pixels axe cannot read, so it can only flag their contrast for review. The same spec therefore
+  hides the canvas, paints the backdrop white (the worst a bright cut face could be) and has axe
+  check every panel against that. Hence the panels are `ink-900/90`, the title and disclaimer
+  plates `ink-950/80`, `ink-400` is `#949eb2`, and accent-coloured text uses `accent-text`.
+  The 3D labels overlap one another, so axe cannot place them even then; their plates are
+  `ink-950/80`, computed to keep ≥ 4.5:1 over white (white/90 text ≈ 8.9:1, the dimmed
+  `ink-300` ≈ 5.0:1). Labels other than the selection recede by their dot, never by fading.
+- **The 3D view** is a `region` landmark ("Interactive 3D model of the cochlea") described by
+  `ViewDescription`: a visually hidden polite live region with the current view's `narration`
+  (`content/views.ts`), so choosing a view, Reset or the Section switch is announced. Narrations
+  are qualitative, like the model. The canvas itself has no accessible content; every structure
+  in it is also reachable as a real button (its label, and the structures panel).
+- **Reduced motion** (`prefers-reduced-motion: reduce`): the camera jumps to views and to a
+  focused structure instead of flying (`scene/motionPolicy.ts`), the post-processing effects are
+  off (`effectsPolicy`) and CSS transitions finish at once (`index.css`). An E2E test follows a
+  label frame by frame to check the jump. The user's own orbit keeps its light damping: it
+  follows the pointer rather than moving on its own.
+
 ## Dependencies
 
 Runtime: React, three.js, `@react-three/fiber`, `@react-three/drei`,
 `@react-three/postprocessing` and its peer `postprocessing` (the effect passes it wraps; it must
 be installed alongside it). The GLB is decoded with three's own `MeshoptDecoder`. Development
 only: `meshoptimizer` (the asset post-step, ADR-0005), Vite, TypeScript, Vitest, Playwright,
+`@axe-core/playwright`,
 ESLint and Prettier. Ask before adding a runtime dependency (AGENTS.md).
 
 ## Performance budget
@@ -185,6 +212,7 @@ browser and result in this table.
 | Domain logic, content links | Vitest                                               | `src/**/*.test.ts`       |
 | Panels (no WebGL)           | Vitest + Testing Library                             | `src/ui/*.test.tsx`      |
 | User flows, real WebGL      | Playwright (desktop + tablet viewports, SwiftShader) | `e2e/`                   |
+| Accessibility (axe)         | Playwright + `@axe-core/playwright`                  | `e2e/a11y.spec.ts`       |
 
 Selection highlighting on a textured cut face is checked in two halves: the E2E tests select
 structures by clicking their cut faces (the details panel opens), and the unit tests of

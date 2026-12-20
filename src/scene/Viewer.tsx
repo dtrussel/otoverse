@@ -1,6 +1,6 @@
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { addAfterEffect, Canvas, useFrame, useThree } from '@react-three/fiber'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { COCHLEA_STRUCTURE_IDS } from '../content/cochleaStructures'
 import { CameraRig } from './CameraRig'
@@ -9,6 +9,7 @@ import { effectsEnabled, effectsForced } from './effectsPolicy'
 import { createFrameBudget, isSoftwareRenderer } from './frameBudget'
 import { createFramePacer } from './framePacer'
 import { StructureLabels } from './StructureLabels'
+import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 import { isDrawn } from './structureStyle'
 
 /** Procedural studio lighting: no HDR download, works offline. */
@@ -86,19 +87,6 @@ function GroundShadow() {
 
 /** Post-processing is a separate chunk: the model shows before the effects have loaded. */
 const Effects = lazy(() => import('./Effects'))
-
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
-
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia(REDUCED_MOTION)
-      query.addEventListener('change', onChange)
-      return () => query.removeEventListener('change', onChange)
-    },
-    () => window.matchMedia(REDUCED_MOTION).matches,
-  )
-}
 
 /**
  * Whether the browser renders WebGL in software, asked of a throwaway context: the answer
@@ -188,7 +176,6 @@ export function Viewer() {
         gl.shadowMap.autoUpdate = false
       }}
       onPointerMissed={() => dispatch({ type: 'select', id: null })}
-      aria-label="Interactive 3D model of the cochlea"
       data-testid="viewer"
     >
       <Studio />

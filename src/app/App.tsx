@@ -5,6 +5,7 @@ import { InfoPanel } from '../ui/InfoPanel'
 import { StructurePanel } from '../ui/StructurePanel'
 import { TonotopyLegend, Toolbar } from '../ui/Toolbar'
 import { ViewBar } from '../ui/ViewBar'
+import { VIEW_DESCRIPTION_ID, ViewDescription } from '../ui/ViewDescription'
 import { ExplorerProvider } from './ExplorerContext'
 import { SECTION_ACTION, TONOTOPY_ACTION, useExplorerDispatch } from './explorerStore'
 import { useDeepLinkSync } from './useDeepLinkSync'
@@ -31,15 +32,21 @@ function Explorer() {
   useDeepLinkSync()
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ background: BACKDROP_CSS }}>
-      <div className="absolute inset-0">
+      {/* A landmark for the 3D view, described in words by the current view's narration. */}
+      <section
+        className="absolute inset-0"
+        aria-label="Interactive 3D model of the cochlea"
+        aria-describedby={VIEW_DESCRIPTION_ID}
+      >
         <Viewer />
-      </div>
+        <ViewDescription />
+      </section>
 
       {/* z-40 keeps panels above the 3D labels, which use z-index up to 30. */}
       <div className="pointer-events-none absolute inset-0 z-40 flex flex-col gap-3 p-3 sm:p-4">
         <header className="flex items-start justify-between gap-3">
           {/* A faint plate keeps the title and notice legible over bright cut faces. */}
-          <div className="pointer-events-auto rounded-lg bg-ink-950/45 px-2 py-1 backdrop-blur-sm">
+          <div className="pointer-events-auto rounded-lg bg-ink-950/80 px-2 py-1 backdrop-blur-sm">
             <h1 className="text-sm font-semibold tracking-[0.3em]">OTOVERSE</h1>
             <p className="text-xs text-ink-300">Cochlea Explorer · prototype</p>
           </div>
@@ -58,7 +65,7 @@ function Explorer() {
 
         <footer className="flex flex-col items-center gap-2">
           <ViewBar />
-          <p className="pointer-events-auto rounded-full bg-ink-950/45 px-2 py-0.5 text-center text-[10px] text-ink-300 backdrop-blur-sm">
+          <p className="pointer-events-auto rounded-full bg-ink-950/80 px-2 py-0.5 text-center text-[10px] text-ink-300 backdrop-blur-sm">
             For education and visualization only · simplified geometry, not for clinical use
           </p>
         </footer>

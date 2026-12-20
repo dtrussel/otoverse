@@ -74,7 +74,7 @@ export function InfoPanel() {
 
         {s.clinical && (
           <div className="mt-4 rounded-xl bg-white/5 p-3 text-sm leading-relaxed text-ink-300">
-            <p className="mb-1 text-[10px] font-semibold tracking-[0.16em] text-accent uppercase">
+            <p className="mb-1 text-[10px] font-semibold tracking-[0.16em] text-accent-text uppercase">
               Clinical relevance
             </p>
             {s.clinical}
