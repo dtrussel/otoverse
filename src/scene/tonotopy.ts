@@ -1,4 +1,5 @@
 import { Color } from 'three'
+import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
 import { frequencyFromBase, greenwoodFrequency } from '../domain/greenwood'
 
 /** Perceptually ordered stops (low → high frequency). */
@@ -36,4 +37,12 @@ export function tonotopicColors(uvX: readonly number[]): Float32Array {
     out.set([c.r, c.g, c.b], i * 3)
   })
   return out
+}
+
+/**
+ * The characteristic frequency under the pointer on a structure that carries the tonotopic map
+ * (`tonotopic` in its content), from the hit's uv.x; null on any other structure.
+ */
+export function probeFrequency(id: CochleaStructureId, uvX: number): number | null {
+  return COCHLEA_STRUCTURES[id].tonotopic ? frequencyFromBase(uvX) : null
 }

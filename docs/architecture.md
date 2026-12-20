@@ -44,13 +44,31 @@ first frame; later hash changes dispatch `restoreLink`.
 ## Data flow for a structure
 
 1. Generator emits a mesh named `<id>` and a manifest entry `{ id, anchor, bounds }`.
-2. `content/cochleaStructures.ts` holds the educational entry for `<id>` (text, colour,
-   geometry status, references, default visibility/opacity).
+2. `content/cochleaStructures.ts` holds everything known about `<id>` as content: text, colour,
+   tissue, geometry status, references, default visibility/opacity, and the facts the scene
+   reads from it: `tissue` (material), `cutPattern` (histological texture of its cut face,
+   `content/cutPatterns.ts`), `cutFaceAs` (another structure whose cut face it continues),
+   `solidCutFace`, `micro` (labelled only close up) and `tonotopic` (carries the frequency map).
 3. `scene/CochleaModel.tsx` finds meshes by name, assigns materials, applies display state,
    and routes pointer events to the reducer.
 4. `scene/StructureLabels.tsx` places an HTML label at the manifest anchor.
 
-Adding a structure = steps 1–2. Tests fail if ids drift apart.
+Adding a structure, every step (the compiler or a test catches each one you miss, except the
+last two):
+
+1. Generator: a profile or builder, an entry in `build()`, an anchor and a section anchor
+   (`tools/assets/generate_cochlea.py`), a colour in `STRUCTURE_COLORS` (the fallback material
+   for third-party viewers) and the id in the generator test's `EXPECTED`.
+2. Content: the id in `COCHLEA_STRUCTURE_IDS` and an entry in `COCHLEA_STRUCTURES`, with its
+   `cutPattern` and any of the optional facts above.
+3. Scene: its draw order in `RENDER_ORDER` (`scene/CochleaModel.tsx`).
+4. If it encloses other structures (like the otic capsule), add it to `ENCLOSING` in the same
+   file, so it draws front faces only.
+5. If it is cut by the section, add it to `SECTIONED` in the generator, so it gets a label on
+   the cut face.
+
+Then `npm run assets && npm run check`. `content.test.ts` fails if mesh names and content ids
+drift apart.
 
 ## Coordinates
 
@@ -73,8 +91,32 @@ documented transform into OCF (see roadmap).
 ## Rendering
 
 - `@react-three/drei` `CameraControls` for orbit/pan/zoom and animated view transitions.
-- Procedural `Environment` built from `Lightformer`s (no HDR download, works offline) plus one
-  shadow-casting directional light and `ContactShadows`.
+- Procedural `Environment` built from `Lightformer`s (no HDR download, works offline), a warm
+  shadow-casting key light, a cool rim light and `ContactShadows`. Lights and model stay put
+  while the camera moves, so neither shadow is drawn every frame: the key light's shadow map is
+  redrawn when the structures' Display or the section changes (`CochleaModel`), the ground
+  shadow when the structures drawn or the section change (`GroundShadow` in `Viewer`).
+- **Materials** come from each structure's `tissue` (`bone`, `fluid`, `membrane`,
+  `soft-tissue`; `scene/structureLook.ts`): a physically based response per tissue, and a
+  colour tinted toward the tissue while keeping the key colour's hue. Selected and hovered
+  structures show the key colour at full strength, with a faint emissive glow in the same colour.
+- **Post-processing** (`scene/Effects.tsx`, a lazily loaded chunk): ambient occlusion (N8AO),
+  an outline around the selected structure (none while the section is shown: the outline pass
+  ignores clipping planes), depth of field focused on the orbit target, ACES tone mapping and
+  SMAA. The composer's output is opaque, so it draws the page's gradient as the scene
+  background. It is skipped under `prefers-reduced-motion` and dropped for the session when the
+  frame budget (`scene/frameBudget.ts`) sees a median below 40 fps during continuous rendering
+  (frames the previous frame requested, however far apart; idle gaps of on-demand rendering do
+  not count).
+- **Software rendering** (SwiftShader, llvmpipe, Microsoft Basic Render Driver: the browser's
+  fallback on blocklisted GPUs and in VMs, and CI): no post-processing and no multisampling from
+  the start. Ambient occlusion and MSAA were the largest parts of a frame after the model
+  itself. A frame there still takes seconds at 1440 × 900 (CI's SwiftShader, 2 cores), and
+  Chromium keeps drawing commands coming faster than that: without pacing, a camera flight
+  queued a dozen frames, and everything waiting on the GPU (the frame on screen, a screenshot,
+  the next page) waited for the whole queue. So while the composer is off, `PacedFrames`
+  (`Viewer`) draws a frame only once the GPU has finished the last one (`scene/framePacer.ts`,
+  a WebGL fence); a flight then draws fewer frames, each where the camera is by then.
 - Translucent shells (`scala-*`) use `depthWrite = false` and a fixed `renderOrder`
   (inner opaque structures first). Only opaque meshes receive shadows to avoid acne.
 - Shells below 20 % opacity let the pointer through, so inner structures stay selectable.
@@ -83,9 +125,55 @@ documented transform into OCF (see roadmap).
 - **Mid-modiolar section**: structure materials clip with one plane from the manifest
   (`section`, `content/section.ts`; needs `gl.localClippingEnabled`). `scene/SectionCaps.tsx`
   draws the cut faces solid with the stencil-capping technique (needs a stencil buffer and
-  closed, consistently wound meshes, which the generator tests). Raycasting ignores clipping,
+  closed, consistently wound meshes, which the generator tests). Each cap is a quad of the
+  plane only as large as its structure's bounds (`scene/capGeometry.ts`): the stencil trims it
+  anyway, but every pixel of it is shaded, which a software renderer pays for in full. Raycasting ignores clipping,
   so `CochleaModel` skips hits on the clipped side and picks a cut face by the same parity test
-  the caps use (`scene/sectionPick.ts`). Shells below 20 % opacity get no cap, like picking. Labels move to the generated section anchors.
+  the caps use (`scene/sectionPick.ts`). Shells below 20 % opacity get no cap, like picking,
+  except structures whose content asks for a `solidCutFace` (the otic capsule): their cut face
+  is drawn and pickable at any opacity, as bone reads in a histological slice. Labels move to
+  the generated section anchors.
+- **Micro-structure labels**: the organ of Corti and the tectorial membrane (`micro` in their
+  content) are too small to label legibly at the scale of the whole cochlea. Their labels show
+  only in the close-up views (`CLOSE_UP_VIEWS` in `domain/views.ts`, the Section close-up) and
+  while they are selected or hovered.
+- **Tonotopy** colours every structure whose content sets `tonotopic` (the basilar membrane and
+  the organ of Corti); the frequency probe reads the same structures. The generator gives the
+  organ the membrane's `uv.x` (`sweep(…, uv_span=…)`), tested within 0.1 %.
+
+## Dependencies
+
+Runtime: React, three.js, `@react-three/fiber`, `@react-three/drei`,
+`@react-three/postprocessing` and its peer `postprocessing` (the effect passes it wraps; it must
+be installed alongside it). The GLB is decoded with three's own `MeshoptDecoder`. Development
+only: `meshoptimizer` (the asset post-step, ADR-0005), Vite, TypeScript, Vitest, Playwright,
+ESLint and Prettier. Ask before adding a runtime dependency (AGENTS.md).
+
+## Performance budget
+
+Spec #17: GLB ≤ 10 MB gzipped, 60 fps on a recent iPad and on a laptop with an integrated GPU,
+first render ≤ 3 s on broadband.
+
+| Measure                     | Value (2026-12-19)                     | How                                    |
+| --------------------------- | -------------------------------------- | -------------------------------------- |
+| `cochlea.glb`               | 5.07 MB raw, 3.26 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
+| Before compression          | 10.15 MB raw, 5.23 MB gzipped          | generator output (manifest `asset`)    |
+| Main JS chunk               | 1.44 MB raw, 0.40 MB gzipped           | `npm run build`                        |
+| Effects chunk (lazy)        | 0.40 MB raw, 0.19 MB gzipped           | `npm run build`                        |
+| Frame rate, target hardware | **pending**: not measured yet          | manual, see below                      |
+| First render on broadband   | **pending**: not measured yet          | manual, see below                      |
+
+Sizes are decimal megabytes (10⁶ bytes), gzip level 9, measured at generator version 0.10.0.
+
+**Pending:** the frame-rate and first-render targets of spec #17 (#23, #26) are not verified.
+They can only be measured on real devices; CI and the agent containers
+render with SwiftShader (software WebGL), whose timings say nothing about a GPU. To measure:
+open the production build (`npm run build && npm run preview -- --host`) on the device, orbit
+continuously for 10 s in Overview and in Section close-up, and read the frame rate from the
+browser's performance tools (Safari Web Inspector on iPad, Chrome DevTools "Frame rendering
+stats" on a laptop). For first render, load with the cache disabled and the network throttled
+to a broadband profile and note the time to the first frame of the model. Record the device,
+browser and result in this table.
 
 ## Testing
 
@@ -95,6 +183,13 @@ documented transform into OCF (see roadmap).
 | Domain logic, content links | Vitest                                               | `src/**/*.test.ts`       |
 | Panels (no WebGL)           | Vitest + Testing Library                             | `src/ui/*.test.tsx`      |
 | User flows, real WebGL      | Playwright (desktop + tablet viewports, SwiftShader) | `e2e/`                   |
+
+Selection highlighting on a textured cut face is checked in two halves: the E2E tests select
+structures by clicking their cut faces (the details panel opens), and the unit tests of
+`cutFaceColor` and `emphasis` (`scene/structureLook.test.ts`, `scene/structureStyle.test.ts`)
+check the colour and glow the selected cap gets. The rendered pixels are not compared: under
+SwiftShader that would be brittle. Since SwiftShader is a software renderer, the E2E tests run
+without post-processing (see Rendering): `Effects.tsx` is not exercised by them.
 
 ## Deployment
 

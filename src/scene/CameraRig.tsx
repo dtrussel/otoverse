@@ -50,7 +50,7 @@ export function CameraRig() {
     <CameraControls
       ref={controls}
       makeDefault
-      minDistance={3}
+      minDistance={1.5}
       maxDistance={60}
       smoothTime={0.45}
       draggingSmoothTime={0.12}

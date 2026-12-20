@@ -2,6 +2,7 @@ import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import {
   AlwaysStencilFunc,
+  Box3,
   BackSide,
   DecrementWrapStencilOp,
   DoubleSide,
@@ -15,16 +16,19 @@ import {
   PlaneGeometry,
   ReplaceStencilOp,
   type BufferGeometry,
-  Vector3,
 } from 'three'
 import { useExplorer } from '../app/explorerStore'
 import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
-import { emphasis, hasSectionCap, HIGHLIGHT } from './structureStyle'
+import { capGeometry, capOrientation } from './capGeometry'
+import { cutPattern } from './cutPattern'
+import { applyCutPattern } from './cutPatternShader'
+import { cutFaceColor } from './structureLook'
+import { emphasis, hasCutFace, isEmphasised } from './structureStyle'
 
 /** Drawn after every structure, two passes per structure: stencil, then cap. */
 const BASE_ORDER = 100
-/** Wide enough to cover the model; the stencil trims it to each cut face. */
-const CAP_SIZE = 40
+/** Around each structure's bounds, so the cap surely covers its cut face (mm). */
+const CAP_MARGIN = 0.1
 
 interface Cap {
   id: CochleaStructureId
@@ -55,7 +59,7 @@ function stencilPass(geometry: BufferGeometry, plane: Plane, back: boolean, orde
  * Solid cut faces for the mid-modiolar section: without them the clipped scalae read as open,
  * translucent shells. Classic stencil capping (three.js `webgl_clipping_stencil`): each closed
  * mesh marks the pixels where the plane lies inside it, and a plane in the structure's colour
- * fills them. Requires a stencil buffer (`gl.stencil`) and closed, consistently wound meshes,
+ * fills them, with a procedural texture of its tissue (`cutPattern`). Requires a stencil buffer (`gl.stencil`) and closed, consistently wound meshes,
  * which the generator tests.
  */
 export function SectionCaps({
@@ -84,9 +88,12 @@ export function SectionCaps({
           stencilZFail: ReplaceStencilOp,
           stencilZPass: ReplaceStencilOp,
         })
-        const cap = new Mesh(new PlaneGeometry(CAP_SIZE, CAP_SIZE), material)
+        applyCutPattern(material, cutPattern(id))
+        if (!geometry.boundingBox) geometry.computeBoundingBox()
+        const bounds = geometry.boundingBox ?? new Box3()
+        const cap = new Mesh(capGeometry(bounds, plane, CAP_MARGIN), material)
         cap.renderOrder = order + 1
-        cap.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), plane.normal)
+        cap.quaternion.copy(capOrientation(plane))
         plane.coplanarPoint(cap.position)
         return {
           id,
@@ -113,16 +120,17 @@ export function SectionCaps({
 
   useEffect(() => {
     for (const { id, stencil, cap } of caps) {
-      const d = display[id]
-      const visible = hasSectionCap(d)
+      const content = COCHLEA_STRUCTURES[id]
+      const visible = hasCutFace(display[id], content)
       for (const m of stencil) m.visible = visible
       cap.visible = visible
-      cap.material.emissive.copy(HIGHLIGHT)
-      // Gentler than on the shells: an opaque, matte face washes out to white quickly.
+      cap.material.color.set(cutFaceColor(id, isEmphasised(id, { selected, hovered })))
+      cap.material.emissive.set(content.color)
+      // Gentler than on the shells: an opaque, matte face saturates quickly.
       cap.material.emissiveIntensity = emphasis(
         id,
         { selected, hovered },
-        { selected: 0.14, hovered: 0.06 },
+        { selected: 0.12, hovered: 0.05 },
       )
     }
     invalidate()

@@ -15,14 +15,21 @@ dissect layer by layer and annotate.
 ## Features (prototype)
 
 - Procedural cochlea (2.6 turns, basal turn diameter 9.23 mm) with scala vestibuli, scala media,
-  scala tympani, basilar membrane, osseous spiral lamina, helicotrema, modiolus and round window
-- Orbit / pan / zoom with smooth transitions; views: Overview, Apical, Basal, Profile, Round window
+  scala tympani, basilar membrane, osseous spiral lamina, helicotrema, modiolus, round window,
+  otic capsule, spiral ligament, stria vascularis, spiral limbus, spiral ganglion, cochlear
+  nerve, organ of Corti and tectorial membrane
+- Orbit / pan / zoom with smooth transitions; views: Overview, Apical, Basal, Profile, Round
+  window, Section close-up
 - Select from the model, labels or list; per-structure visibility, opacity, isolate, focus
 - Information panel with clinical notes, geometry status (research-informed / illustrative)
   and references
 - Tonotopy overlay (Greenwood 1990) with hover read-out of characteristic frequency
-- Mid-modiolar section: clips the model through the modiolar axis to show all three scalae
+- Mid-modiolar section: clips the model through the modiolar axis to show all three scalae,
+  with tissue textures on the cut faces
+- Meshopt-compressed model (about 3.3 MB gzipped), checked against a 10 MB budget in CI
 - Keyboard: `Esc` deselect · `R` reset view · `L` labels · `T` tonotopy · `S` section
+
+![Section close-up: the cochlear duct with the organ of Corti and tectorial membrane](docs/images/section-close-up.jpg)
 
 ## Getting started
 

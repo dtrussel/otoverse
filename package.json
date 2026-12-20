@@ -19,13 +19,15 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "assets": "python3 tools/assets/generate_cochlea.py --out public/models/cochlea.glb --manifest src/content/generated/cochlea-manifest.json",
+    "assets": "python3 tools/assets/generate_cochlea.py --out public/models/cochlea.glb --manifest src/content/generated/cochlea-manifest.json && node tools/assets/compress_glb.mjs public/models/cochlea.glb public/models/cochlea.glb",
     "assets:test": "python3 -m unittest discover -s tools/assets -p 'test_*.py'",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run assets:test"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"
@@ -46,6 +48,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "jsdom": "^31.3.0",
+    "meshoptimizer": "1.1.1",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",

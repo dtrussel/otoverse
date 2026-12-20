@@ -1,4 +1,35 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * Clicks the scene just left of a structure's label, on the structure itself. Labels follow
+ * the camera, so it first waits until the label has stopped moving. A slow renderer can hold
+ * animation frames back for seconds; a label that did not move because no frame ran has not
+ * stopped, so a few frames must have run between the two looks.
+ */
+async function clickBesideLabel(page: Page, name: string) {
+  const label = page.getByRole('button', { name: `Select ${name}` })
+  const frames = (n: number) =>
+    page.evaluate(
+      (n) =>
+        new Promise<void>((done) => {
+          const step = (left: number) =>
+            left === 0 ? done() : requestAnimationFrame(() => step(left - 1))
+          step(n)
+        }),
+      n,
+    )
+  await expect
+    .poll(async () => {
+      const a = await label.boundingBox()
+      await page.waitForTimeout(250)
+      await frames(3)
+      const b = await label.boundingBox()
+      return Math.abs(a!.x - b!.x) + Math.abs(a!.y - b!.y)
+    })
+    .toBeLessThan(0.5)
+  const box = await label.boundingBox()
+  await page.mouse.click(box!.x - 4, box!.y + box!.height / 2)
+}
 
 test.beforeEach(async ({ page }) => {
   const errors: string[] = []
@@ -7,8 +38,10 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('canvas')).toBeVisible()
   // Labels are rendered once the model has loaded.
   await expect(page.getByRole('button', { name: 'Select Modiolus' })).toBeVisible()
-  // Every structure is labelled, the first one too (it once mounted blank on fast loads).
-  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(8)
+  // Every structure is labelled, the first one too (it once mounted blank on fast loads), except
+  // the organ of Corti and the tectorial membrane, labelled only in the Section close-up.
+  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(14)
+  await expect(page.getByRole('button', { name: 'Select Organ of Corti' })).toBeHidden()
   expect(errors).toEqual([])
 })
 
@@ -65,6 +98,16 @@ test('hides a structure and removes its label', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Select Scala vestibuli' })).toBeHidden()
   await page.getByRole('button', { name: 'Show all' }).click()
   await expect(page.getByRole('button', { name: 'Select Scala vestibuli' })).toBeVisible()
+})
+
+test('folds a structure group from the keyboard', async ({ page }) => {
+  const group = page.getByRole('button', { name: 'Lateral wall' })
+  await group.focus()
+  await page.keyboard.press('Enter')
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('button', { name: 'Spiral ligament', exact: true })).toBeHidden()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('button', { name: 'Spiral ligament', exact: true })).toBeVisible()
 })
 
 test('switches camera views and toggles overlays', async ({ page }) => {
@@ -159,9 +202,15 @@ test('shows the mid-modiolar section with labels and selection', async ({ page, 
   await expect(page).toHaveURL(/view=section/)
   await expect(page).toHaveURL(/sec=1/)
 
-  // All three scalae are labelled on the cut face, inside the canvas.
+  // The scalae and the neural structures are labelled on the cut face, inside the canvas.
   const view = await canvas.boundingBox()
-  for (const name of ['Scala vestibuli', 'Scala media (cochlear duct)', 'Scala tympani']) {
+  for (const name of [
+    'Scala vestibuli',
+    'Scala media (cochlear duct)',
+    'Scala tympani',
+    'Spiral ganglion',
+    'Cochlear nerve',
+  ]) {
     const label = page.getByRole('button', { name: `Select ${name}` })
     await expect(label).toBeVisible()
     const box = await label.boundingBox()
@@ -171,17 +220,7 @@ test('shows the mid-modiolar section with labels and selection', async ({ page, 
 
   // Clicking the cut face selects the structure it belongs to. Labels follow the camera, so
   // wait until the flight to the Section view has settled before aiming next to one.
-  const mediaLabel = page.getByRole('button', { name: 'Select Scala media (cochlear duct)' })
-  await expect
-    .poll(async () => {
-      const a = await mediaLabel.boundingBox()
-      await page.waitForTimeout(250)
-      const b = await mediaLabel.boundingBox()
-      return Math.abs(a!.x - b!.x) + Math.abs(a!.y - b!.y)
-    })
-    .toBeLessThan(0.5)
-  const media = await mediaLabel.boundingBox()
-  await page.mouse.click(media!.x - 4, media!.y + media!.height / 2)
+  await clickBesideLabel(page, 'Scala media (cochlear duct)')
   await expect(
     page.getByRole('complementary', { name: 'Scala media (cochlear duct) details' }),
   ).toBeVisible()
@@ -200,4 +239,117 @@ test('shows the mid-modiolar section with labels and selection', async ({ page, 
 
   await page.getByRole('switch', { name: 'Section' }).click()
   await expect(page).not.toHaveURL(/sec=1/)
+})
+
+test('shows the otic capsule as bone in section and fades it in', async ({ page }) => {
+  test.slow()
+  // Faint by default, so it does not hide the scalae.
+  const opacity = page.getByRole('slider', { name: 'Opacity of Otic capsule' })
+  await expect(opacity).toHaveValue('0.15')
+
+  // In section the bone gets a solid cut face anyway, labelled and clickable like the scalae.
+  await page.keyboard.press('s')
+  await expect(page.getByRole('button', { name: 'Select Otic capsule' })).toBeVisible()
+  await clickBesideLabel(page, 'Otic capsule')
+  const details = page.getByRole('complementary', { name: 'Otic capsule details' })
+  await expect(details).toBeVisible()
+  await expect(details.getByText(/illustrative/i).first()).toBeVisible()
+
+  // Its slider fades the shell in, and the link keeps it.
+  await opacity.fill('0.6')
+  await expect(page).toHaveURL(/op=otic-capsule:0\.6/)
+})
+
+test('frames the organ of Corti in the Section close-up, and a link restores it', async ({
+  page,
+  context,
+}) => {
+  test.slow()
+  const canvas = page.locator('canvas')
+  const views = page.getByRole('navigation', { name: 'Camera views' })
+  await views.getByRole('button', { name: 'Section close-up' }).click()
+  await expect(views.getByRole('button', { name: 'Section close-up' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  // The close-up turns the section on.
+  await expect(page.getByRole('switch', { name: 'Section' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(page).toHaveURL(/view=section-detail/)
+  await expect(page).toHaveURL(/sec=1/)
+
+  // The micro-structures are labelled, inside the canvas.
+  const view = await canvas.boundingBox()
+  for (const name of ['Organ of Corti', 'Tectorial membrane', 'Scala media (cochlear duct)']) {
+    const label = page.getByRole('button', { name: `Select ${name}` })
+    await expect(label).toBeVisible()
+    const box = await label.boundingBox()
+    expect(box!.x).toBeGreaterThan(view!.x)
+    expect(box!.x).toBeLessThan(view!.x + view!.width)
+    expect(box!.y).toBeGreaterThan(view!.y)
+    expect(box!.y).toBeLessThan(view!.y + view!.height)
+  }
+
+  // Its cut face is clickable like the others.
+  await clickBesideLabel(page, 'Organ of Corti')
+  const details = page.getByRole('complementary', { name: 'Organ of Corti details' })
+  await expect(details).toBeVisible()
+  await expect(details.getByText(/research-informed/i).first()).toBeVisible()
+
+  // Tonotopy fades the tectorial membrane over the organ, so the map stays readable.
+  await page.getByRole('switch', { name: 'Tonotopy' }).click()
+  await expect(page.getByRole('slider', { name: 'Opacity of Tectorial membrane' })).toHaveValue(
+    '0.2',
+  )
+
+  // A link to the close-up opens it again, section on, labels shown.
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await expect(
+    other
+      .getByRole('navigation', { name: 'Camera views' })
+      .getByRole('button', { name: 'Section close-up' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(other.getByRole('switch', { name: 'Section' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(other.getByRole('button', { name: 'Select Tectorial membrane' })).toBeVisible()
+  await expect(other.getByRole('complementary', { name: 'Organ of Corti details' })).toBeVisible()
+  await other.reload()
+  await expect(other.getByRole('button', { name: 'Select Organ of Corti' })).toBeVisible()
+  await expect(other.getByRole('switch', { name: 'Section' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  // The new Structure's Display survives the reload too.
+  await expect(other.getByRole('slider', { name: 'Opacity of Tectorial membrane' })).toHaveValue(
+    '0.2',
+  )
+})
+
+test('restores a link written before the visual-detail milestone unchanged', async ({
+  context,
+}) => {
+  // Hard-coded, as an old bookmark would be: it must keep its meaning and its exact text.
+  const link = '/#v=1&view=section&op=modiolus:0.5&labels=0&sec=1'
+  const old = await context.newPage()
+  const errors: string[] = []
+  old.on('pageerror', (e) => errors.push(e.message))
+  await old.goto(link)
+  await expect(old.getByRole('switch', { name: 'Section' })).toHaveAttribute('aria-checked', 'true')
+  // The Section view has no button in the bar (the Section switch leads to it), so none is
+  // pressed; the Section close-up in particular stays off. The link below, rewritten from the
+  // restored state, shows the view is Section.
+  await expect(
+    old.getByRole('navigation', { name: 'Camera views' }).locator('[aria-pressed="true"]'),
+  ).toHaveCount(0)
+  await expect(old.getByRole('switch', { name: 'Labels' })).toHaveAttribute('aria-checked', 'false')
+  await expect(old.getByRole('slider', { name: 'Opacity of Modiolus' })).toHaveValue('0.5')
+  // New Structures keep their defaults: nothing about them is written into the link.
+  await expect(old.getByRole('slider', { name: 'Opacity of Organ of Corti' })).toHaveValue('1')
+  expect(new URL(old.url()).hash).toBe(link.slice(1))
+  expect(errors).toEqual([])
 })

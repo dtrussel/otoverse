@@ -5,6 +5,8 @@ project-specific meanings.
 
 - **Structure**: one selectable anatomical part of a scene (e.g. `scala-tympani`). It has an
   id, a mesh of the same name, a manifest entry and a content entry.
+- **Structure group**: the anatomical category a structure is listed under in the structures
+  panel (Fluid spaces, Cochlear partition, Lateral wall, Neural, Bone & openings).
 - **Scene**: a set of structures shown together with its own views (first scene: the cochlea).
 - **Manifest**: generated JSON next to an asset. It holds anchors, bounds, parameters with
   provenance, derived metrics and the asset hash.

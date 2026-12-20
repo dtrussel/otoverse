@@ -1,8 +1,5 @@
-import { Color } from 'three'
+import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
 import type { StructureDisplay } from '../domain/viewerState'
-
-/** Emissive colour for selection and hover emphasis. */
-export const HIGHLIGHT = new Color('#ffffff')
 
 /** Shells fainter than this do not capture hover or clicks, and get no section cap. */
 export const PICK_MIN_OPACITY = 0.2
@@ -11,17 +8,53 @@ export const PICK_MIN_OPACITY = 0.2
 export const isDrawn = (d: StructureDisplay) => d.visible && d.opacity > 0.001
 
 /**
- * Whether a structure's cut face is drawn while the section is shown. Faint shells get none, so
- * the cut face follows the same see-through rule as picking.
+ * Whether a structure is solid enough to get a cut face while the section is shown, or an
+ * outline when selected. Faint shells get neither: they follow the same see-through rule as
+ * picking.
  */
-export const hasSectionCap = (d: StructureDisplay) => isDrawn(d) && d.opacity >= PICK_MIN_OPACITY
+export const isProminent = (d: StructureDisplay) => isDrawn(d) && d.opacity >= PICK_MIN_OPACITY
 
-/** Emissive intensity for the selected or hovered structure, given the strength for each. */
+/**
+ * Whether a structure gets a cut face while the section is shown: when it is prominent, or at
+ * any opacity when its content asks for a solid cut face (bone that should read as bone).
+ */
+export const hasCutFace = (d: StructureDisplay, { solidCutFace }: { solidCutFace?: boolean }) =>
+  isDrawn(d) && (solidCutFace === true || isProminent(d))
+
+/** Which structures stand out: the selected one and the hovered one. */
+export interface Emphasis<Id> {
+  selected: Id | null
+  hovered: Id | null
+}
+
+/** Whether a structure is the selected or the hovered one. */
+export function isEmphasised<Id>(id: Id, { selected, hovered }: Emphasis<Id>): boolean {
+  return id === selected || id === hovered
+}
+
+/** Emissive intensity (in the key colour) for the selected or hovered structure. */
 export function emphasis<Id>(
   id: Id,
-  { selected, hovered }: { selected: Id | null; hovered: Id | null },
+  { selected, hovered }: Emphasis<Id>,
   strength: { selected: number; hovered: number },
 ): number {
   if (id === selected) return strength.selected
   return id === hovered ? strength.hovered : 0
+}
+
+/**
+ * Whether a structure's label is shown. Micro-structures (organ of Corti, tectorial membrane)
+ * are too small to label at the scale of the whole cochlea: they are labelled in the Section
+ * close-up, and wherever they are selected or hovered.
+ */
+export function isLabelled(
+  id: CochleaStructureId,
+  {
+    visible,
+    closeUp,
+    ...emphasised
+  }: { visible: boolean; closeUp: boolean } & Emphasis<CochleaStructureId>,
+): boolean {
+  if (!visible) return false
+  return !COCHLEA_STRUCTURES[id].micro || closeUp || isEmphasised(id, emphasised)
 }

@@ -8,7 +8,7 @@
  * Ids and views are percent-encoded, so `&`, `,`, `:` and `=` stay separators.
  */
 import type { ViewerState } from './viewerState'
-import { DEFAULT_VIEW, isViewId } from './views'
+import { DEFAULT_VIEW, isViewId, SECTION_VIEWS } from './views'
 
 const VERSION = '1'
 
@@ -41,7 +41,8 @@ export function serialize<Id extends string>(state: ViewerState<Id>): string {
  * Transient fields (hover, request nonces) are kept from `base`.
  *
  * Never throws: unknown keys, ids and views and malformed values are ignored, and an unknown
- * version reads as an empty link. A selected structure is always visible.
+ * version reads as an empty link. A selected structure is always visible, and a View in
+ * SECTION_VIEWS opens with the section on unless the link sets `sec` itself.
  */
 export function deserialize<Id extends string>(
   hash: string,
@@ -70,7 +71,11 @@ export function deserialize<Id extends string>(
   const selected = isId(sel) ? sel : null
   if (selected) display[selected].visible = true
 
-  const view = decode(raw('view')) ?? ''
+  const decoded = decode(raw('view')) ?? ''
+  const view = isViewId(decoded) ? decoded : DEFAULT_VIEW
+  // A View that frames the cut face is never pointed at closed geometry: without `sec` the
+  // section opens with it, as `requestView` does. Links the app writes always carry sec=1.
+  const sectionImplied = known && !params.has('sec') && SECTION_VIEWS.has(view)
 
   return {
     ...base,
@@ -78,8 +83,8 @@ export function deserialize<Id extends string>(
     display,
     showLabels: raw('labels') !== '0',
     showTonotopy: raw('tono') === '1',
-    showSection: raw('sec') === '1',
-    viewRequest: { ...base.viewRequest, view: isViewId(view) ? view : DEFAULT_VIEW },
+    showSection: raw('sec') === '1' || sectionImplied,
+    viewRequest: { ...base.viewRequest, view },
   }
 }
 

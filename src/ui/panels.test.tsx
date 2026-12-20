@@ -25,7 +25,7 @@ describe('structure list and information panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Scala tympani' }))
     const details = screen.getByRole('complementary', { name: 'Scala tympani details' })
     expect(within(details).getByText(/Clinical relevance/i)).toBeTruthy()
-    expect(within(details).getByText('Illustrative')).toBeTruthy()
+    expect(within(details).getByText('Research-informed')).toBeTruthy()
 
     fireEvent.click(within(details).getByRole('button', { name: 'Close details' }))
     expect(screen.queryByRole('complementary', { name: 'Scala tympani details' })).toBeNull()
@@ -44,5 +44,26 @@ describe('structure list and information panel', () => {
     const slider = screen.getByLabelText<HTMLInputElement>('Opacity of Scala tympani')
     fireEvent.change(slider, { target: { value: '0.6' } })
     expect(slider.value).toBe('0.6')
+  })
+
+  it('collapses and expands a structure group', () => {
+    renderPanels()
+    const group = screen.getByRole('button', { name: 'Bone & openings' })
+    // A real button controlling the list it folds: keyboard-operable by construction.
+    expect(group.tagName).toBe('BUTTON')
+    expect(group.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(group.getAttribute('aria-controls') ?? '')).toBeTruthy()
+
+    fireEvent.click(group)
+    expect(group.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Otic capsule' })).toBeNull()
+    expect(screen.queryByRole('slider', { name: 'Opacity of Modiolus' })).toBeNull()
+    // The folded list stays in the page, hidden, so aria-controls still points at it.
+    expect(document.getElementById(group.getAttribute('aria-controls') ?? '')?.hidden).toBe(true)
+    // Other groups stay open.
+    expect(screen.getByRole('button', { name: 'Scala tympani' })).toBeTruthy()
+
+    fireEvent.click(group)
+    expect(screen.getByRole('button', { name: 'Otic capsule' })).toBeTruthy()
   })
 })

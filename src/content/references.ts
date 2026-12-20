@@ -6,7 +6,7 @@ export interface Reference {
   id: string
   citation: string
   url: string
-  verified: 'bibliographic' | 'values-from-abstract'
+  verified: 'bibliographic' | 'values-from-abstract' | 'values-from-full-text'
 }
 
 export const REFERENCES = {
@@ -49,15 +49,225 @@ export const REFERENCES = {
     id: 'avci2014',
     citation:
       'Avci E, Nauwelaers T, Lenarz T, Hamacher V, Kral A. Variations in microanatomy of the human cochlea. J Comp Neurol. 2014;522(14):3245–3261.',
-    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4265794/',
-    verified: 'bibliographic',
+    url: 'https://doi.org/10.1002/cne.23594',
+    verified: 'values-from-full-text',
   },
   wysocki1999: {
     id: 'wysocki1999',
     citation:
       'Wysocki J. Dimensions of the human vestibular and tympanic scalae. Hear Res. 1999;135(1–2):39–46.',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/?term=Wysocki+Dimensions+of+the+human+vestibular+and+tympanic+scalae',
-    verified: 'bibliographic',
+    url: 'https://doi.org/10.1016/s0378-5955(99)00088-x',
+    verified: 'values-from-abstract',
+  },
+  agrawal2026: {
+    id: 'agrawal2026',
+    citation:
+      'Agrawal SK, Li H, Spedaliere C, Rask-Andersen H, Ladak HM. The cochlear morphometry compendium: high-resolution synchrotron measurements and normative reference values. J Anat. 2026;249(6):1290–1308.',
+    url: 'https://doi.org/10.1111/joa.70175',
+    verified: 'values-from-full-text',
+  },
+  liu2015bm: {
+    id: 'liu2015bm',
+    citation:
+      'Liu W, Atturo F, Aldaya R, Santi P, Cureoglu S, Obwegeser S, Glueckert R, Pfaller K, Schrott-Fischer A, Rask-Andersen H. Macromolecular organization and fine structure of the human basilar membrane – RELEVANCE for cochlear implantation. Cell Tissue Res. 2015;360(2):245–262.',
+    url: 'https://doi.org/10.1007/s00441-014-2098-z',
+    verified: 'values-from-full-text',
+  },
+  raufer2020: {
+    id: 'raufer2020',
+    citation:
+      "Raufer S, Idoff C, Zosuls A, Marino G, Blanke N, Bigio IJ, O'Malley JT, Burgess BJ, Nadol JB, Guinan JJ Jr, Nakajima HH. Anatomy of the human osseous spiral lamina and cochlear partition bridge: relevance for cochlear partition motion. J Assoc Res Otolaryngol. 2020;21(2):171–182.",
+    url: 'https://doi.org/10.1007/s10162-020-00748-1',
+    verified: 'values-from-abstract',
+  },
+  bombraga2023: {
+    id: 'bombraga2023',
+    citation:
+      'Bom Braga GO, Parrilli A, Zboray R, Bulatović M, Wagner F. Quantitative evaluation of the 3D anatomy of the human osseous spiral lamina using microCT. J Assoc Res Otolaryngol. 2023;24(4):441–452.',
+    url: 'https://doi.org/10.1007/s10162-023-00904-3',
+    verified: 'values-from-full-text',
+  },
+  kurata2016: {
+    id: 'kurata2016',
+    citation:
+      'Kurata N, Schachern PA, Paparella MM, Cureoglu S. Histopathologic evaluation of vascular findings in the cochlea in patients with presbycusis. JAMA Otolaryngol Head Neck Surg. 2016;142(2):173–178.',
+    url: 'https://doi.org/10.1001/jamaoto.2015.3163',
+    verified: 'values-from-abstract',
+  },
+  pillutla2019: {
+    id: 'pillutla2019',
+    citation:
+      'Poorna Pillutla SV, Kaur C, Roy TS, Jacob TG. Estimation of volume of stria vascularis and the length of its capillaries in the human cochlea. J Microsc Ultrastruct. 2019;7(3):117–123.',
+    url: 'https://doi.org/10.4103/JMAU.JMAU_12_19',
+    verified: 'values-from-full-text',
+  },
+  thulasiram2022: {
+    id: 'thulasiram2022',
+    citation:
+      'Thulasiram MR, Ogier JM, Dabdoub A. Hearing function, degeneration, and disease: spotlight on the stria vascularis. Front Cell Dev Biol. 2022;10:841708.',
+    url: 'https://doi.org/10.3389/fcell.2022.841708',
+    verified: 'values-from-full-text',
+  },
+  liu2017: {
+    id: 'liu2017',
+    citation:
+      'Liu W, Schrott-Fischer A, Glueckert R, Benav H, Rask-Andersen H. The human “cochlear battery” – Claudin-11 barrier and ion transport proteins in the lateral wall of the cochlea. Front Mol Neurosci. 2017;10:239.',
+    url: 'https://doi.org/10.3389/fnmol.2017.00239',
+    verified: 'values-from-full-text',
+  },
+  spicer1996: {
+    id: 'spicer1996',
+    citation:
+      'Spicer SS, Schulte BA. The fine structure of spiral ligament cells relates to ion return to the stria and varies with place-frequency. Hear Res. 1996;100(1–2):80–100.',
+    url: 'https://doi.org/10.1016/0378-5955(96)00106-2',
+    verified: 'values-from-abstract',
+  },
+  doherty2004: {
+    id: 'doherty2004',
+    citation:
+      'Doherty JK, Linthicum FH Jr. Spiral ligament and stria vascularis changes in cochlear otosclerosis: effect on hearing level. Otol Neurotol. 2004;25(4):457–464.',
+    url: 'https://doi.org/10.1097/00129492-200407000-00010',
+    verified: 'values-from-abstract',
+  },
+  schuknecht1993: {
+    id: 'schuknecht1993',
+    citation:
+      'Schuknecht HF, Gacek MR. Cochlear pathology in presbycusis. Ann Otol Rhinol Laryngol. 1993;102(1 Pt 2):1–16.',
+    url: 'https://doi.org/10.1177/00034894931020S101',
+    verified: 'values-from-abstract',
+  },
+  wu2020: {
+    id: 'wu2020',
+    citation:
+      'Wu PZ, O’Malley JT, de Gruttola V, Liberman MC. Age-related hearing loss is dominated by damage to inner ear sensory cells, not the cellular battery that powers them. J Neurosci. 2020;40(33):6357–6366.',
+    url: 'https://doi.org/10.1523/JNEUROSCI.0937-20.2020',
+    verified: 'values-from-abstract',
+  },
+  andrade2016: {
+    id: 'andrade2016',
+    citation:
+      'Andrade LR, Salles FT, Grati M, Manor U, Kachar B. Tectorins crosslink type II collagen fibrils and connect the tectorial membrane to the spiral limbus. J Struct Biol. 2016;194(2):139–146.',
+    url: 'https://doi.org/10.1016/j.jsb.2016.01.006',
+    verified: 'values-from-abstract',
+  },
+  raufer2019: {
+    id: 'raufer2019',
+    citation:
+      'Raufer S, Guinan JJ Jr, Nakajima HH. Cochlear partition anatomy and motion in humans differ from the classic view of mammals. Proc Natl Acad Sci U S A. 2019;116(28):13977–13982.',
+    url: 'https://doi.org/10.1073/pnas.1900787116',
+    verified: 'values-from-abstract',
+  },
+  declau1989: {
+    id: 'declau1989',
+    citation:
+      'Declau F, Jacob W, Dorrine W, Appel B, Marquet J. Early ossification within the human fetal otic capsule: morphological and microanalytical findings. J Laryngol Otol. 1989;103(12):1113–1121.',
+    url: 'https://doi.org/10.1017/s0022215100111156',
+    verified: 'values-from-abstract',
+  },
+  babcock2018: {
+    id: 'babcock2018',
+    citation:
+      'Babcock TA, Liu XZ. Otosclerosis: from genetics to molecular biology. Otolaryngol Clin North Am. 2018;51(2):305–318.',
+    url: 'https://doi.org/10.1016/j.otc.2017.11.002',
+    verified: 'values-from-abstract',
+  },
+  li2021: {
+    id: 'li2021',
+    citation:
+      'Li H, Helpard L, Ekeroot J, Rohani SA, Zhu N, Rask-Andersen H, Ladak HM, Agrawal S. Three-dimensional tonotopic mapping of the human cochlea based on synchrotron radiation phase-contrast imaging. Sci Rep. 2021;11(1):4437.',
+    url: 'https://doi.org/10.1038/s41598-021-83225-w',
+    verified: 'values-from-full-text',
+  },
+  danielian2020: {
+    id: 'danielian2020',
+    citation:
+      'Danielian A, Ishiyama G, Lopez IA, Ishiyama A. Morphometric linear and angular measurements of the human cochlea in implant patients using 3-dimensional reconstruction. Hear Res. 2020;386:107874.',
+    url: 'https://doi.org/10.1016/j.heares.2019.107874',
+    verified: 'values-from-full-text',
+  },
+  li2025: {
+    id: 'li2025',
+    citation:
+      'Li H, Glueckert R, Schrott-Fischer A, Staxäng K, Ladak HM, Rask-Andersen H, Agrawal S. The cochlear apex demystified: implications from synchrotron radiation phase-contrast imaging and microscopy for cochlear implantation. J Anat. 2025;247(6):1283–1296.',
+    url: 'https://doi.org/10.1111/joa.70001',
+    verified: 'values-from-full-text',
+  },
+  liu2015: {
+    id: 'liu2015',
+    citation:
+      'Liu W, Edin F, Atturo F, Rieger G, Löwenheim H, Senn P, Blumer M, Schrott-Fischer A, Rask-Andersen H, Glueckert R. The pre- and post-somatic segments of the human type I spiral ganglion neurons — structural and functional considerations related to cochlear implantation. Neuroscience. 2015;284:470–482.',
+    url: 'https://doi.org/10.1016/j.neuroscience.2014.09.059',
+    verified: 'values-from-full-text',
+  },
+  makary2011: {
+    id: 'makary2011',
+    citation:
+      'Makary CA, Shin J, Kujawa SG, Liberman MC, Merchant SN. Age-related primary cochlear neuronal degeneration in human temporal bones. J Assoc Res Otolaryngol. 2011;12(6):711–717.',
+    url: 'https://doi.org/10.1007/s10162-011-0283-2',
+    verified: 'values-from-abstract',
+  },
+  jaryszak2009: {
+    id: 'jaryszak2009',
+    citation:
+      'Jaryszak EM, Patel NA, Camp M, Mancuso AA, Antonelli PJ. Cochlear nerve diameter in normal hearing ears using high-resolution magnetic resonance imaging. Laryngoscope. 2009;119(10):2042–2045.',
+    url: 'https://doi.org/10.1002/lary.20516',
+    verified: 'values-from-abstract',
+  },
+  kang2012: {
+    id: 'kang2012',
+    citation:
+      'Kang WS, Hyun SM, Lim HK, Shim BS, Cho JH, Lee KS. Normative diameters and effects of aging on the cochlear and facial nerves in normal-hearing Korean ears using 3.0-tesla magnetic resonance imaging. Laryngoscope. 2012;122(5):1109–1114.',
+    url: 'https://doi.org/10.1002/lary.23184',
+    verified: 'values-from-abstract',
+  },
+  nakamichi2013: {
+    id: 'nakamichi2013',
+    citation:
+      'Nakamichi R, Yamazaki M, Ikeda M, Isoda H, Kawai H, Sone M, Nakashima T, Naganawa S. Establishing normal diameter range of the cochlear and facial nerves with 3D-CISS at 3T. Magn Reson Med Sci. 2013;12(4):241–247.',
+    url: 'https://doi.org/10.2463/mrms.2013-0004',
+    verified: 'values-from-abstract',
+  },
+  spoendlin1989: {
+    id: 'spoendlin1989',
+    citation:
+      'Spoendlin H, Schrott A. Analysis of the human auditory nerve. Hear Res. 1989;43(1):25–38.',
+    url: 'https://doi.org/10.1016/0378-5955(89)90056-7',
+    verified: 'values-from-abstract',
+  },
+  giese2024: {
+    id: 'giese2024',
+    citation:
+      'Giese D, Li H, Liu W, Staxäng K, Hodik M, Ladak HM, Agrawal S, Schrott-Fischer A, Glueckert R, Rask-Andersen H. Microanatomy of the human tunnel of Corti structures and cochlear partition-tonotopic variations and transcellular signaling. J Anat. 2024;245(2):271–288.',
+    url: 'https://doi.org/10.1111/joa.14045',
+    verified: 'values-from-full-text',
+  },
+  jang2026: {
+    id: 'jang2026',
+    citation:
+      'Jang SS, Malhotra C, McInturff S, Batts S, Stankovic KM. High resolution, contrast-enhanced X-ray microscopy of the ex vivo human cochlea: technical feasibility and biometric case analysis. Front Neurosci. 2026;20:1838204.',
+    url: 'https://doi.org/10.3389/fnins.2026.1838204',
+    verified: 'values-from-full-text',
+  },
+  glueckert2005: {
+    id: 'glueckert2005',
+    citation:
+      'Glueckert R, Pfaller K, Kinnefors A, Rask-Andersen H, Schrott-Fischer A. Ultrastructure of the normal human organ of Corti. New anatomical findings in surgical specimens. Acta Otolaryngol. 2005;125(5):534–539.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/?term=Ultrastructure+of+the+normal+human+organ+of+corti+new+anatomical+findings+in+surgical+specimens',
+    verified: 'values-from-abstract',
+  },
+  hayashi2015: {
+    id: 'hayashi2015',
+    citation:
+      'Hayashi H, Schrott-Fischer A, Glueckert R, Liu W, Salvenmoser W, Santi P, Rask-Andersen H. Molecular organization and fine structure of the human tectorial membrane: is it replenished? Cell Tissue Res. 2015;362(3):513–527.',
+    url: 'https://doi.org/10.1007/s00441-015-2225-5',
+    verified: 'values-from-abstract',
+  },
+  ishai2019: {
+    id: 'ishai2019',
+    citation:
+      'Ishai R, Kamakura T, Nadol JB Jr. Abnormal tectorial membranes in sensorineural hearing loss: a human temporal bone study. Otol Neurotol. 2019;40(7):e732–e738.',
+    url: 'https://doi.org/10.1097/MAO.0000000000002286',
+    verified: 'values-from-abstract',
   },
 } satisfies Record<string, Reference>
 

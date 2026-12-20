@@ -3,6 +3,8 @@ import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import {
   BufferAttribute,
+  DoubleSide,
+  FrontSide,
   Mesh,
   MeshPhysicalMaterial,
   Plane,
@@ -18,14 +20,22 @@ import {
 } from '../content/cochleaStructures'
 import { cochleaManifest } from '../content/manifest'
 import { isKeptBySection, SECTION_PLANE } from '../content/section'
-import { formatFrequency, frequencyFromBase } from '../domain/greenwood'
+import { formatFrequency } from '../domain/greenwood'
 import { FrequencyProbe } from './FrequencyProbe'
 import { SectionCaps } from './SectionCaps'
-import { emphasis, hasSectionCap, HIGHLIGHT, isDrawn, PICK_MIN_OPACITY } from './structureStyle'
+import { surfaceColor, TISSUE_MATERIAL } from './structureLook'
+import { emphasis, hasCutFace, isDrawn, isEmphasised, PICK_MIN_OPACITY } from './structureStyle'
 import { cutFaceAt } from './sectionPick'
-import { tonotopicColors } from './tonotopy'
+import { probeFrequency, tonotopicColors } from './tonotopy'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
 export const MODEL_URL = `${import.meta.env.BASE_URL}${cochleaManifest.asset.path}`
+
+// The GLB is meshopt-compressed (tools/assets/compress_glb.mjs). Use three's own decoder
+// (instead of the three-stdlib one drei would pick), so no extra runtime dependency decodes it.
+const withMeshopt: NonNullable<Parameters<typeof useGLTF>[3]> = (loader) => {
+  loader.setMeshoptDecoder(MeshoptDecoder)
+}
 
 /** Requires `gl.localClippingEnabled` (set in Viewer). */
 const SECTION = new Plane(new Vector3(...SECTION_PLANE.normal), SECTION_PLANE.constant)
@@ -43,12 +53,27 @@ const RENDER_ORDER: Record<CochleaStructureId, number> = {
   modiolus: 0,
   'osseous-spiral-lamina': 1,
   'basilar-membrane': 1,
+  'spiral-limbus': 1,
+  'organ-of-corti': 1,
+  'spiral-ganglion': 1,
+  'cochlear-nerve': 1,
+  'stria-vascularis': 2,
+  'tectorial-membrane': 2,
   'round-window': 2,
   'scala-media': 3,
   helicotrema: 4,
   'scala-tympani': 5,
   'scala-vestibuli': 6,
+  'spiral-ligament': 6,
+  'otic-capsule': 7,
 }
+
+/**
+ * Shells that enclose other structures draw their front faces only: the walls of their
+ * cavities face the camera behind what they hold, instead of adding a second veil in front.
+ * The other translucent shells read better from inside, so they draw both sides.
+ */
+const ENCLOSING: ReadonlySet<CochleaStructureId> = new Set(['otic-capsule'])
 
 function prepareMeshes(scene: Object3D): StructureMesh[] {
   const out: StructureMesh[] = []
@@ -58,13 +83,10 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
     const content = COCHLEA_STRUCTURES[id]
     const material = new MeshPhysicalMaterial({
       color: content.color,
-      roughness: id === 'modiolus' || id === 'osseous-spiral-lamina' ? 0.75 : 0.45,
-      clearcoat: content.fluid ? 0.6 : 0.1,
-      clearcoatRoughness: 0.35,
-      sheen: content.fluid ? 0.25 : 0,
-      side: 2, // DoubleSide: translucent shells read better from inside
+      ...TISSUE_MATERIAL[content.tissue],
+      side: ENCLOSING.has(id) ? FrontSide : DoubleSide,
     })
-    if (id === 'basilar-membrane') {
+    if (content.tonotopic) {
       const uv = obj.geometry.getAttribute('uv')
       const xs = Array.from({ length: uv.count }, (_, i) => uv.getX(i))
       obj.geometry.setAttribute('color', new BufferAttribute(tonotopicColors(xs), 3))
@@ -79,11 +101,12 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
 }
 
 export function CochleaModel() {
-  const { scene } = useGLTF(MODEL_URL, false)
+  const { scene } = useGLTF(MODEL_URL, false, false, withMeshopt)
   const structures = useMemo(() => prepareMeshes(scene), [scene])
   const { display, selected, hovered, showTonotopy, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
   const invalidate = useThree((s) => s.invalidate)
+  const gl = useThree((s) => s.gl)
   const [probe, setProbe] = useState<{ point: [number, number, number]; text: string } | null>(null)
 
   useEffect(() => {
@@ -98,23 +121,28 @@ export function CochleaModel() {
       // Self-shadowing on translucent shells causes acne; only opaque parts receive.
       mesh.receiveShadow = !transparent
       mesh.castShadow = d.opacity > 0.5
-      const tonotopic = showTonotopy && id === 'basilar-membrane'
+      const content = COCHLEA_STRUCTURES[id]
+      const tonotopic = showTonotopy && content.tonotopic === true
       if (material.vertexColors !== tonotopic) material.needsUpdate = true
       material.vertexColors = tonotopic
-      material.color.set(tonotopic ? '#ffffff' : COCHLEA_STRUCTURES[id].color)
-      // A white glow would wash out the frequency map, so the tonotopic membrane gets none.
-      material.emissive.copy(HIGHLIGHT)
+      const emphasised = isEmphasised(id, { selected, hovered })
+      material.color.set(tonotopic ? '#ffffff' : surfaceColor(content, emphasised))
+      // A glow would wash out the frequency map, so the tonotopic structures get none.
+      material.emissive.set(content.color)
       material.emissiveIntensity = tonotopic
         ? 0
-        : emphasis(id, { selected, hovered }, { selected: 0.28, hovered: 0.12 })
+        : emphasis(id, { selected, hovered }, { selected: 0.22, hovered: 0.1 })
       const clipping = showSection ? SECTION_CLIP : NO_CLIP
       if (material.clippingPlanes !== clipping) material.needsUpdate = true
       material.clippingPlanes = clipping
       material.clipShadows = true
     }
+    // What casts the shadows may have changed (the shadow map is not redrawn every frame, see
+    // Viewer).
+    gl.shadowMap.needsUpdate = true
     // Materials were mutated outside React: request a frame (frameloop="demand").
     invalidate()
-  }, [structures, display, selected, hovered, showTonotopy, showSection, invalidate])
+  }, [structures, display, selected, hovered, showTonotopy, showSection, gl, invalidate])
 
   /**
    * The nearest thing the user can see under the pointer. Faint shells are passed through, and
@@ -134,7 +162,9 @@ export function CochleaModel() {
     }
     if (!showSection) return nearest
     // Later caps are drawn over earlier ones on the shared plane: test them first.
-    const capped = structures.filter((s) => hasSectionCap(display[s.id])).reverse()
+    const capped = structures
+      .filter((s) => hasCutFace(display[s.id], COCHLEA_STRUCTURES[s.id]))
+      .reverse()
     const cut = cutFaceAt(e.ray, SECTION, capped)
     if (cut && (!nearest || cut.distance < nearest.hit.distance)) {
       return { id: cut.id, hit: { distance: cut.distance, point: cut.point, object: cut.mesh } }
@@ -153,8 +183,8 @@ export function CochleaModel() {
           dispatch({ type: 'hover', id: picked?.id ?? null })
           document.body.style.cursor = picked ? 'pointer' : ''
           const uv = picked?.hit.uv
-          if (showTonotopy && picked?.id === 'basilar-membrane' && uv) {
-            const hz = frequencyFromBase(uv.x)
+          const hz = showTonotopy && picked && uv ? probeFrequency(picked.id, uv.x) : null
+          if (picked && hz !== null) {
             setProbe({ point: picked.hit.point.toArray(), text: `≈ ${formatFrequency(hz)}` })
           } else setProbe(null)
         }}
@@ -174,4 +204,4 @@ export function CochleaModel() {
   )
 }
 
-useGLTF.preload(MODEL_URL, false)
+useGLTF.preload(MODEL_URL, false, false, withMeshopt)

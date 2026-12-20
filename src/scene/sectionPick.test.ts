@@ -1,9 +1,18 @@
-import { BoxGeometry, DoubleSide, Mesh, MeshBasicMaterial, Plane, Ray, Vector3 } from 'three'
+import {
+  BoxGeometry,
+  DoubleSide,
+  FrontSide,
+  Mesh,
+  MeshBasicMaterial,
+  Plane,
+  Ray,
+  Vector3,
+} from 'three'
 import { describe, expect, it } from 'vitest'
 import { cutFaceAt } from './sectionPick'
 
-const cube = (x: number) => {
-  const mesh = new Mesh(new BoxGeometry(2, 2, 2), new MeshBasicMaterial({ side: DoubleSide }))
+const cube = (x: number, side: typeof DoubleSide | typeof FrontSide = DoubleSide) => {
+  const mesh = new Mesh(new BoxGeometry(2, 2, 2), new MeshBasicMaterial({ side }))
   mesh.position.x = x
   mesh.updateMatrixWorld()
   return mesh
@@ -35,5 +44,11 @@ describe('cutFaceAt', () => {
     const dir = new Vector3(0.2, 0.1, 1).normalize()
     const origin = new Vector3(3, 0, 0).addScaledVector(dir, -10)
     expect(cutFaceAt(new Ray(origin, dir), plane, candidates)?.id).toBe('right')
+  })
+
+  it('counts crossings whatever side the mesh is drawn with', () => {
+    // A shell drawn front-side only must still be found: its back faces bound the cut face too.
+    const front = [{ id: 'front', mesh: cube(3, FrontSide) }]
+    expect(cutFaceAt(rayAt(3.4), plane, front)?.id).toBe('front')
   })
 })

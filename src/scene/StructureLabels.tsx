@@ -4,22 +4,27 @@ import { useEffect } from 'react'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES } from '../content/cochleaStructures'
 import { labelAnchor } from '../content/section'
+import { CLOSE_UP_VIEWS } from '../domain/views'
+import { isEmphasised, isLabelled } from './structureStyle'
 
 export function StructureLabels() {
-  const { display, selected, hovered, showLabels, showSection } = useExplorer()
+  const { display, selected, hovered, showLabels, showSection, viewRequest } = useExplorer()
   const dispatch = useExplorerDispatch()
   const invalidate = useThree((s) => s.invalidate)
   // drei's Html mounts into `events.connected` once it exists; a label mounted before that
   // moves to it with an empty root and stays blank (seen on fast loads), so wait for it.
   const connected = useThree((s) => s.events.connected != null)
   // Html labels are positioned during a frame; render one after they change.
-  useEffect(() => invalidate(), [display, showLabels, showSection, invalidate])
+  useEffect(() => invalidate(), [display, showLabels, showSection, viewRequest, invalidate])
   if (!showLabels || !connected) return null
+  const closeUp = CLOSE_UP_VIEWS.has(viewRequest.view)
 
   return (
     <>
-      {COCHLEA_STRUCTURE_IDS.filter((id) => display[id].visible).map((id) => {
-        const active = id === selected || id === hovered
+      {COCHLEA_STRUCTURE_IDS.filter((id) =>
+        isLabelled(id, { visible: display[id].visible, closeUp, selected, hovered }),
+      ).map((id) => {
+        const active = isEmphasised(id, { selected, hovered })
         return (
           <Html key={id} position={labelAnchor(id, showSection)} zIndexRange={[20, 0]}>
             <button

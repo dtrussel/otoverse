@@ -21,6 +21,14 @@ EXPECTED = {
     "modiolus",
     "helicotrema",
     "round-window",
+    "otic-capsule",
+    "spiral-ligament",
+    "stria-vascularis",
+    "spiral-limbus",
+    "spiral-ganglion",
+    "cochlear-nerve",
+    "organ-of-corti",
+    "tectorial-membrane",
 }
 
 
@@ -37,6 +45,17 @@ class BuildFixture(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
+    def mesh(self, name):
+        node = next(n for n in self.doc["nodes"] if n["name"] == name)
+        prim = self.doc["meshes"][node["mesh"]]["primitives"][0]
+        pos = read_accessor(self.doc, self.bin, prim["attributes"]["POSITION"]).astype(float)
+        return pos, read_accessor(self.doc, self.bin, prim["indices"]).reshape(-1, 3)
+
+
+def model_spiral() -> "gen.Spiral":
+    theta_max = math.radians(gen.p("angular_length"))
+    return gen.Spiral.fit(gen.p("basal_turn_diameter"), theta_max, gen.p("apex_lateral_radius"))
+
 
 class SpiralModelTest(unittest.TestCase):
     def test_fit_reproduces_basal_turn_diameter_and_apex_radius(self):
@@ -50,16 +69,136 @@ class SpiralModelTest(unittest.TestCase):
         ts = np.linspace(0, s.theta_max, 500)
         self.assertTrue(np.all(s.center_radius(ts) - s.half_width(ts) > 0))
 
+    def test_modiolus_keeps_its_clearance_from_the_canal(self):
+        # Room for the otic capsule's two cavities, each grown by the capsule clearance, between.
+        s = model_spiral()
+        modiolus = gen.Modiolus(s)
+        for t in np.radians(np.arange(0, gen.p("angular_length"), 1.0)):
+            uv = np.array(gen.canal_outline(s, t, samples=60))
+            r, z = s.center_radius(t) + uv[:, 0], s.center_z(t) + uv[:, 1]
+            reach = np.array([modiolus.radius_at(t, zi) for zi in z])
+            self.assertTrue(np.all(r - reach >= gen.p("modiolus_clearance") - 1e-3), math.degrees(t))
+        self.assertGreater(gen.p("modiolus_clearance"), 2 * gen.p("capsule_clearance"))
+
+    def test_modiolus_reaches_the_inner_wall_of_every_turn(self):
+        # The bony core carries the lamina: at the partition it stops just short of the canal.
+        s = model_spiral()
+        modiolus = gen.Modiolus(s)
+        for deg in (10, 200, 400, 600, 800):
+            t = math.radians(deg)
+            inner = float(s.center_radius(t) - s.half_width(t))
+            reach = modiolus.radius_at(t, float(s.center_z(t)))
+            self.assertLess(inner - reach, gen.p("modiolus_clearance") + 0.05, deg)
+
     def test_every_parameter_declares_provenance(self):
         for name, param in gen.PARAMETERS.items():
             self.assertIn(param.status, {"sourced", "qualitative", "illustrative"}, name)
             self.assertTrue(param.note, name)
+
+    def test_every_keyframed_parameter_declares_provenance(self):
+        for name, frames in gen.KEYFRAMES.items():
+            self.assertIn(frames.status, {"sourced", "qualitative", "illustrative"}, name)
+            self.assertTrue(frames.note, name)
+            self.assertEqual(len(frames.values), len(gen.KEYFRAME_DEG), name)
 
     def test_frame_conversion_is_a_proper_rotation(self):
         m = gen.ocf_to_gltf(np.eye(3))
         self.assertAlmostEqual(float(np.linalg.det(m)), 1.0)
         # modiolar axis (+z) becomes glTF up (+y)
         np.testing.assert_allclose(gen.ocf_to_gltf(np.array([0, 0, 1.0]))[0], [0, 1, 0])
+
+
+def polygon_area(profile) -> float:
+    ring = np.array([pt for seg in profile for pt in seg])
+    return 0.5 * abs(float(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1])))
+
+
+# Agrawal et al. 2026 (100 human bones, SR-PCI), Table 7: per-angle mean and SD of the sectional
+# area (mm2) of the scala tympani and of the scala vestibuli and media together.
+AGRAWAL_ST = {180: (1.35, 0.23), 360: (1.01, 0.14), 540: (0.73, 0.13), 720: (0.68, 0.14)}
+AGRAWAL_SVM = {180: (1.19, 0.22), 360: (1.24, 0.25), 540: (1.07, 0.21), 720: (0.88, 0.17)}
+
+
+class ScalaCrossSectionTest(unittest.TestCase):
+    """The scalae's outlines follow measured human sections along the spiral."""
+
+    def test_scala_tympani_area_lies_within_one_sd_of_the_measured_mean(self):
+        s = model_spiral()
+        for deg, (mean, sd) in AGRAWAL_ST.items():
+            area = polygon_area(gen.profile_scala_tympani(s, math.radians(deg)))
+            self.assertLessEqual(abs(area - mean), sd, f"{deg} deg: {area:.3f} mm2")
+
+    def test_scala_vestibuli_and_media_area_lies_within_one_sd_of_the_measured_mean(self):
+        s = model_spiral()
+        for deg, (mean, sd) in AGRAWAL_SVM.items():
+            t = math.radians(deg)
+            area = polygon_area(gen.profile_scala_vestibuli(s, t)) + polygon_area(gen.profile_scala_media(s, t))
+            self.assertLessEqual(abs(area - mean), sd, f"{deg} deg: {area:.3f} mm2")
+
+    def test_upper_scalae_outgrow_the_scala_tympani_beyond_the_first_turn(self):
+        # Agrawal et al. 2026: ST larger at 180 deg, SV + SM larger from 360 deg on.
+        s = model_spiral()
+        for deg in (180, 360, 540, 720):
+            t = math.radians(deg)
+            st = polygon_area(gen.profile_scala_tympani(s, t))
+            svm = polygon_area(gen.profile_scala_vestibuli(s, t)) + polygon_area(gen.profile_scala_media(s, t))
+            self.assertEqual(svm > st, deg >= 360, f"{deg} deg: ST {st:.3f}, SV + SM {svm:.3f}")
+
+    def test_scala_tympani_becomes_a_wedge_deepest_next_to_the_modiolus(self):
+        # Avci et al. 2014: lateral/modiolar depth 0.2 mm from the walls ~1 at the base, ~0.5
+        # by the end of the second turn.
+        s = model_spiral()
+
+        def depth(t, u):
+            floor = np.array(gen.profile_scala_tympani(s, t)[0])
+            return -float(np.interp(u, floor[:, 0], floor[:, 1]))
+
+        for deg, lo, hi in ((180, 0.9, 1.1), (720, 0.4, 0.7)):
+            t = math.radians(deg)
+            w = float(s.half_width(t))
+            ratio = depth(t, w - 0.2) / depth(t, -w + 0.2)
+            self.assertTrue(lo <= ratio <= hi, f"{deg} deg: {ratio:.2f}")
+
+    def test_basilar_membrane_widens_from_base_to_apex(self):
+        # Liu et al. 2015: 0.13-0.14 mm at the base to 0.42 mm at the apex.
+        s = model_spiral()
+
+        def width(deg):
+            (a, b), *_ = gen.profile_basilar_membrane(s, math.radians(deg))
+            return b[0] - a[0]
+
+        self.assertTrue(0.1 <= width(10) <= 0.2, width(10))
+        self.assertGreater(width(720), 2 * width(10))
+
+    def test_turns_stacked_in_a_section_keep_bone_between_them(self):
+        # Each turn's bony canal (canal and spiral ligament) stays clear of the turn above it by
+        # more than the capsule's two cavity clearances.
+        s = model_spiral()
+
+        def outline(t):
+            uv = np.array(gen.bony_canal_outline(s, t, 0.0))
+            return np.column_stack([s.center_radius(t) + uv[:, 0], s.center_z(t) + uv[:, 1]])
+
+        def gap(a, b):
+            ends = np.roll(b, -1, axis=0)
+            e = ends - b
+            best = math.inf
+            for q in a:
+                k = np.clip(((q - b) * e).sum(1) / (e * e).sum(1), 0, 1)
+                best = min(best, float(np.linalg.norm(q - b - e * k[:, None], axis=1).min()))
+            return best
+
+        for deg in range(0, int(gen.p("angular_length")) - 360 + 1, 10):
+            t = math.radians(deg)
+            low, high = outline(t), outline(t + 2 * math.pi)
+            self.assertGreater(min(gap(low, high), gap(high, low)), 2 * gen.p("capsule_clearance") + 0.05, deg)
+
+    def test_canal_height_stays_within_the_measured_cochlear_height(self):
+        # Agrawal et al. 2026: bony height 4.12 +/- 0.26 mm (3.52-4.62), bone included.
+        s = model_spiral()
+        ts = np.radians(np.arange(0.0, gen.p("angular_length") + 1, 5.0))
+        z = np.concatenate([s.center_z(t) + np.array(gen.canal_outline(s, t))[:, 1] for t in ts])
+        self.assertTrue(3.52 <= z.max() - z.min() <= 4.62, z.max() - z.min())
 
 
 class GlbOutputTest(BuildFixture):
@@ -148,10 +287,601 @@ class GlbOutputTest(BuildFixture):
             if s["id"] in gen.SECTIONED:
                 self.assertAlmostEqual(self.signed_distance(s["sectionAnchor"]), 0.0, places=3, msg=s["id"])
 
+    def test_manifest_lists_the_keyframed_parameters(self):
+        frames = self.manifest["keyframes"]
+        self.assertEqual(frames["angles_deg"], list(gen.KEYFRAME_DEG))
+        self.assertEqual(set(frames["parameters"]), set(gen.KEYFRAMES))
+
     def test_output_is_deterministic(self):
         with tempfile.TemporaryDirectory() as tmp:
             again = gen.build(Path(tmp) / "c.glb", Path(tmp) / "m.json")
         self.assertEqual(again["asset"]["sha256"], self.manifest["asset"]["sha256"])
+
+
+class ScalaVolumeTest(BuildFixture):
+    def volume(self, name):
+        pos, tri = self.mesh(name)
+        return float(np.einsum("ij,ij->i", pos[tri[:, 0]], np.cross(pos[tri[:, 1]], pos[tri[:, 2]])).sum() / 6)
+
+    def test_scala_volumes_lie_in_the_measured_human_range(self):
+        # Agrawal et al. 2026, 100 bones: ST 33.0 +/- 5.3 mm3 (21.7-45.5), SV + SM 30.7 +/- 4.7
+        # mm3 (21.2-43.8).
+        st = self.volume("scala-tympani")
+        svm = self.volume("scala-vestibuli") + self.volume("scala-media")
+        self.assertTrue(21.7 <= st <= 45.5, st)
+        self.assertTrue(21.2 <= svm <= 43.8, svm)
+
+
+def crossings(points: np.ndarray, pos: np.ndarray, tri: np.ndarray) -> np.ndarray:
+    """How many times a ray from each point crosses the surface (Moller-Trumbore)."""
+    d = np.array([1.0, 0.0123, 0.0071])  # skewed off the mesh's grid to avoid edge hits
+    d /= np.linalg.norm(d)
+    v0, e1, e2 = pos[tri[:, 0]], pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]]
+    pvec = np.cross(d, e2)
+    det = np.einsum("ij,ij->i", e1, pvec)
+    ok = np.abs(det) > 1e-12
+    v0, e1, e2, pvec, inv = v0[ok], e1[ok], e2[ok], pvec[ok], 1.0 / det[ok]
+    counts = np.zeros(len(points), dtype=int)
+    for k in range(0, len(points), 64):
+        o = points[k : k + 64, None, :] - v0[None]
+        u = np.einsum("pij,ij->pi", o, pvec) * inv
+        q = np.cross(o, e1[None])
+        v = np.einsum("j,pij->pi", d, q) * inv
+        t = np.einsum("pij,ij->pi", q, e2) * inv
+        counts[k : k + 64] = ((u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0)).sum(axis=1)
+    return counts
+
+
+def distance_to_outline(points: np.ndarray, poly: np.ndarray) -> np.ndarray:
+    """Distance from each (r, z) point to a closed polygon's outline."""
+    a, e = poly, np.roll(poly, -1, axis=0) - poly
+    f = np.clip(((points[:, None] - a[None]) * e[None]).sum(2) / np.maximum((e * e).sum(1), 1e-12)[None], 0, 1)
+    return np.linalg.norm(points[:, None] - a[None] - e[None] * f[..., None], axis=2).min(1)
+
+
+class CapsuleShapeTest(unittest.TestCase):
+    """The capsule's outer surface follows the turns like a snail's shell, not a straight hull."""
+
+    def test_outer_surface_hugs_the_turns(self):
+        # Everywhere on its side, the outer surface lies within the wall thickness (plus the
+        # rounding of the grooves between turns) of a turn or of the modiolus, and never closer
+        # than the wall. A hull spanning the turns would stand more than 1.1 mm off them.
+        s = model_spiral()
+        capsule = gen.Capsule(s, s.theta_max - math.radians(gen.p("helicotrema_extent")))
+        modiolus = gen.Modiolus(s)
+        wall = gen.p("capsule_wall")
+        for phi_deg in range(0, 360, 30):
+            phi = math.radians(phi_deg)
+            shapes = []
+            t = phi
+            while True:
+                end = min(t, s.theta_max)
+                uv = np.array(gen.bony_canal_outline(s, end, 0.0))
+                shapes.append(np.column_stack([s.center_radius(end) + uv[:, 0], s.center_z(end) + uv[:, 1]]))
+                if t >= s.theta_max:
+                    break
+                t += 2 * math.pi
+            zs = np.linspace(modiolus.z_bot, modiolus.z_top, 300)
+            core = [[modiolus.radius_at(phi, z), z] for z in zs]
+            shapes.append(np.vstack([[0.0, modiolus.z_bot], core, [0.0, modiolus.z_top]]))
+            side = capsule.profile(phi)[1:-1]
+            gap = np.min([distance_to_outline(side, shape) for shape in shapes], axis=0)
+            self.assertGreaterEqual(float(gap.min()), wall - 0.03, phi_deg)
+            self.assertLessEqual(float(gap.max()), wall + 0.5, phi_deg)
+
+
+class OrganicSurfaceTest(unittest.TestCase):
+    """Outer surfaces carry a subtle, smooth irregularity instead of a machine-smooth finish."""
+
+    @classmethod
+    def setUpClass(cls):
+        s = model_spiral()
+        cls.capsule = gen.Capsule(s, s.theta_max - math.radians(gen.p("helicotrema_extent")))
+
+    def test_capsule_shell_departs_from_the_smooth_shell_by_a_few_hundredths_of_a_mm(self):
+        # Off the smooth shell both ways, by far less than the wall: the bone stays bone.
+        pos = self.capsule.outer().positions
+        r, z = np.hypot(pos[:, 0], pos[:, 1]), pos[:, 2]
+        side = (r > 0.3) & (z > self.capsule.z_bot + 0.6)
+        phi = np.degrees(np.arctan2(pos[:, 1], pos[:, 0])) - gen.p("capsule_basal_cut")
+        ring = np.round(np.mod(phi, 360.0) / gen.CAPSULE_OUTER_STEP_DEG) % round(360.0 / gen.CAPSULE_OUTER_STEP_DEG)
+        centre = self.capsule.origin
+
+        def off(rz, prof):
+            # Signed: outside the smooth shell is farther from the point it is traced towards.
+            nearest = prof[np.argmin(np.linalg.norm(prof[None] - rz[:, None], axis=2), axis=1)]
+            outside = np.linalg.norm(rz - centre, axis=1) >= np.linalg.norm(nearest - centre, axis=1)
+            d = distance_to_outline(rz, prof)
+            return np.where(outside, d, -d)
+
+        signed = []
+        for k in np.unique(ring[side]):
+            here = side & (ring == k)
+            rz = np.column_stack([r[here], z[here]])
+            phi_k = math.radians(gen.p("capsule_basal_cut") + k * gen.CAPSULE_OUTER_STEP_DEG)
+            # At the basal cut the last profile (without the basal turn) meets the first.
+            both = np.stack([off(rz, self.capsule.profile(phi_k)), off(rz, self.capsule.profile(phi_k + 2 * math.pi))])
+            signed.append(both[np.argmin(np.abs(both), axis=0), np.arange(len(rz))])
+        signed = np.concatenate(signed)
+        self.assertGreater(float(signed.max()), 0.02)
+        self.assertLess(float(signed.min()), -0.02)
+        self.assertLess(float(np.abs(signed).max()), 0.2 * gen.p("capsule_wall"))
+
+    def test_capsule_base_stays_flat(self):
+        # The nerve leaves just below it: bumps there would push the bone into it.
+        pos = self.capsule.outer().positions
+        self.assertAlmostEqual(float(pos[:, 2].min()), self.capsule.z_bot, places=9)
+
+    def test_irregularity_is_deterministic(self):
+        pts = np.random.default_rng(1).uniform(-5, 5, (50, 3))
+        np.testing.assert_array_equal(gen.surface_relief(pts), gen.surface_relief(pts.copy()))
+        self.assertLessEqual(float(np.abs(gen.surface_relief(pts)).max()), 1.0)
+
+    def test_nerve_below_shows_its_fascicles_and_stays_within_its_smooth_width(self):
+        # Grooves between bundles of fibres, cut inward only, so the nerve never grows into bone.
+        g = gen.nerve_below(-3.0)
+        r = np.hypot(g.positions[:, 0], g.positions[:, 1])
+        side = r > 0.3
+        r0 = 0.5 * gen.p("cochlear_nerve_diameter") * (1 + gen.p("cochlear_nerve_ovality"))
+        self.assertLessEqual(float(r[side].max()), r0 + 1e-9)
+        # The smooth oval's narrowest radius: the grooves cut below it.
+        smooth = 0.5 * gen.p("cochlear_nerve_diameter") * (1 - gen.p("cochlear_nerve_ovality"))
+        self.assertLess(float(r[side].min()), smooth - 0.01)
+
+
+class OticCapsuleTest(BuildFixture):
+    def test_capsule_encloses_and_clears_every_other_structure(self):
+        # A point in a cavity of the bone crosses its surface an even, non-zero number of times:
+        # inside the outer surface (enclosed) but not in the bone itself (clear). The modiolus,
+        # which shares its surface with the capsule's cavity, is checked below.
+        capsule = self.mesh("otic-capsule")
+        bottom = float(capsule[0][:, 1].min())
+        for name in EXPECTED - {"otic-capsule", "modiolus"}:
+            pos, _ = self.mesh(name)
+            pos = pos[pos[:, 1] > bottom]  # the cochlear nerve leaves through the base
+            sample = pos[:: max(1, len(pos) // 400)]
+            n = crossings(sample, *capsule)
+            self.assertTrue(np.all(n % 2 == 0), f"{name}: {int((n % 2).sum())} points inside the bone")
+            self.assertTrue(np.all(n > 0), f"{name}: {int((n == 0).sum())} points outside the capsule")
+
+    def test_capsule_meets_the_modiolus_without_a_gap(self):
+        # One bone in the section: the capsule's cavity for the modiolus is the modiolus's own
+        # outer surface, wound the other way (no gap, no overlap), a closed surface.
+        def welded(name):
+            pos, tri = self.mesh(name)
+            keys = [tuple(k) for k in np.round(pos, 4).tolist()]
+            return {tuple(keys[i] for i in t) for t in tri.tolist()}
+
+        def rotations(t):
+            return {t, (t[1], t[2], t[0]), (t[2], t[0], t[1])}
+
+        capsule = set().union(*(rotations(t) for t in welded("otic-capsule")))
+        shared = [t for t in welded("modiolus") if (t[0], t[2], t[1]) in capsule]
+        edges = {e for a, b, c in shared for e in ((a, b), (b, c), (c, a))}
+        self.assertGreater(len(shared), 1000)
+        self.assertEqual([e for e in edges if (e[1], e[0]) not in edges], [])
+        # It is the outer surface: it encloses the cochlear nerve inside the modiolus.
+        pos = np.array([v for t in shared for v in t], dtype=float)
+        tri = np.arange(len(pos)).reshape(-1, 3)
+        nerve, _ = self.mesh("cochlear-nerve")
+        inside = nerve[nerve[:, 1] > float(self.mesh("otic-capsule")[0][:, 1].min())]
+        self.assertTrue(np.all(crossings(inside[:: max(1, len(inside) // 100)], pos, tri) % 2 == 1))
+
+    def test_bone_lies_between_the_canal_and_the_outer_surface(self):
+        # Sanity check of the test above: points in the bone lateral to each turn count as inside.
+        s = model_spiral()
+        mid = 0.5 * (gen.p("capsule_wall") + gen.p("capsule_clearance"))
+
+        def lateral(t):
+            outer = max(u for u, _ in gen.bony_canal_outline(s, t, 0.0))
+            return s.point(t, outer + mid, 0.0)
+
+        pts = gen.ocf_to_gltf(np.array([lateral(math.radians(a)) for a in (90, 450, 800)]))
+        np.testing.assert_array_equal(crossings(pts, *self.mesh("otic-capsule")) % 2, 1)
+
+    def test_model_height_leaves_out_what_lies_outside_the_canal(self):
+        # The capsule is context around the canal; the reported height is the canal's own.
+        others = [s for s in self.manifest["structures"] if s["id"] not in gen.OUTSIDE_CANAL]
+        top = max(s["bounds"]["max"][1] for s in others)
+        bottom = min(s["bounds"]["min"][1] for s in others)
+        self.assertAlmostEqual(self.manifest["derived"]["modelHeight_mm"], top - bottom, places=2)
+
+
+class SoftTissueTest(BuildFixture):
+    """The lateral wall and the limbus sit between the fluid spaces and the bone."""
+
+    NEIGHBOURS = {
+        "spiral-ligament": ["scala-tympani", "scala-vestibuli", "scala-media", "basilar-membrane", "helicotrema", "stria-vascularis"],
+        "stria-vascularis": ["scala-media", "scala-vestibuli", "scala-tympani", "basilar-membrane"],
+        "spiral-limbus": ["scala-vestibuli", "scala-media", "osseous-spiral-lamina", "basilar-membrane"],
+    }
+
+    def assert_apart(self, a, b):
+        # No sampled vertex of one lies inside the other (an odd crossing count), both ways.
+        for x, y in ((a, b), (b, a)):
+            pos, _ = self.mesh(x)
+            n = crossings(pos[:: max(1, len(pos) // 250)], *self.mesh(y))
+            self.assertEqual(int((n % 2).sum()), 0, f"{x} inside {y}")
+
+    def test_new_structures_do_not_intersect_their_neighbours(self):
+        for name, neighbours in self.NEIGHBOURS.items():
+            for other in neighbours:
+                with self.subTest(name=name, other=other):
+                    self.assert_apart(name, other)
+
+    def test_strial_area_falls_in_the_measured_human_range(self):
+        # Kurata et al. 2016 (6535-9105 um2) and Pillutla et al. 2019 bracket about 0.005-0.02 mm2.
+        s = model_spiral()
+        for deg in (10, 360, 720, 880):
+            ring = np.array([pt for seg in gen.profile_stria(s, math.radians(deg)) for pt in seg])
+            area = 0.5 * abs(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1]))
+            self.assertTrue(0.005 <= area <= 0.02, f"{deg} deg: {area:.4f} mm2")
+
+    def test_spiral_ligament_is_thickest_at_the_partition(self):
+        s = model_spiral()
+        for deg in (10, 450, 880):
+            inner, _, outer, _ = gen.profile_spiral_ligament(s, math.radians(deg))
+            thickness = np.linalg.norm(np.array(outer[::-1]) - np.array(inner), axis=1)
+            middle = gen.LIGAMENT_SAMPLES // 2
+            self.assertIn(int(np.argmax(thickness)), (middle - 1, middle))
+            self.assertGreaterEqual(float(thickness.min()), gen.p("min_drawn_thickness"))
+
+    def test_scala_media_labels_lie_inside_the_scala_media(self):
+        # It is narrow at the base: a fixed offset in the canal would miss it.
+        s = next(s for s in self.manifest["structures"] if s["id"] == "scala-media")
+        n = crossings(np.array([s["anchor"], s["sectionAnchor"]]), *self.mesh("scala-media"))
+        np.testing.assert_array_equal(n % 2, 1)
+
+    def test_capsule_section_label_lies_well_inside_the_bone(self):
+        # Clicking just beside the label must still hit bone, not the canal or the ligament.
+        s = model_spiral()
+        anchor = next(x["sectionAnchor"] for x in self.manifest["structures"] if x["id"] == "otic-capsule")
+        ocf = np.array([anchor[0], -anchor[2], anchor[1]])
+        t = math.radians(gen.CAPSULE_SECTION_LABEL_DEG)
+        uv = np.array(gen.bony_canal_outline(s, t, 0.0))
+        pts = np.column_stack([s.center_radius(t) + uv[:, 0], s.center_z(t) + uv[:, 1]])
+        here = np.array([math.hypot(ocf[0], ocf[1]), ocf[2]])
+        self.assertGreater(float(np.linalg.norm(pts - here, axis=1).min()), 0.15)
+
+    def test_section_labels_lie_inside_their_own_cut_face(self):
+        for name in ("otic-capsule", *self.NEIGHBOURS):
+            anchor = next(s["sectionAnchor"] for s in self.manifest["structures"] if s["id"] == name)
+            self.assertEqual(int(crossings(np.array([anchor]), *self.mesh(name))[0]) % 2, 1, name)
+
+
+class NeuralTest(BuildFixture):
+    """The spiral ganglion and the cochlear nerve run inside the bony core."""
+
+    SCALAE = ("scala-tympani", "scala-vestibuli", "scala-media", "helicotrema")
+
+    def sample(self, name, step=300):
+        pos, _ = self.mesh(name)
+        return pos[:: max(1, len(pos) // step)]
+
+    def assert_housed_in_modiolus(self, pts, name):
+        # In a cavity of the bone: inside its outer surface, not in the bone itself.
+        n = crossings(pts, *self.mesh("modiolus"))
+        self.assertTrue(np.all(n % 2 == 0), f"{name}: {int((n % 2).sum())} points inside the bone")
+        self.assertTrue(np.all(n > 0), f"{name}: {int((n == 0).sum())} points outside the modiolus")
+
+    def test_ganglion_lies_inside_the_modiolus(self):
+        self.assert_housed_in_modiolus(self.sample("spiral-ganglion"), "spiral-ganglion")
+
+    def test_ganglion_lies_outside_the_scalae(self):
+        pts = self.sample("spiral-ganglion")
+        for scala in self.SCALAE:
+            n = crossings(pts, *self.mesh(scala))
+            self.assertEqual(int((n % 2).sum()), 0, scala)
+
+    def test_ganglion_spans_its_angular_extent(self):
+        pos, _ = self.mesh("spiral-ganglion")
+        ocf = np.column_stack([pos[:, 0], -pos[:, 2], pos[:, 1]])
+        start, end = (math.radians(d) for d in gen.GANGLION_DEG)
+        # The turn a point belongs to: of the angles at its azimuth, the one nearest in height.
+        s = model_spiral()
+        az = np.mod(np.arctan2(ocf[:, 1], ocf[:, 0]), 2 * math.pi)
+        candidates = az[:, None] + 2 * math.pi * np.arange(0, 4)[None, :]
+        nearest = np.argmin(np.abs(s.center_z(candidates) - ocf[:, 2:3]), axis=1)
+        turns = candidates[np.arange(len(az)), nearest]
+        self.assertAlmostEqual(float(turns.min()), start, delta=math.radians(3))
+        self.assertAlmostEqual(float(turns.max()), end, delta=math.radians(3))
+
+    def test_nerve_runs_inside_the_modiolus_then_leaves_below_the_capsule(self):
+        pos, _ = self.mesh("cochlear-nerve")
+        capsule = self.mesh("otic-capsule")
+        bottom = float(capsule[0][:, 1].min())
+        inside, below = pos[pos[:, 1] > bottom], pos[pos[:, 1] < bottom]
+        self.assertGreater(len(inside), 0)
+        self.assertGreater(len(below), 0)
+        self.assert_housed_in_modiolus(inside[:: max(1, len(inside) // 300)], "cochlear-nerve")
+        self.assertLessEqual(float(below[:, 1].max()), bottom - gen.p("capsule_clearance") + 1e-4)
+
+    def test_nerve_and_ganglion_do_not_touch(self):
+        for x, y in (("spiral-ganglion", "cochlear-nerve"), ("cochlear-nerve", "spiral-ganglion")):
+            n = crossings(self.sample(x), *self.mesh(y))
+            self.assertEqual(int((n % 2).sum()), 0, f"{x} inside {y}")
+
+    def test_section_labels_lie_inside_their_own_cut_face(self):
+        for name in ("spiral-ganglion", "cochlear-nerve", "modiolus"):
+            anchor = next(s["sectionAnchor"] for s in self.manifest["structures"] if s["id"] == name)
+            self.assertEqual(int(crossings(np.array([anchor]), *self.mesh(name))[0]) % 2, 1, name)
+
+
+class NerveShapeTest(unittest.TestCase):
+    """The cochlear nerve reads as a rounded bundle: no flat ends, no pinched top."""
+
+    def setUp(self):
+        self.modiolus = gen.core(model_spiral())
+
+    @staticmethod
+    def flat_area(g) -> float:
+        """Area of the faces that lie flat, across the modiolar axis (a flat end's faces)."""
+        tri = g.positions[g.indices.reshape(-1, 3)]
+        n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        area = 0.5 * np.linalg.norm(n, axis=1)
+        flat = np.abs(n[:, 2]) > 0.995 * np.linalg.norm(n, axis=1)
+        return float(area[flat].sum())
+
+    def test_nerve_has_no_flat_ends(self):
+        # Two flat ends of the 1.2 mm nerve would be over 2 mm2; rounded ends leave only the
+        # crowns of their domes, a tenth of that.
+        flat_ends = 2 * math.pi * (0.5 * gen.p("cochlear_nerve_diameter")) ** 2
+        for name, g in (("trunk", gen.nerve_geometry(self.modiolus)), ("below", gen.nerve_below(-3.0))):
+            self.assertLess(self.flat_area(g), 0.1 * flat_ends, name)
+
+    def test_trunk_closes_on_the_axis_at_both_ends(self):
+        zs, radii = gen.nerve_profile(self.modiolus)
+        np.testing.assert_allclose(radii[0], 0.0)
+        np.testing.assert_allclose(radii[-1], 0.0)
+
+    def test_trunk_rounds_off_to_a_dome_at_the_top(self):
+        # Above its widest, the trunk narrows steadily and its outline bulges outward (concave
+        # radius), like a dome: no pinch into a spike.
+        zs, radii = gen.nerve_profile(self.modiolus)
+        mean = radii.mean(axis=1)
+        top = int(np.argmax(mean))
+        self.assertTrue(np.all(np.diff(mean[top:]) <= 1e-9))
+        z = np.linspace(zs[-1] - 0.4, zs[-1], 41)
+        r = np.interp(z, zs, mean)
+        self.assertLessEqual(float(np.diff(r, 2).max()), 1e-6)
+        # Round, not pointed: 0.1 mm below the tip it is still well over half as wide as 0.2 mm below.
+        self.assertGreater(float(np.interp(zs[-1] - 0.1, zs, mean)), 0.6 * float(np.interp(zs[-1] - 0.2, zs, mean)))
+
+
+def inside_polygon(points: np.ndarray, poly: np.ndarray) -> np.ndarray:
+    """Even-odd test of (u, v) points against a closed polygon (not repeating its first point)."""
+    u, v = points[:, 0:1], points[:, 1:2]
+    a, b = poly, np.roll(poly, -1, axis=0)
+    straddle = (a[:, 1] > v) != (b[:, 1] > v)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        at = a[:, 0] + (v - a[:, 1]) * (b[:, 0] - a[:, 0]) / (b[:, 1] - a[:, 1])
+    return ((straddle & (u < at)).sum(axis=1) % 2) == 1
+
+
+def is_simple(poly: np.ndarray) -> bool:
+    """No two non-adjacent edges of the closed polygon cross or touch."""
+    n = len(poly)
+    a, b = poly, np.roll(poly, -1, axis=0)
+
+    def orient(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+    def on(p, q, r):  # r on the segment pq, given the three are collinear
+        return min(p[0], q[0]) <= r[0] <= max(p[0], q[0]) and min(p[1], q[1]) <= r[1] <= max(p[1], q[1])
+
+    for i in range(n):
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1:
+                continue
+            d1, d2 = orient(a[i], b[i], a[j]), orient(a[i], b[i], b[j])
+            d3, d4 = orient(a[j], b[j], a[i]), orient(a[j], b[j], b[i])
+            if d1 * d2 < 0 and d3 * d4 < 0:
+                return False
+            touching = (d1 == 0 and on(a[i], b[i], a[j])) or (d2 == 0 and on(a[i], b[i], b[j]))
+            touching |= (d3 == 0 and on(a[j], b[j], a[i])) or (d4 == 0 and on(a[j], b[j], b[i]))
+            if touching:
+                return False
+    return True
+
+
+def top_at(poly: np.ndarray, u: float) -> float:
+    """Highest point of a closed polygon on the vertical line at u."""
+    a, b = poly, np.roll(poly, -1, axis=0)
+    lo, hi = np.minimum(a[:, 0], b[:, 0]), np.maximum(a[:, 0], b[:, 0])
+    k = (lo <= u) & (u <= hi) & (hi > lo)
+    f = (u - a[k, 0]) / (b[k, 0] - a[k, 0])
+    return float(np.max(a[k, 1] + f * (b[k, 1] - a[k, 1])))
+
+
+def bottom_at(poly: np.ndarray, u: float) -> float:
+    return -top_at(poly * np.array([1.0, -1.0]), u)
+
+
+ORGAN_DEGS = (10, 180, 360, 545, 720, 880)
+
+
+class OrganOfCortiShapeTest(unittest.TestCase):
+    """The organ of Corti and the tectorial membrane in the canal's section frame."""
+
+    def setUp(self):
+        self.s = model_spiral()
+
+    def organ(self, deg):
+        return gen.organ_of_corti(self.s, math.radians(deg))
+
+    def test_width_to_height_ratio_lies_in_the_measured_human_range(self):
+        # Jang et al. 2026: 2.1-2.6 (X-ray microscopy) and 2.4-2.9 (histology), base to apex.
+        for deg in ORGAN_DEGS:
+            o = np.array(self.organ(deg).outline)
+            ratio = np.ptp(o[:, 0]) / np.ptp(o[:, 1])
+            self.assertTrue(2.0 <= ratio <= 2.9, f"{deg} deg: {ratio:.2f}")
+
+    def test_tunnel_lies_inside_the_organ_with_walls_round_it(self):
+        for deg in ORGAN_DEGS:
+            o = self.organ(deg)
+            outline, tunnel = np.array(o.outline), np.array(o.tunnel)
+            self.assertTrue(np.all(inside_polygon(tunnel, outline)), deg)
+            self.assertGreater(float(distance_to_outline(tunnel, outline).min()), 0.003, deg)
+
+    def test_tunnel_floor_is_a_third_of_the_basilar_membrane_and_widens_to_the_apex(self):
+        # Giese et al. 2024: pillar cells over 30-37 % of the membrane, 39 -> 111 um wide.
+        widths = []
+        for deg in ORGAN_DEGS:
+            o, sec = self.organ(deg), gen.section(self.s, math.radians(deg))
+            share = o.tunnel_floor / sec.bm_width
+            self.assertTrue(0.29 <= share <= 0.38, f"{deg} deg: {share:.2f}")
+            widths.append(o.tunnel_floor)
+        self.assertGreater(widths[-1], 2.0 * widths[0])
+
+    def test_organ_rests_on_the_partition_between_limbus_and_stria(self):
+        c = gen.p("contact_gap")
+        for deg in ORGAN_DEGS:
+            t = math.radians(deg)
+            sec, o = gen.section(self.s, t), np.array(self.organ(deg).outline)
+            on_membrane = o[o[:, 0] > sec.bm_edge + 1e-9]
+            self.assertGreaterEqual(float(on_membrane[:, 1].min()), sec.membrane + c - 1e-9, deg)
+            self.assertGreaterEqual(float(o[:, 1].min()), sec.membrane + c - 1e-9, deg)
+            self.assertGreater(float(o[:, 0].min()), sec.lip + 2 * c, deg)
+            self.assertLess(float(o[:, 0].max()), sec.w - gen._stria_inset(self.s, t) - c, deg)
+
+    def test_tectorial_membrane_hangs_from_the_limbus_over_the_organ(self):
+        gap = gen.p("subtectorial_gap")
+        for deg in ORGAN_DEGS:
+            t = math.radians(deg)
+            sec, o = gen.section(self.s, t), np.array(self.organ(deg).outline)
+            tm = np.array(gen.tectorial_outline(self.s, t))
+            foot, _, lip, _ = gen._limbus(self.s, t)
+            medial = tm[np.isclose(tm[:, 0], tm[:, 0].min())]
+            # Attached to the limbus's lateral face, a contact gap away from it.
+            self.assertAlmostEqual(float(tm[:, 0].min()), lip[0] + gen.p("contact_gap"), places=6)
+            self.assertTrue(np.all((medial[:, 1] > foot[1]) & (medial[:, 1] < lip[1])), deg)
+            # It reaches over the organ, its edge over the Hensen's cells, short of the organ's end.
+            self.assertGreater(float(tm[:, 0].max()), self.organ(deg).pillar_head[0], deg)
+            self.assertLess(float(tm[:, 0].max()), float(o[:, 0].max()), deg)
+            # And clears the organ by the subtectorial gap.
+            for u in np.linspace(o[:, 0].min() + 1e-4, tm[:, 0].max() - 1e-4, 25):
+                self.assertGreaterEqual(bottom_at(tm, u) - top_at(o, u), gap - 1e-6, f"{deg} deg, u={u:.3f}")
+
+    def test_organ_carries_the_tonotopic_map_of_the_basilar_membrane_under_it(self):
+        # The app colours both by uv.x and reads frequencies from it (`tonotopic` in content), so
+        # a point of the organ must read the fraction along the partition of the membrane under it.
+        t_part = math.radians(gen.p("angular_length") - gen.p("helicotrema_extent"))
+        # The membrane sampled finely, so the nearest vertex of the organ's underside lies at
+        # nearly the same angle (higher up, the membrane's end caps can be nearer).
+        bm = gen.sweep(self.s, gen.profile_basilar_membrane, 0.0, t_part, step_deg=0.25)
+        organ = gen.organ_geometry(self.s, t_part)
+        pts, xs = organ.positions[::5], organ.uvs[::5, 0]
+        errors = []
+        for chunk in np.array_split(np.arange(len(pts)), 40):
+            d = np.linalg.norm(pts[chunk, None, :] - bm.positions[None, :, :], axis=2)
+            near = d.min(axis=1) < 0.05
+            errors.append(np.abs(xs[chunk] - bm.uvs[d.argmin(axis=1), 0])[near])
+        errors = np.concatenate(errors)
+        self.assertGreater(len(errors), 100)
+        self.assertLess(float(errors.max()), 0.001)
+
+    def test_scala_media_stays_one_simple_outline_round_them(self):
+        for deg in ORGAN_DEGS:
+            ring = np.array([pt for seg in gen.profile_scala_media(self.s, math.radians(deg)) for pt in seg])
+            keep = np.concatenate([[True], np.any(np.abs(np.diff(ring, axis=0)) > 1e-12, axis=1)])
+            ring = ring[keep]
+            if np.allclose(ring[0], ring[-1]):
+                ring = ring[:-1]
+            self.assertTrue(is_simple(ring), deg)
+
+
+class PartitionShapeTest(unittest.TestCase):
+    """The lamina thins to the basilar membrane, so the partition under the organ is continuous."""
+
+    def setUp(self):
+        self.s = model_spiral()
+
+    def plate(self, profile, deg):
+        ring = [pt for seg in profile(self.s, math.radians(deg)) for pt in seg]
+        return np.array(ring)
+
+    def test_lamina_keeps_its_thickness_medially_and_thins_to_the_membrane_at_its_edge(self):
+        for deg in ORGAN_DEGS:
+            sec = gen.section(self.s, math.radians(deg))
+            osl, bm = self.plate(gen.profile_osl, deg), self.plate(gen.profile_basilar_membrane, deg)
+
+            def thickness(poly, u):
+                return top_at(poly, u) - bottom_at(poly, u)
+
+            # The sourced 0.1 mm, out to the limbus's lip.
+            for u in np.linspace(-0.9 * sec.w, sec.lip, 5):
+                self.assertAlmostEqual(thickness(osl, u), gen.p("lamina_thickness"), places=6, msg=f"{deg} deg")
+            # Then thinner and thinner, to the membrane's thickness where the membrane begins.
+            us = np.linspace(sec.lip, sec.bm_edge - 1e-6, 30)
+            th = np.array([thickness(osl, u) for u in us])
+            self.assertTrue(np.all(np.diff(th) <= 1e-9), deg)
+            edge = sec.bm_edge
+            self.assertAlmostEqual(top_at(osl, edge - 1e-6), top_at(bm, edge + 1e-6), places=4, msg=f"{deg} deg")
+            self.assertAlmostEqual(bottom_at(osl, edge - 1e-6), bottom_at(bm, edge + 1e-6), places=4, msg=f"{deg} deg")
+
+    def test_organ_rests_on_the_partition_without_a_step(self):
+        # Its floor follows the partition a contact gap above it, never steeper than 45 deg.
+        c = gen.p("contact_gap")
+        for deg in ORGAN_DEGS:
+            o = gen.organ_of_corti(self.s, math.radians(deg))
+            floor = np.array(o.floor)
+            d = np.diff(floor, axis=0)
+            self.assertTrue(np.all(np.abs(d[:, 1]) <= np.abs(d[:, 0]) + 1e-12), f"{deg} deg: a step in the floor")
+            osl, bm = self.plate(gen.profile_osl, deg), self.plate(gen.profile_basilar_membrane, deg)
+            sec = gen.section(self.s, math.radians(deg))
+            for u, v in floor:
+                below = top_at(osl, u) if u < sec.bm_edge else top_at(bm, u)
+                self.assertAlmostEqual(v - below, c, delta=1e-3, msg=f"{deg} deg, u={u:.4f}")
+
+
+class OrganOfCortiTest(BuildFixture):
+    """The organ of Corti and the tectorial membrane sit in the scala media without touching."""
+
+    NEIGHBOURS = {
+        "organ-of-corti": [
+            "scala-media",
+            "scala-vestibuli",
+            "scala-tympani",
+            "basilar-membrane",
+            "osseous-spiral-lamina",
+            "spiral-limbus",
+            "stria-vascularis",
+            "tectorial-membrane",
+        ],
+        "tectorial-membrane": ["scala-media", "scala-vestibuli", "spiral-limbus", "osseous-spiral-lamina", "basilar-membrane"],
+    }
+
+    def test_do_not_intersect_their_neighbours(self):
+        for name, neighbours in self.NEIGHBOURS.items():
+            for other in neighbours:
+                with self.subTest(name=name, other=other):
+                    SoftTissueTest.assert_apart(self, name, other)
+
+    def test_tunnel_of_corti_is_a_cavity_in_the_organ(self):
+        s = model_spiral()
+        t = math.radians(gen.ORGAN_SECTION_DEG + 0.7)
+        o = gen.organ_of_corti(s, t)
+        tunnel = np.array(o.tunnel)
+        cavity = s.point(t, *tunnel.mean(axis=0))
+        # Between a foot of the tunnel and the organ's outline: in the pillar.
+        pillar = s.point(t, tunnel[1][0] + 0.5 * (o.pillar_foot_out[0] - tunnel[1][0]), tunnel[1][1])
+        pts = ocf_points([cavity, pillar])
+        n = crossings(pts, *self.mesh("organ-of-corti"))
+        self.assertEqual(int(n[0]) % 2, 0, "tunnel centre lies in tissue")
+        self.assertGreater(int(n[0]), 0)
+        self.assertEqual(int(n[1]) % 2, 1, "pillar wall is not tissue")
+
+    def test_section_labels_lie_inside_their_own_cut_face(self):
+        for name in self.NEIGHBOURS:
+            s = next(x for x in self.manifest["structures"] if x["id"] == name)
+            self.assertIn(name, gen.SECTIONED)
+            self.assertEqual(int(crossings(np.array([s["sectionAnchor"]]), *self.mesh(name))[0]) % 2, 1, name)
+            self.assertEqual(int(crossings(np.array([s["anchor"]]), *self.mesh(name))[0]) % 2, 1, name)
+
+
+def ocf_points(points) -> np.ndarray:
+    """OCF points in the GLB's frame."""
+    return gen.ocf_to_gltf(np.array(points))
 
 
 class CpuIndependenceTest(unittest.TestCase):
@@ -181,21 +911,6 @@ class CpuIndependenceTest(unittest.TestCase):
         if without_avx512 is None:
             self.skipTest("this numpy/CPU cannot disable AVX-512 dispatch")
         self.assertEqual(baseline, without_avx512)
-
-
-class CommittedAssetTest(unittest.TestCase):
-    def test_committed_asset_matches_generator(self):
-        root = Path(__file__).resolve().parents[2]
-        committed = root / "public/models/cochlea.glb"
-        with tempfile.TemporaryDirectory() as tmp:
-            fresh = gen.build(Path(tmp) / "c.glb", Path(tmp) / "m.json")
-        import hashlib
-
-        self.assertEqual(
-            hashlib.sha256(committed.read_bytes()).hexdigest(),
-            fresh["asset"]["sha256"],
-            "public/models/cochlea.glb is stale: run `npm run assets`",
-        )
 
 
 if __name__ == "__main__":

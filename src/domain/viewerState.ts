@@ -3,7 +3,7 @@
  * Pure and framework-free so it can be unit tested and reused by future scenes.
  */
 import { deserialize } from './deepLink'
-import { DEFAULT_VIEW, type ViewId } from './views'
+import { DEFAULT_VIEW, SECTION_VIEWS, type ViewId } from './views'
 
 export interface StructureDisplay {
   visible: boolean
@@ -33,10 +33,11 @@ export type ViewerAction<Id extends string = string> =
   | { type: 'showAll' }
   | { type: 'resetDisplay' }
   | { type: 'toggleLabels' }
-  /** `reveal` caps the opacity of a structure that would hide the map when turning it on. */
-  | { type: 'toggleTonotopy'; reveal?: { id: Id; maxOpacity: number } }
+  /** `reveal` caps the opacity of structures that would hide the map when turning it on. */
+  | { type: 'toggleTonotopy'; reveal?: readonly { id: Id; maxOpacity: number }[] }
   /** `view` is requested when the section turns on, to frame the cut face. */
   | { type: 'toggleSection'; view?: ViewId }
+  /** A view in SECTION_VIEWS also turns the section on. */
   | { type: 'requestView'; view: ViewId }
   | { type: 'focus'; id: Id }
   /** Replaces the shareable state with the one a deep link describes (see `deepLink.ts`). */
@@ -116,15 +117,11 @@ export function viewerReducer<Id extends string>(
       return { ...state, showLabels: !state.showLabels }
     case 'toggleTonotopy': {
       const showTonotopy = !state.showTonotopy
-      const r = action.reveal
-      if (!showTonotopy || !r || state.display[r.id].opacity <= r.maxOpacity) {
-        return { ...state, showTonotopy }
-      }
-      return {
-        ...state,
-        showTonotopy,
-        display: { ...state.display, [r.id]: { ...state.display[r.id], opacity: r.maxOpacity } },
-      }
+      const capped = (action.reveal ?? []).filter((r) => state.display[r.id].opacity > r.maxOpacity)
+      if (!showTonotopy || capped.length === 0) return { ...state, showTonotopy }
+      const display = { ...state.display }
+      for (const r of capped) display[r.id] = { ...display[r.id], opacity: r.maxOpacity }
+      return { ...state, showTonotopy, display }
     }
     case 'toggleSection': {
       const showSection = !state.showSection
@@ -138,6 +135,7 @@ export function viewerReducer<Id extends string>(
     case 'requestView':
       return {
         ...state,
+        showSection: state.showSection || SECTION_VIEWS.has(action.view),
         viewRequest: { view: action.view, nonce: state.viewRequest.nonce + 1 },
       }
     case 'focus':

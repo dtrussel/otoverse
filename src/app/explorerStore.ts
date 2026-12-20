@@ -8,10 +8,16 @@ export type ExplorerAction = ViewerAction<CochleaStructureId>
 export const StateContext = createContext<ExplorerState | null>(null)
 export const DispatchContext = createContext<Dispatch<ExplorerAction> | null>(null)
 
-/** Turning tonotopy on makes the duct above the basilar membrane see-through. */
+/**
+ * Turning tonotopy on makes the duct above the basilar membrane see-through, and the tectorial
+ * membrane over the organ of Corti (which carries the frequency map too) faint.
+ */
 export const TONOTOPY_ACTION: ExplorerAction = {
   type: 'toggleTonotopy',
-  reveal: { id: 'scala-media', maxOpacity: 0.15 },
+  reveal: [
+    { id: 'scala-media', maxOpacity: 0.15 },
+    { id: 'tectorial-membrane', maxOpacity: 0.2 },
+  ],
 }
 
 /** Turning the section on frames its cut face. */

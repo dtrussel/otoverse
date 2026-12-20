@@ -56,8 +56,29 @@ describe('viewerReducer', () => {
     expect(two.viewRequest.nonce).toBeGreaterThan(one.viewRequest.nonce)
   })
 
+  it('turns the section on for a view that shows it, and leaves it on for the others', () => {
+    const detail = viewerReducer(initial(), { type: 'requestView', view: 'section-detail' })
+    expect(detail.showSection).toBe(true)
+    expect(detail.viewRequest).toEqual({ view: 'section-detail', nonce: 1 })
+    const apical = viewerReducer(detail, { type: 'requestView', view: 'apical' })
+    expect(apical.showSection).toBe(true)
+    expect(viewerReducer(initial(), { type: 'requestView', view: 'apical' }).showSection).toBe(
+      false,
+    )
+  })
+
+  it('caps the opacity of every covering structure when tonotopy turns on', () => {
+    const reveal = [
+      { id: 'a' as const, maxOpacity: 0.2 },
+      { id: 'b' as const, maxOpacity: 0.3 },
+    ]
+    const both = viewerReducer(initial(), { type: 'toggleTonotopy', reveal })
+    expect(both.display.a.opacity).toBe(0.2)
+    expect(both.display.b.opacity).toBe(0.3)
+  })
+
   it('caps the opacity of a covering structure when tonotopy turns on', () => {
-    const reveal = { id: 'a' as const, maxOpacity: 0.2 }
+    const reveal = [{ id: 'a' as const, maxOpacity: 0.2 }]
     const on = viewerReducer(initial(), { type: 'toggleTonotopy', reveal })
     expect(on.showTonotopy).toBe(true)
     expect(on.display.a.opacity).toBe(0.2)

@@ -108,3 +108,97 @@ Generate illustrative lateral-wall and perimodiolar arrays in OCF. Show the angu
 depth of each contact and its Greenwood frequency.
 
 **Acceptance:** a spec agreed via `/grill-with-docs` before implementation.
+
+## Visual detail: look prototype on the current structures
+
+Labels: roadmap, ux, ready-for-agent
+
+Give the cochlea scene a medical-illustration look without changing any geometry: realistic
+material response (ivory bone, glassy perilymph, soft tissue) tinted toward each structure's key
+colour, with the key colour at full strength on hover and selection; refined studio lighting; and
+post-processing with `@react-three/postprocessing` (approved runtime dependency): ambient
+occlusion, a selection glow, tone mapping and subtle depth of field. Post-processing is
+lazy-loaded, off under `prefers-reduced-motion`, and dropped automatically when the frame rate
+falls. No new UI control.
+
+**Acceptance:** the owner accepts the look from desktop and tablet screenshots (Overview,
+section, tonotopy on) before the next ticket starts; tinting and emphasis are unit-tested as pure
+functions; existing E2E tests pass; the tonotopy overlay stays readable.
+
+## Visual detail: otic capsule
+
+Labels: roadmap, geometry, science, ready-for-agent
+
+Research the otic capsule (`/research`), then generate it as a new structure in a
+`Bone & openings` group: a bone solid enclosing the canal and modiolus, cut cleanly at the basal
+end (document the missing hook). Content entry with an `illustrative` geometry status; default
+display about 15 % opacity; cut by the mid-modiolar section with a section cap; translucent
+shells stay pickable-through as today.
+
+**Acceptance:** generator tests show the capsule is closed and clears the fluid spaces; content
+contract passes; an E2E test fades the capsule and shows it in section; existing deep links still
+restore unchanged; `docs/science/cochlea-model.md` updated.
+
+## Visual detail: lateral wall and spiral limbus
+
+Labels: roadmap, geometry, science, ready-for-agent
+
+Research, then generate the spiral ligament and stria vascularis (new `Lateral wall` group) and
+the spiral limbus (`Cochlear partition`), in roughly true proportion to the canal, with a tagged
+minimum drawn thickness. Make structure groups collapsible in the structures panel.
+
+**Acceptance:** generator tests for containment and closed meshes; section anchors on the cut
+face; collapsible groups unit-tested and keyboard-operable; every new parameter tagged; model
+doc updated.
+
+## Visual detail: spiral ganglion and cochlear nerve
+
+Labels: roadmap, geometry, science, ready-for-agent
+
+Research, then generate the spiral ganglion in Rosenthal's canal and the cochlear nerve running
+down the modiolus (new `Neural` group). The modiolus must still read as bone around them.
+
+**Acceptance:** generator tests show the ganglion lies inside the modiolus and outside the
+scalae; content entries with geometry status and verified references; labels visible in section;
+model doc updated.
+
+## Visual detail: organ of Corti, tectorial membrane and Section close-up view
+
+Labels: roadmap, geometry, science, ux, ready-for-agent
+
+Research, then generate the organ of Corti (one sculpted solid with the tunnel of Corti) on the
+basilar membrane and the tectorial membrane over it, attached at the spiral limbus. No individual
+hair cells. Add a `section-detail` view, "Section close-up", in the view bar: it turns the section
+on and frames the middle turn's cut face. The existing `section` view is unchanged.
+
+**Acceptance:** generator containment tests; an E2E test picks "Section close-up", sees the
+section on and the micro-structure labels; a deep link to the new view restores after reload;
+tonotopy overlay still readable.
+
+## Visual detail: polish and performance budget
+
+Labels: roadmap, performance, ready-for-agent
+
+Compress the GLB with meshopt (decoder from three's examples; any encoder is a dev dependency)
+while keeping the committed-asset test deterministic. Check the budget: GLB ≤ 10 MB gzipped,
+60 fps on a recent iPad and on a laptop with an integrated GPU, first render ≤ 3 s on broadband.
+Final visual polish pass.
+
+**Acceptance:** GLB size enforced in CI; frame rate measured and recorded in the docs; README
+screenshots updated.
+
+## Split the cochlea generator into modules
+
+Labels: geometry, ready-for-agent
+
+`tools/assets/generate_cochlea.py` is about 2,600 lines: parameters, canal profiles, meshing,
+the modiolus, the neural structures, the capsule and the assembly in one file (code review of
+spec #17, B8). Split it into modules along those seams (for example `params.py`, `meshing.py`,
+`canal.py`, `core.py`, `capsule.py`, `assemble.py`), keeping `generate_cochlea.py` as the entry
+point. The tests reach into many of its names (`gen.p`, `gen.sweep`, `gen.Modiolus`, …): keep
+them reachable or update the tests in the same change. Not done during the review because it
+touches every line other branches edit and the modules depend on each other (the modiolus on
+the canal, the neural structures on the modiolus, the capsule on all of them).
+
+**Acceptance:** the generated GLB and manifest are byte-identical before and after; no module
+imports one that imports it; `npm run check` passes.
