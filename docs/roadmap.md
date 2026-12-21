@@ -12,14 +12,14 @@ information panel; tonotopy overlay; tests; CI; Pages deployment.
 1. ✅ **Validate geometry against morphometric data** (#1). Compare the model outputs (basilar
    membrane length, lateral wall length, height, scala areas) with published ranges from
    full-text sources, and record the results in `docs/science`. Open: the apical turn (a
-   single log spiral tightens too fast; keyframed radii, 958°).
-2. **Verify references in full text.** Confirm author lists and exact values, and replace
+   single log spiral tightens too fast; keyframed radii, 958°) (#36).
+2. ✅ **Verify references in full text** (#2). Confirm author lists and exact values, and replace
    PubMed search links with DOIs.
-3. **Basal hook and round window orientation.** Model the hook region and a realistic window
-   orientation.
+3. ✅ **Basal hook and round window orientation** (#3). Model the hook region and a realistic window
+   orientation. The void under the hook is filled (#32); tapering its blunt end is open (#35).
 4. ✅ **Variable cross-sections** (#24). Vary the scala tympani and scala vestibuli sections along the
    spiral, using literature profiles.
-5. **Left and right chirality** with a clear UI indicator.
+5. **Left and right chirality** with a clear UI indicator (#5).
 
 ## M2b: Visual detail ✅
 
@@ -35,15 +35,15 @@ More anatomical detail and a more impressive render for the cochlea scene. Spec:
 
 ## M3: Explorer UX polish
 
-6. Mobile layout: collapsible bottom sheet for panels on narrow screens.
+6. Mobile layout: collapsible bottom sheet for panels on narrow screens (#6).
 7. Cross-section clipping plane ("mid-modiolar section" view). ✅
 8. Deep links (URL state for view, selection, display). ✅
-9. Accessibility audit (WCAG 2.1 AA), reduced-motion support, screen-reader descriptions of views.
+9. Accessibility audit (WCAG 2.1 AA), reduced-motion support, screen-reader descriptions of views (#9). ✅
 10. Performance budget: code-split three.js, Lighthouse in CI (#10). Meshopt compression is done (#23).
 
 ## M4: Cochlear implants
 
-11. Parametric electrode arrays (lateral wall and perimodiolar, illustrative), angular insertion
+11. Parametric electrode arrays (#11) (lateral wall and perimodiolar, illustrative), angular insertion
     depth readout in OCF.
 12. Insertion animation along the scala tympani, with the electrode-to-frequency (Greenwood) map.
 
