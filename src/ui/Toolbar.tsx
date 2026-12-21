@@ -81,7 +81,7 @@ export function TonotopyLegend() {
   const { showTonotopy } = useExplorer()
   if (!showTonotopy) return null
   return (
-    <div className="panel pointer-events-auto w-72 p-3 xl:w-80" aria-label="Tonotopy legend">
+    <section className="panel pointer-events-auto w-72 p-3 xl:w-80" aria-label="Tonotopy legend">
       <p className="text-[10px] font-semibold tracking-[0.16em] text-ink-400 uppercase">
         Characteristic frequency
       </p>
@@ -94,6 +94,6 @@ export function TonotopyLegend() {
         Greenwood (1990) human function on the basilar membrane. The scala media is made
         see-through; hover the membrane to read values.
       </p>
-    </div>
+    </section>
   )
 }

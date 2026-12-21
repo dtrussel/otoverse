@@ -1,6 +1,8 @@
 /**
  * Bibliography. `verified` records how the citation was checked; see
- * docs/science/references.md before adding a reference.
+ * docs/science/references.md before adding a reference. `bibliographic` means only the record
+ * was confirmed: any values used were read elsewhere, as for erixon2009, whose turns come from
+ * papers citing it (references.md, "Full text not read").
  */
 export interface Reference {
   id: string
@@ -14,15 +16,15 @@ export const REFERENCES = {
     id: 'escude2006',
     citation:
       'Escudé B, James C, Deguine O, Cochard N, Eter E, Fraysse B. The size of the cochlea and predictions of insertion depth angles for cochlear implant electrodes. Audiol Neurootol. 2006;11 Suppl 1:27–33.',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/?term=Escud%C3%A9+size+of+the+cochlea+predictions+of+insertion+depth+angles',
+    url: 'https://doi.org/10.1159/000095611',
     verified: 'values-from-abstract',
   },
   erixon2009: {
     id: 'erixon2009',
     citation:
       'Erixon E, Högstorp H, Wadin K, Rask-Andersen H. Variational anatomy of the human cochlea: implications for cochlear implantation. Otol Neurotol. 2009;30(1):14–22.',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/?term=Erixon+Variational+anatomy+of+the+human+cochlea',
-    verified: 'values-from-abstract',
+    url: 'https://doi.org/10.1097/MAO.0b013e31818a08e8',
+    verified: 'bibliographic',
   },
   verbist2010: {
     id: 'verbist2010',
@@ -35,7 +37,7 @@ export const REFERENCES = {
     id: 'greenwood1990',
     citation:
       'Greenwood DD. A cochlear frequency-position function for several species — 29 years later. J Acoust Soc Am. 1990;87(6):2592–2605.',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/?term=Greenwood+cochlear+frequency-position+function+for+several+species+29+years+later',
+    url: 'https://doi.org/10.1121/1.399052',
     verified: 'bibliographic',
   },
   stakhovskaya2007: {
@@ -43,7 +45,7 @@ export const REFERENCES = {
     citation:
       'Stakhovskaya O, Sridhar D, Bonham BH, Leake PA. Frequency map for the human cochlear spiral ganglion: implications for cochlear implants. J Assoc Res Otolaryngol. 2007;8(2):220–233.',
     url: 'https://doi.org/10.1007/s10162-007-0076-9',
-    verified: 'bibliographic',
+    verified: 'values-from-full-text',
   },
   avci2014: {
     id: 'avci2014',
@@ -78,7 +80,7 @@ export const REFERENCES = {
     citation:
       "Raufer S, Idoff C, Zosuls A, Marino G, Blanke N, Bigio IJ, O'Malley JT, Burgess BJ, Nadol JB, Guinan JJ Jr, Nakajima HH. Anatomy of the human osseous spiral lamina and cochlear partition bridge: relevance for cochlear partition motion. J Assoc Res Otolaryngol. 2020;21(2):171–182.",
     url: 'https://doi.org/10.1007/s10162-020-00748-1',
-    verified: 'values-from-abstract',
+    verified: 'values-from-full-text',
   },
   bombraga2023: {
     id: 'bombraga2023',
@@ -148,7 +150,7 @@ export const REFERENCES = {
     citation:
       'Andrade LR, Salles FT, Grati M, Manor U, Kachar B. Tectorins crosslink type II collagen fibrils and connect the tectorial membrane to the spiral limbus. J Struct Biol. 2016;194(2):139–146.',
     url: 'https://doi.org/10.1016/j.jsb.2016.01.006',
-    verified: 'values-from-abstract',
+    verified: 'values-from-full-text',
   },
   raufer2019: {
     id: 'raufer2019',
@@ -204,7 +206,7 @@ export const REFERENCES = {
     citation:
       'Makary CA, Shin J, Kujawa SG, Liberman MC, Merchant SN. Age-related primary cochlear neuronal degeneration in human temporal bones. J Assoc Res Otolaryngol. 2011;12(6):711–717.',
     url: 'https://doi.org/10.1007/s10162-011-0283-2',
-    verified: 'values-from-abstract',
+    verified: 'values-from-full-text',
   },
   jaryszak2009: {
     id: 'jaryszak2009',
@@ -252,7 +254,7 @@ export const REFERENCES = {
     id: 'glueckert2005',
     citation:
       'Glueckert R, Pfaller K, Kinnefors A, Rask-Andersen H, Schrott-Fischer A. Ultrastructure of the normal human organ of Corti. New anatomical findings in surgical specimens. Acta Otolaryngol. 2005;125(5):534–539.',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/?term=Ultrastructure+of+the+normal+human+organ+of+corti+new+anatomical+findings+in+surgical+specimens',
+    url: 'https://doi.org/10.1080/00016480510028537',
     verified: 'values-from-abstract',
   },
   hayashi2015: {
@@ -317,6 +319,20 @@ export const REFERENCES = {
       'Gibson D, Gluth MB, Whyte A, Atlas MD. Rotation of the osseous spiral lamina from the hook region along the basal turn of the cochlea: results of a magnetic resonance image anatomical study using high-resolution DRIVE sequences. Surg Radiol Anat. 2012;34(8):781–785.',
     url: 'https://doi.org/10.1007/s00276-011-0896-5',
     verified: 'values-from-abstract',
+  },
+  kanaris2026: {
+    id: 'kanaris2026',
+    citation:
+      'Kanaris AA, Xiao AY, Biswas E, Lekovic GP, Go JL, Cai SS, Ishii M, House JW, Lopez IA, Ishiyama GP, Ishiyama A. Temporal bone 3D reconstruction and analysis of endolymph volume in Meniere disease. Otol Neurotol. 2026;47(2):e447–e454.',
+    url: 'https://doi.org/10.1097/MAO.0000000000004689',
+    verified: 'values-from-full-text',
+  },
+  morita2009: {
+    id: 'morita2009',
+    citation:
+      'Morita N, Kariya S, Farajzadeh Deroee A, Cureoglu S, Nomiya S, Nomiya R, Harada T, Paparella MM. Membranous labyrinth volumes in normal ears and Ménière disease: a three-dimensional reconstruction study. Laryngoscope. 2009;119(11):2216–2220.',
+    url: 'https://doi.org/10.1002/lary.20723',
+    verified: 'values-from-full-text',
   },
 } satisfies Record<string, Reference>
 

@@ -2,14 +2,14 @@ import { manifestDerived as derived, manifestParameter as param } from '../conte
 
 const FACTS: { label: string; value: string; kind: 'sourced' | 'model' }[] = [
   {
-    label: 'Basal turn diameter (A)',
-    value: `${param('basal_turn_diameter').value} mm`,
-    kind: 'sourced',
-  },
-  {
     label: 'Angular length',
     value: `${param('angular_length').value}° (${derived('turns').toFixed(2)} turns)`,
     kind: 'sourced',
+  },
+  {
+    label: 'Lateral wall length (to helicotrema)',
+    value: `${derived('lateralWallLengthToHelicotrema_mm')} mm`,
+    kind: 'model',
   },
   {
     label: 'Basilar membrane length',
@@ -43,7 +43,7 @@ export function ModelFacts() {
         ))}
       </dl>
       <p className="mt-3 text-[11px] leading-relaxed text-ink-400">
-        Inputs: literature means from Escudé et al. (2006) and Erixon et al. (2009). Other
+        Inputs: literature means from Agrawal et al. (2026) and Erixon et al. (2009). Other
         dimensions are illustrative; “model” values are outputs of this simplified geometry, not
         measurements.
       </p>

@@ -20,6 +20,7 @@ from .canal import (
     band_midpoint,
     basilar_membrane_midline,
     bony_canal_outline,
+    profile_basilar_crest,
     profile_basilar_membrane,
     profile_full,
     profile_limbus,
@@ -49,7 +50,7 @@ from .organ import (
 from .params import KEYFRAME_DEG, KEYFRAMES, PARAMETERS, p
 from .spiral import Spiral
 
-GENERATOR_VERSION = "0.11.1"
+GENERATOR_VERSION = "0.13.1"
 
 # Structures around the canal rather than in it, left out of the canal's derived metrics. The
 # modiolus's base reaches below the basal turn, so the model height is the canal's own.
@@ -178,7 +179,7 @@ def snap(values: np.ndarray, decimals: int) -> np.ndarray:
 
 def build(out_glb: Path, out_manifest: Path) -> dict:
     theta_max = math.radians(p("angular_length"))
-    spiral = Spiral.fit(p("basal_turn_diameter"), theta_max, p("apex_lateral_radius"))
+    spiral = Spiral.from_parameters()
     t_part = theta_max - math.radians(p("helicotrema_extent"))
     deg = math.radians
     capsule = Capsule(spiral, t_part)
@@ -204,7 +205,13 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "round-window": slab(window.membrane(), window.normal, window.gap, window.thickness),
         "modiolus": modiolus.housing(),
         "otic-capsule": capsule.geometry(),
-        "spiral-ligament": sweep(spiral, profile_spiral_ligament, t_hook, theta_max),
+        # The ligament on the lateral wall and its basilar crest, which holds the membrane.
+        "spiral-ligament": _merge(
+            [
+                sweep(spiral, profile_spiral_ligament, t_hook, theta_max),
+                sweep(spiral, profile_basilar_crest, t_hook, t_part - deg(p("basilar_crest_end_trim"))),
+            ]
+        ),
         "stria-vascularis": sweep(spiral, profile_stria, *duct),
         "spiral-limbus": sweep(spiral, profile_limbus, t_hook, t_part),
         "spiral-ganglion": ganglion_geometry(spiral),
@@ -229,7 +236,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         if name == "basilar-membrane":
             # On the membrane, which is narrow at the base.
             sec = section(spiral, deg(t_deg))
-            return anchor(t_deg, sec.w - 0.5 * sec.bm_width, 0.0)
+            return anchor(t_deg, sec.bm_centre, 0.0)
         u_frac, v_frac = CANAL_LABEL_OFFSETS[name]
         w, up, down = wh(t_deg)
         return anchor(t_deg, u_frac * w, v_frac * (up if v_frac > 0 else down))
@@ -303,7 +310,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         **anchors,
         **{name: canal_anchor(name, t) for name, t in SECTION_LABEL_ANGLES_DEG.items()},
         # Lateral wall labels on the left cut (365°), one below the other; the limbus higher up.
-        "spiral-ligament": ligament_anchor(365.0, 4),
+        "spiral-ligament": ligament_anchor(365.0, LIGAMENT_SAMPLES // 4),
         "stria-vascularis": stria_anchor(365.0),
         "spiral-limbus": limbus_anchor(725.0),
         # Neural labels in the core: the ganglion beside the basal turn's cut (the middle turn's
@@ -318,8 +325,9 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
             BASAL_SECTION_DEG,
             core_z,
         ),
-        # In the bone, diagonally above and lateral to the canal.
-        "otic-capsule": anchor(CAPSULE_SECTION_LABEL_DEG, *_in_the_wall(spiral, deg(CAPSULE_SECTION_LABEL_DEG), 60.0)),
+        # In the bone, diagonally above and lateral to the canal, clear of the helicotrema's and
+        # the scala media's labels.
+        "otic-capsule": anchor(CAPSULE_SECTION_LABEL_DEG, *_in_the_wall(spiral, deg(CAPSULE_SECTION_LABEL_DEG), 40.0)),
         "organ-of-corti": organ_anchor(ORGAN_SECTION_DEG),
         "tectorial-membrane": tectorial_anchor(ORGAN_SECTION_DEG),
     }
@@ -361,6 +369,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "spiralDecayB_perRad": round(spiral.b, 5),
         "turns": round(p("angular_length") / 360.0, 3),
         "basalTurnDiameterModel_mm": round(float(spiral.lateral_radius(0.0) + spiral.lateral_radius(math.pi)), 3),
+        "apexLateralRadius_mm": round(float(spiral.lateral_radius(theta_max)), 3),
         "lateralWallLengthToHelicotrema_mm": round(polyline_length(lateral), 2),
         # The whole membrane, hook included: the tonotopic map spans it (Agrawal et al. 2026).
         "basilarMembraneLength_mm": round(polyline_length(bm_mid), 2),

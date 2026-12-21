@@ -5,12 +5,19 @@ import { useExplorer } from '../app/explorerStore'
 import { manifestStructure } from '../content/manifest'
 import { labelAnchor } from '../content/section'
 import { CAMERA_VIEWS } from '../content/views'
+import { cameraTransition } from './motionPolicy'
+import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
-/** Orbit / pan / zoom with smooth transitions to predefined views. */
+/** Orbit / pan / zoom with smooth transitions to predefined views (jumps under reduced motion). */
 export function CameraRig() {
   const controls = useRef<CameraControls>(null)
   const { viewRequest, focusRequest, showSection } = useExplorer()
   const width = useThree((s) => s.size.width)
+  const reducedMotion = usePrefersReducedMotion()
+  // Flight or jump (motionPolicy); an effect event, so a change of preference moves nothing.
+  const animate = useEffectEvent(
+    (initial: boolean) => cameraTransition({ reducedMotion, initial }) === 'animate',
+  )
   // Side panels take a fixed width, so narrow viewports need the camera further away.
   const zoomOut = Math.max(1, 1440 / Math.max(width, 1))
 
@@ -28,7 +35,7 @@ export function CameraRig() {
       tx,
       ty,
       tz,
-      request.nonce > 0,
+      animate(request.nonce === 0),
     )
   })
 
@@ -42,8 +49,8 @@ export function CameraRig() {
     const c = controls.current
     const span = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2])
     const anchor = anchorOf(focusRequest.id)
-    void c.moveTo(...anchor, true)
-    void c.dollyTo(Math.min(22, Math.max(6, span * 1.6)), true)
+    void c.moveTo(...anchor, animate(false))
+    void c.dollyTo(Math.min(22, Math.max(6, span * 1.6)), animate(false))
   }, [focusRequest])
 
   return (

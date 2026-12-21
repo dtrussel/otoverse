@@ -14,7 +14,7 @@ dissect layer by layer and annotate.
 
 ## Features (prototype)
 
-- Procedural cochlea (2.6 turns, basal turn diameter 9.23 mm) with scala vestibuli, scala media,
+- Procedural cochlea (2.6 turns, spiral fitted to measured lateral-wall lengths) with scala vestibuli, scala media,
   scala tympani, basilar membrane, osseous spiral lamina, helicotrema, modiolus, round window,
   otic capsule, spiral ligament, stria vascularis, spiral limbus, spiral ganglion, cochlear
   nerve, organ of Corti and tectorial membrane

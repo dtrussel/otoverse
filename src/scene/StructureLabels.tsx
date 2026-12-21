@@ -25,6 +25,7 @@ export function StructureLabels() {
         isLabelled(id, { visible: display[id].visible, closeUp, selected, hovered }),
       ).map((id) => {
         const active = isEmphasised(id, { selected, hovered })
+        const dimmed = selected !== null && !active
         return (
           <Html key={id} position={labelAnchor(id, showSection)} zIndexRange={[20, 0]}>
             <button
@@ -37,19 +38,21 @@ export function StructureLabels() {
               onPointerEnter={() => dispatch({ type: 'hover', id })}
               onPointerLeave={() => dispatch({ type: 'hover', id: null })}
               aria-label={`Select ${COCHLEA_STRUCTURES[id].name}`}
-              className={`group flex -translate-x-[5px] -translate-y-[5px] items-center gap-1.5 text-left whitespace-nowrap transition-opacity ${
-                selected && !active ? 'opacity-45' : 'opacity-100'
-              }`}
+              className="group flex -translate-x-[5px] -translate-y-[5px] items-center gap-1.5 text-left whitespace-nowrap"
             >
+              {/* Labels other than the selected one recede by their dot and a dimmer text, never
+                  by fading the plate: its text keeps 4.5:1 over any scene (docs/architecture.md). */}
               <span
-                className="size-2.5 shrink-0 rounded-full ring-2 ring-white/80"
+                className={`size-2.5 shrink-0 rounded-full ring-2 ring-white/80 transition-opacity ${
+                  dimmed ? 'opacity-45' : 'opacity-100'
+                }`}
                 style={{ background: COCHLEA_STRUCTURES[id].color }}
               />
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] font-medium tracking-wide shadow-sm backdrop-blur-md transition-colors ${
                   active
                     ? 'bg-white text-ink-950'
-                    : 'bg-ink-950/55 text-white/90 group-hover:bg-ink-950/80'
+                    : `bg-ink-950/80 group-hover:bg-ink-950/90 ${dimmed ? 'text-ink-300' : 'text-white/90'}`
                 }`}
               >
                 {COCHLEA_STRUCTURES[id].name.replace(/ \(.*\)$/, '')}

@@ -16,13 +16,12 @@ from .meshing import (
     _inward,
     _merge,
     _orient,
-    _smoothstep,
     _vertex_normals,
     surface_relief,
     sweep,
 )
 from .params import ARC_SAMPLES, p
-from .spiral import Spiral
+from .spiral import Spiral, smoothstep
 
 # --------------------------------------------------------------------------
 # Modiolus: the bony core, shaped by the turns round it
@@ -60,7 +59,8 @@ def _rz(spiral: Spiral, t: float, outline: list[tuple[float, float]]) -> np.ndar
 @functools.lru_cache(maxsize=None)
 def _canal_room(spiral: Spiral, t: float) -> np.ndarray:
     """The bony canal at angle t grown by the modiolus's clearance, as an (r, z) polygon."""
-    return _rz(spiral, t, bony_canal_outline(spiral, t, p("modiolus_clearance")))
+    # Finely sampled, so its chords do not cut into the clearance where the walls curve.
+    return _rz(spiral, t, bony_canal_outline(spiral, t, p("modiolus_clearance"), samples=36))
 
 
 def _turn_limit(poly: np.ndarray, zs: np.ndarray, under: float) -> np.ndarray:
@@ -108,8 +108,24 @@ def _under_slope(spiral: Spiral, t: float) -> float:
     rise = float(here[k, 1]) - aim
     reach = _medial_at(there, aim) - float(here[k, 0])
     need = max(flare, reach / rise ** p("modiolus_under_curve")) if rise > 0 else flare
-    w = w * w * (3 - 2 * w)
+    w = smoothstep(w)
     return (1 - w) * need + w * flare
+
+
+def _release_below_lower_turn(spiral: Spiral, t: float, zs: np.ndarray) -> np.ndarray:
+    """How much the limit under the turn at t relaxes below the turn under it, where that
+    turn's own limits take over: it widens further at the slope ``modiolus_flare``, so it never
+    reaches past that turn to bind the turns further down.
+
+    Where the turn below lies past the canal's basal end, the release fades out."""
+    fade = math.radians(p("modiolus_fade"))
+    below = t - 2 * math.pi
+    w = min(max(-below / fade, 0.0), 1.0)
+    if w >= 1.0:
+        return np.zeros(len(zs))
+    w = smoothstep(w)
+    bottom = float(_canal_room(spiral, round(max(below, 0.0), 12))[:, 1].min())
+    return (1 - w) * p("modiolus_flare") * np.clip(bottom - zs, 0.0, None)
 
 
 def modiolus_floor(spiral: Spiral) -> float:
@@ -160,7 +176,7 @@ class Modiolus:
         f = (phi - (2 * math.pi - fade)) / fade
         if f <= 0.0:
             return medial(phi)
-        w = f * f * (3 - 2 * f)
+        w = smoothstep(f)
         return (1 - w) * medial(phi) + w * medial(0.0)
 
     def _limits(self, phi: float) -> np.ndarray:
@@ -177,6 +193,7 @@ class Modiolus:
             # Past the canal's ends: its end section, its limit relaxed more and more.
             relax = 0.5 * beyond**2 / (1.0 - beyond**2)
             limit = _turn_limit(_canal_room(s, round(end, 12)), self.zs, _under_slope(s, t))
+            limit = limit + _release_below_lower_turn(s, t, self.zs)
             out = _smin(out, limit + relax, p("modiolus_fillet"))
         # Under the lowest turn the core follows its floor, then drops straight to the base.
         return _smin(out, np.full(len(out), self.base_radius(phi) + p("modiolus_base_flare")), p("modiolus_fillet"))
@@ -226,7 +243,7 @@ class Modiolus:
         # Relief: outward and horizontal, fading out towards the apex on the axis.
         flat = side.reshape(-1, 3)
         r = np.hypot(flat[:, 0], flat[:, 1])
-        grow = p("modiolus_relief") * (0.5 + 0.5 * surface_relief(flat)) * _smoothstep(r / p("modiolus_relief_fade"))
+        grow = p("modiolus_relief") * (0.5 + 0.5 * surface_relief(flat)) * smoothstep(r / p("modiolus_relief_fade"))
         flat[:, :2] *= (1.0 + grow / np.where(r > 0.0, r, 1.0))[:, None]
         side = flat.reshape(side.shape)
         # Vertices: the side rings (the last point of each is the shared apex), then the base.

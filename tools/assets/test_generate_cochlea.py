@@ -62,19 +62,12 @@ class BuildFixture(unittest.TestCase):
 
 
 def model_spiral() -> "cochlea.spiral.Spiral":
-    theta_max = math.radians(p("angular_length"))
-    return cochlea.spiral.Spiral.fit(p("basal_turn_diameter"), theta_max, p("apex_lateral_radius"))
+    return cochlea.spiral.Spiral.from_parameters()
 
 
 class SpiralModelTest(unittest.TestCase):
-    def test_fit_reproduces_basal_turn_diameter_and_apex_radius(self):
-        theta_max = math.radians(929)
-        s = cochlea.spiral.Spiral.fit(9.23, theta_max, 1.0)
-        self.assertAlmostEqual(s.lateral_radius(0) + s.lateral_radius(math.pi), 9.23, places=6)
-        self.assertAlmostEqual(float(s.lateral_radius(theta_max)), 1.0, places=6)
-
     def test_canal_never_crosses_modiolar_axis(self):
-        s = cochlea.spiral.Spiral.fit(9.23, math.radians(929), 1.0)
+        s = model_spiral()
         ts = np.linspace(0, s.theta_max, 500)
         self.assertTrue(np.all(s.center_radius(ts) - s.half_width(ts) > 0))
 
@@ -210,6 +203,93 @@ class ScalaCrossSectionTest(unittest.TestCase):
         self.assertTrue(3.52 <= z.max() - z.min() <= 4.62, z.max() - z.min())
 
 
+# Agrawal et al. 2026 (100 human bones, SR-PCI), per-angle mean, SD and range (mm), from the
+# round window's centre (0 deg). Table 5: distance from the lateral wall to the basilar
+# membrane's centre line.
+AGRAWAL_LW_TO_BM = {180: (0.63, 0.07), 360: (0.48, 0.07), 540: (0.51, 0.10), 720: (0.44, 0.08)}
+# Table 2: length of the lateral wall from 0 deg to the angle.
+AGRAWAL_LW_PARTIAL = {180: (13.76, 0.73), 360: (22.80, 1.07), 540: (29.43, 1.33), 720: (35.08, 1.59)}
+
+# Table 3: length of the basilar membrane from its basal tip (the hook included) to the angle.
+AGRAWAL_BM_PARTIAL = {180: (14.24, 0.72), 360: (21.55, 1.10), 540: (26.69, 1.40), 720: (30.88, 1.72)}
+
+
+def lateral_wall(s, t0: float, t1: float, n: int = 2000) -> np.ndarray:
+    ts = np.linspace(t0, t1, n)
+    r = s.lateral_radius(ts)
+    return np.column_stack([r * np.cos(ts), r * np.sin(ts), s.center_z(ts)])
+
+
+class MorphometryTest(unittest.TestCase):
+    """The spiral's lengths and the basilar membrane's position match measured human cochleae
+    (docs/science/research/morphometry-validation.md)."""
+
+    def test_basilar_membrane_lies_at_the_measured_distance_from_the_lateral_wall(self):
+        s = model_spiral()
+        for deg, (mean, sd) in AGRAWAL_LW_TO_BM.items():
+            t = math.radians(deg)
+            x, y, _ = cochlea.canal.basilar_membrane_midline(s, np.array([t]))[0]
+            distance = float(s.lateral_radius(t)) - math.hypot(x, y)
+            self.assertLessEqual(abs(distance - mean), sd, f"{deg} deg: {distance:.3f} mm")
+
+    def test_lateral_wall_partial_lengths_lie_within_one_sd_of_the_measured_means(self):
+        s = model_spiral()
+        for deg, (mean, sd) in AGRAWAL_LW_PARTIAL.items():
+            length = cochlea.canal.polyline_length(lateral_wall(s, 0.0, math.radians(deg)))
+            self.assertLessEqual(abs(length - mean), sd, f"{deg} deg: {length:.2f} mm")
+
+    def test_basilar_membrane_partial_lengths_lie_within_one_sd_of_the_measured_means(self):
+        s = model_spiral()
+        t_hook = cochlea.canal.hook_start(s)
+        for deg, (mean, sd) in AGRAWAL_BM_PARTIAL.items():
+            mid = cochlea.canal.basilar_membrane_midline(s, np.linspace(t_hook, math.radians(deg), 2000))
+            length = cochlea.canal.polyline_length(mid)
+            self.assertLessEqual(abs(length - mean), sd, f"{deg} deg: {length:.2f} mm")
+
+    def test_spiral_is_the_least_squares_fit_to_the_measured_lateral_wall(self):
+        # Its scale and decay are fitted to Table 2's means: a small change of either does not
+        # bring the model's partial lengths closer to them.
+        def misfit(c, b):
+            spiral = cochlea.spiral.Spiral(c=c, b=b, theta_max=math.radians(p("angular_length")))
+            lengths = [cochlea.canal.polyline_length(lateral_wall(spiral, 0.0, math.radians(d))) for d in AGRAWAL_LW_PARTIAL]
+            return sum((x - m) ** 2 for x, (m, _) in zip(lengths, AGRAWAL_LW_PARTIAL.values()))
+
+        c, b = p("lateral_wall_spiral_scale"), p("lateral_wall_spiral_decay")
+        best = misfit(c, b)
+        for dc, db in ((0.01, 0), (-0.01, 0), (0, 0.0002), (0, -0.0002)):
+            self.assertGreaterEqual(misfit(c + dc, b + db), best, (dc, db))
+
+
+class MorphometryBuildTest(BuildFixture):
+    """The manifest's derived lengths and height lie in the measured human ranges."""
+
+    def test_basilar_membrane_length_lies_in_the_measured_range(self):
+        # Agrawal et al. 2026 (n = 100): 35.04 +/- 2.14 mm (30.08-40.44), hook included.
+        length = self.manifest["derived"]["basilarMembraneLength_mm"]
+        self.assertTrue(30.08 <= length <= 40.44, length)
+        self.assertLessEqual(abs(length - 35.04), 2 * 2.14, length)
+
+    def test_lateral_wall_length_lies_in_the_measured_range(self):
+        # Agrawal et al. 2026 (n = 100): 41.58 +/- 2.19 mm (37.20-48.14) to the bony apex; the
+        # model's runs to the end of the partition, short of the canal's end.
+        length = self.manifest["derived"]["lateralWallLengthToHelicotrema_mm"]
+        self.assertTrue(37.20 <= length <= 48.14, length)
+
+    def test_scala_media_volume_lies_in_the_measured_range(self):
+        # Cochlear duct volume from 3D reconstruction of celloidin histology: 7.67 +/- 1.66 mm3
+        # (3.45-11.53), n = 31 (Morita et al. 2009); 4.48 +/- 0.52 mm3, n = 6 (Kanaris et al.
+        # 2026). The two disagree; the model must lie in the larger series' range.
+        pos, tri = self.mesh("scala-media")
+        volume = float(np.einsum("ij,ij->i", pos[tri[:, 0]], np.cross(pos[tri[:, 1]], pos[tri[:, 2]])).sum() / 6)
+        self.assertTrue(3.45 <= volume <= 11.53, volume)
+
+    def test_model_height_lies_in_the_measured_range(self):
+        # Agrawal et al. 2026 (n = 100): 4.12 +/- 0.26 mm (3.52-4.62); Avci et al. 2014 (n = 16):
+        # 4.4 +/- 0.3 mm (3.9-4.8).
+        height = self.manifest["derived"]["modelHeight_mm"]
+        self.assertTrue(3.9 <= height <= 4.62, height)
+
+
 class GlbOutputTest(BuildFixture):
     def test_glb_contains_one_named_mesh_per_structure(self):
         self.assertEqual({n["name"] for n in self.doc["nodes"]}, EXPECTED)
@@ -259,7 +339,6 @@ class GlbOutputTest(BuildFixture):
 
     def test_overall_dimensions_are_anatomically_plausible(self):
         d = self.manifest["derived"]
-        self.assertAlmostEqual(d["basalTurnDiameterModel_mm"], 9.23, places=2)
         self.assertTrue(3.0 < d["modelHeight_mm"] < 6.0)
         self.assertTrue(25 < d["basilarMembraneLength_mm"] < 45)
 
@@ -487,6 +566,26 @@ class OticCapsuleTest(BuildFixture):
 
         pts = cochlea.assemble.ocf_to_gltf(np.array([lateral(math.radians(a)) for a in (90, 450, 800)]))
         np.testing.assert_array_equal(crossings(pts, *self.mesh("otic-capsule")) % 2, 1)
+
+    def test_bone_fills_the_space_under_the_hooks_partition(self):
+        # Basal to the round window the hook has no scala tympani: under its partition there is
+        # bone, not a void (#32). Points under the partition, within the canal's floor as it would
+        # be there, and clear of the round window's plane by more than the membrane, its gap and
+        # the capsule's clearance, lie in the bone.
+        s = model_spiral()
+        window = cochlea.canal.round_window(s)
+        margin = 0.1  # mm beyond the plane: more than gap + membrane + clearance (0.065 mm)
+        pts = []
+        for t in np.linspace(cochlea.canal.hook_start(s) + math.radians(1.0), 0.0, 16):
+            sec = cochlea.canal.section(s, float(t))
+            for u in np.linspace(-0.9, 0.9, 9) * sec.w:
+                for depth in (0.1, 0.25, 0.4):  # mm below the lamina; its floor is >= 0.49 mm deep
+                    pt = s.point(float(t), float(u), -(sec.lamina + depth))
+                    if window.normal @ (pt - window.centre) > margin:
+                        pts.append(pt)
+        self.assertGreater(len(pts), 200)
+        n = crossings(cochlea.assemble.ocf_to_gltf(np.array(pts)), *self.mesh("otic-capsule"))
+        self.assertEqual(int((n % 2 == 0).sum()), 0, f"{int((n % 2 == 0).sum())} of {len(pts)} points in a void")
 
     def test_model_height_leaves_out_what_lies_outside_the_canal(self):
         # The capsule is context around the canal; the reported height is the canal's own.

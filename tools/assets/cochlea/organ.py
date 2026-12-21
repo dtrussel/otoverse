@@ -88,7 +88,8 @@ def organ_of_corti(spiral: Spiral, t: float) -> Organ:
     head = (float(apex[0]), float(apex[1]) + wall)
 
     # Its extent and height: the measured width-to-height ratio of the whole organ.
-    u_med = e - p("organ_medial_reach") * base
+    # Near the apex, where the bridge is narrow, no further than just past the limbus's lip.
+    u_med = max(e - p("organ_medial_reach") * base, sec.lip + 3 * c)
     u_lat = min(e + p("organ_lateral_reach") * bm, sec.w - _stria_inset(spiral, t) - 3 * c)
     height = (u_lat - u_med) / kf("organ_of_corti_aspect", t)
     slope = math.tan(math.radians(kf("reticular_lamina_slope", t)))
@@ -250,8 +251,11 @@ def profile_scala_media(spiral: Spiral, t: float) -> Profile:
     # On the lamina, which rises medially: no lower than its surface.
     around[0] = (around[0][0], max(around[0][1], sec.half_thickness(around[0][0])))
     floor = [*sec.taper(sec.lip + c, around[0][0])[:-1], around[0]]
-    outer = [around[-1], (sec.w - d, sec.membrane)]
-    lateral = [outer[-1], *_dome(sec, 0.0, a_top, 10, -d)]
+    # Along the basilar membrane, then up the basilar crest to the stria.
+    crest = [(u, v + c) for u, v in sec.crest_surface(sec.bm_lateral, sec.w - d)]
+    outer = [around[-1], *crest]
+    # Up the lateral wall from the crest, which there stands above the wall's foot.
+    lateral = [outer[-1], *_dome(sec, 0.0, a_top, 11, -d)[1:]]
     lip = (sec.lip + c, _limbus(spiral, t)[2][1])
     # Round the tectorial membrane: over it, round its edge and back under it to the limbus.
     tm_path = _offset_polyline(tectorial_outline(spiral, t)[::-1], c)

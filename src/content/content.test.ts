@@ -2,18 +2,35 @@ import { describe, expect, it } from 'vitest'
 import { deserialize, serialize } from '../domain/deepLink'
 import { createViewerState } from '../domain/viewerState'
 import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES, DEFAULT_DISPLAY } from './cochleaStructures'
-import { cochleaManifest } from './manifest'
+import { cochleaManifest, manifestDerived } from './manifest'
 import referencesDoc from '../../docs/science/references.md?raw'
 import { REFERENCES } from './references'
+
+/** The lines of a `## ` section of docs/science/references.md. */
+function referencesSection(title: string): string[] {
+  return (referencesDoc.split(`\n## ${title}\n`)[1]?.split('\n## ')[0] ?? '').split('\n')
+}
 
 /** The rows of docs/science/references.md's list: id → how it was verified (the cell's text). */
 function documentedReferences(): Record<string, string> {
   const rows: Record<string, string> = {}
-  for (const line of referencesDoc.split('\n')) {
+  for (const line of referencesSection('List')) {
     const cells = line.split('|').map((c) => c.trim())
     const id = cells[1] ?? ''
     if (!/^[a-z][a-z0-9]*$/.test(id) || id === 'id') continue
     rows[id] = cells[cells.length - 2] ?? ''
+  }
+  return rows
+}
+
+/** The rows of references.md's "Full text not read" table: id → [why, what rests on less]. */
+function flaggedReferences(): Record<string, string[]> {
+  const rows: Record<string, string[]> = {}
+  for (const line of referencesSection('Full text not read')) {
+    const cells = line.split('|').map((c) => c.trim())
+    const id = cells[1] ?? ''
+    if (!/^[a-z][a-z0-9]*$/.test(id)) continue
+    rows[id] = cells.slice(2, -1)
   }
   return rows
 }
@@ -38,6 +55,23 @@ describe('cochlea content', () => {
       expect(documented[id]).toContain(ref.verified)
   })
 
+  it('links every reference to its DOI or PubMed record, not to a search', () => {
+    for (const ref of Object.values(REFERENCES))
+      expect(ref.url).toMatch(/^https:\/\/(doi\.org\/10\.\S+|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/)$/)
+  })
+
+  it('flags, with a reason, every reference whose full text was not read', () => {
+    const flagged = flaggedReferences()
+    const notFullText = Object.values(REFERENCES)
+      .filter((ref) => ref.verified !== 'values-from-full-text')
+      .map((ref) => ref.id)
+    expect(Object.keys(flagged).sort()).toEqual(notFullText.sort())
+    for (const cells of Object.values(flagged)) {
+      expect(cells).toHaveLength(2)
+      for (const cell of cells) expect(cell.length).toBeGreaterThan(10)
+    }
+  })
+
   it('declares the geometric status of every structure', () => {
     for (const s of Object.values(COCHLEA_STRUCTURES)) {
       expect(['research-informed', 'illustrative']).toContain(s.geometry.status)
@@ -60,6 +94,14 @@ describe('cochlea content', () => {
       expect(['sourced', 'qualitative', 'illustrative']).toContain(frames.status)
       expect(frames.values).toHaveLength(cochleaManifest.keyframes.angles_deg.length)
     }
+  })
+
+  it("quotes the basilar membrane's modelled length as the generated model has it", () => {
+    // The note says "about 33 mm": the manifest's length, rounded to the millimetre.
+    const length = Math.round(manifestDerived('basilarMembraneLength_mm'))
+    expect(COCHLEA_STRUCTURES['basilar-membrane'].geometry.note).toContain(
+      `Its modelled length, about ${length} mm`,
+    )
   })
 
   it('restores deep links written before a structure was added unchanged', () => {

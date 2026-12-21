@@ -9,6 +9,12 @@ import numpy as np
 
 from .params import kf, p
 
+def smoothstep(x: np.ndarray | float) -> np.ndarray:
+    """0 below 0, 1 above 1, and the cubic 3x^2 - 2x^3 in between: a smooth blend."""
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
 # --------------------------------------------------------------------------
 # Spiral model
 # --------------------------------------------------------------------------
@@ -28,21 +34,13 @@ class Spiral:
     theta_max: float
 
     @staticmethod
-    def fit(diameter_a: float, theta_max: float, apex_radius: float) -> Spiral:
-        # Solve c * (1 + e^{-b pi}) = A and c * e^{-b theta_max} = r_apex for b.
-        def residual(b: float) -> float:
-            return apex_radius * math.exp(b * theta_max) * (1 + math.exp(-b * math.pi)) - diameter_a
-
-        lo, hi = 1e-6, 2.0
-        for _ in range(200):
-            mid = 0.5 * (lo + hi)
-            if residual(mid) > 0:
-                hi = mid
-            else:
-                lo = mid
-        b = 0.5 * (lo + hi)
-        c = apex_radius * math.exp(b * theta_max)
-        return Spiral(c=c, b=b, theta_max=theta_max)
+    def from_parameters() -> Spiral:
+        """The model's spiral: its scale and decay fitted to measured lateral-wall lengths."""
+        return Spiral(
+            c=p("lateral_wall_spiral_scale"),
+            b=p("lateral_wall_spiral_decay"),
+            theta_max=math.radians(p("angular_length")),
+        )
 
     def lateral_radius(self, t: np.ndarray | float) -> np.ndarray | float:
         ts = np.asarray(t, dtype=float)
@@ -53,7 +51,8 @@ class Spiral:
         return np.clip(np.asarray(t) / self.theta_max, 0.0, 1.0)
 
     def half_width(self, t: np.ndarray | float) -> np.ndarray:
-        """Half the canal's radial width: from its keyframes, capped by the room near the apex."""
+        """Half the canal's radial width: from its keyframes, capped near the apex so that the canal is
+        at most 80 % of the lateral-wall radius wide (canal_width's note)."""
         ts = np.asarray(t, dtype=float)
         w = np.vectorize(lambda x: 0.5 * kf("canal_width", x), otypes=[float])(ts)
         return np.minimum(w, 0.4 * self.lateral_radius(ts))

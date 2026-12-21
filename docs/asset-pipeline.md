@@ -69,8 +69,12 @@ cycles):
   requires the committed `public/models/cochlea.glb` to be byte-identical to the result.
 - **Within budget:** the same file checks that the committed GLB is at most 10 MB after gzip
   (level 9), the performance budget of spec #17. CI runs it as part of `npm run check`.
-- **Checked:** the tests verify that the spiral fit reproduces _A_, that the canal never
-  crosses the axis, that every mesh is closed with outward winding (positive signed volume),
+- **Checked:** the tests verify the model against published human morphometry
+  (`MorphometryTest`, `MorphometryBuildTest` in `test_generate_cochlea.py`: the spiral is the
+  least-squares fit to the measured lateral-wall lengths, the partial lengths of the lateral wall
+  and the basilar membrane lie within one SD of the measured means, the membrane lies at the
+  measured distance from the lateral wall, and its length, the lateral wall's, the model's
+  height and the scala media's volume lie in the measured ranges), that the canal never crosses the axis, that every mesh is closed with outward winding (positive signed volume),
   that attributes are consistent and finite, and that label anchors lie on their structure.
 
 ## glTF conventions

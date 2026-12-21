@@ -5,7 +5,13 @@ import { SECTION_PLANE } from './section'
 export interface CameraView {
   id: ViewId
   label: string
+  /** Short: the view button's tooltip. */
   description: string
+  /**
+   * What can be seen from the view, in a few sentences: announced to screen readers when the
+   * view is chosen and describing the canvas meanwhile. Qualitative only, like the model.
+   */
+  narration: string
   position: Vec3
   target: Vec3
 }
@@ -56,6 +62,8 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     id: 'overview',
     label: 'Overview',
     description: 'Three-quarter view of the whole cochlea',
+    narration:
+      'The whole cochlea from above and to one side. The canal coils about two and a half turns around the modiolus, its central bony core, widest at the base at the bottom and narrowing towards the apex at the top. The round window lies at the start of the basal turn.',
     position: [13, 11, 15],
     target: CENTER,
   },
@@ -63,6 +71,8 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     id: 'apical',
     label: 'Apical',
     description: 'Looking down the modiolar axis from the apex',
+    narration:
+      'Looking down the modiolar axis from above the apex. The turns appear as a spiral around the modiolus, the apical turn in the middle and the basal turn on the outside.',
     position: [0.01, 21, 0.01],
     target: CENTER,
   },
@@ -70,6 +80,8 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     id: 'basal',
     label: 'Basal',
     description: 'Looking up the modiolar axis from the base',
+    narration:
+      'Looking up the modiolar axis from below the base. The basal turn and the basal hook are closest; the cochlear nerve leaves the modiolus in the middle, and the apical turns lie beyond.',
     position: [0.01, -18, 0.01],
     target: CENTER,
   },
@@ -77,6 +89,8 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     id: 'profile',
     label: 'Profile',
     description: 'Side view, perpendicular to the modiolar axis',
+    narration:
+      'A side view, square to the modiolar axis. The turns are stacked from the base at the bottom to the apex at the top, so the height of the coil and the tapering of the canal can be compared.',
     position: [-20, 1.6, 0.01],
     target: CENTER,
   },
@@ -84,6 +98,8 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     id: 'round-window',
     label: 'Round window',
     description: 'Facing the round window, where the scala tympani ends',
+    narration:
+      'Facing the round window membrane from the middle-ear side. The scala tympani ends at this opening at the start of the basal turn, and the basal hook curves away beside it.',
     position: rwEye,
     target: rw,
   },
@@ -91,6 +107,8 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     id: 'section',
     label: 'Section',
     description: 'Facing the cut face of the mid-modiolar section',
+    narration:
+      'The mid-modiolar section: the model cut by a plane through the modiolar axis, facing the cut face. On every turn the canal shows its three chambers, the scala vestibuli above, the scala media in between and the scala tympani below, with the modiolus, spiral ganglion and cochlear nerve in the centre.',
     position: sectionEye,
     target: sectionTarget,
   },
@@ -98,6 +116,8 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     id: 'section-detail',
     label: 'Section close-up',
     description: 'The section, close up on the cochlear duct of the middle turn',
+    narration:
+      'The section, close up on the cut face of the cochlear duct in the middle turn. The basilar membrane carries the organ of Corti, covered by the tectorial membrane, with the stria vascularis and spiral ligament on the outer wall and the spiral limbus on the inner side.',
     position: detailEye,
     target: detailTarget,
   },
