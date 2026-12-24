@@ -24,10 +24,9 @@ Cross-sections are defined in the meridional (radial / axial) plane, the plane
 of a classic mid-modiolar section: ``u`` points radially away from the
 modiolus, ``v`` points along +z.
 
-Every parameter (``cochlea/params.py``) is tagged as ``sourced`` (a cited literature value),
-``qualitative`` (a well-established trend, magnitude chosen by us) or
-``illustrative`` (chosen for a plausible, legible visual). Do not present
-illustrative values as anatomy.
+Every parameter (``cochlea/params.py``) is tagged ``sourced``, ``qualitative`` or
+``illustrative``, as defined in docs/science/cochlea-model.md (Parameters). Do
+not present illustrative values as anatomy.
 
 The model is split by structure into the ``cochlea`` package next to this script, each module
 depending only on those above it:

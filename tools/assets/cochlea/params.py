@@ -1,8 +1,6 @@
-"""Generator parameters: every value tagged ``sourced`` (a cited literature value, or one we
-derived from cited values by a stated calculation, which its note names as ours),
-``qualitative`` (a well-established trend, magnitude chosen by us, or our fit to cited values) or ``illustrative`` (chosen
-for a plausible, legible visual), and the quantities that vary along the spiral (keyframes).
-Do not present illustrative values as anatomy."""
+"""Generator parameters, and the quantities that vary along the spiral (keyframes): every value
+tagged ``sourced``, ``qualitative`` or ``illustrative``. What each tag means is defined in one
+place, docs/science/cochlea-model.md (Parameters). Do not present illustrative values as anatomy."""
 
 from __future__ import annotations
 
@@ -14,7 +12,7 @@ from dataclasses import dataclass
 class Param:
     value: float
     unit: str
-    status: str  # "sourced" (cited, or derived by us from cited values) | "qualitative" | "illustrative"
+    status: str  # "sourced" | "qualitative" | "illustrative" (see the module docstring)
     note: str
 
 
@@ -90,7 +88,7 @@ PARAMETERS: dict[str, Param] = {
         0.15,
         "ratio",
         "illustrative",
-        "How much the hook opens out instead of continuing the logarithmic spiral: 30 deg below "
+        "How much the hook opens out instead of continuing the lateral wall's spiral: 30 deg below "
         "0 deg its lateral wall lies this fraction further from the axis than the spiral's "
         "(growing with the square of the angle, so the curve joins the spiral smoothly). No human "
         "radius of curvature of the hook was found; the base is where the cochlea departs most "
@@ -480,7 +478,7 @@ PARAMETERS: dict[str, Param] = {
         "deg",
         "illustrative",
         "Angle of the flat face that ends the capsule just beyond the canal's basal end, the "
-        "hook's tip (about -27 deg). The round window niche and the vestibule, which continue from "
+        "hook's tip (about -25 deg). The round window niche and the vestibule, which continue from "
         "here, are not modelled.",
     ),
     "organ_medial_reach": Param(
@@ -650,7 +648,7 @@ class Keyframes:
 
     values: tuple[float, ...]
     unit: str
-    status: str  # "sourced" (cited, or derived by us from cited values) | "qualitative" | "illustrative"
+    status: str  # "sourced" | "qualitative" | "illustrative" (see the module docstring)
     note: str
 
 
@@ -760,9 +758,12 @@ KEYFRAMES: dict[str, Keyframes] = {
     # Organ of Corti. Giese et al. 2024 (one human cochlea, mid-modiolar section) give values in five
     # frequency regions, placed at the model's Greenwood positions (8-16 kHz 51 deg, 500-1000 Hz
     # 378 deg, 250-500 Hz 491 deg, 125-250 Hz 615 deg, 20-125 Hz 820 deg) and read off at the
-    # keyframes, holding the end values. Those angles date from an earlier spiral: on the present one
-    # the last four regions lie 5-32 deg further apically (#1, #36), which would move the values read
-    # by less than their scatter between regions, so they were not read again.
+    # keyframes, holding the end values. Those angles date from an earlier spiral, without a hook. On
+    # the present one, along the membrane's middle, the last four regions lie 5-32 deg further
+    # apically (383, 512, 647, 834 deg) and the first 28 deg further basally (23 deg). Read there, no
+    # keyframe would change by more than 0.006 (share), 1.2 deg (pillar angle) or 1.0 deg (slope),
+    # less than the smallest step between neighbouring regions (0.016, 4.0 and 2.2 deg), so they were
+    # not read again. The calculation is in docs/science/cochlea-model.md, Known simplifications.
     "pillar_share": Keyframes(
         (0.30, 0.323, 0.354, 0.364, 0.358, 0.373),
         "ratio",
