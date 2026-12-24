@@ -199,6 +199,31 @@ def hook_start(spiral: Spiral) -> float:
     return 0.5 * (lo + hi)
 
 
+def hook_tip_scale(spiral: Spiral, t: float) -> float:
+    """The size of the canal's cross-section at angle t as a fraction of its full size: 1, but
+    closing towards the hook's tip over hook_tip_taper."""
+    x = (t - hook_start(spiral)) / math.radians(p("hook_tip_taper"))
+    if x >= 1.0:
+        return 1.0
+    return p("hook_tip_size") + (1.0 - p("hook_tip_size")) * math.sin(0.5 * math.pi * max(x, 0.0))
+
+
+def close_at_hook_tip(profile_fn: Callable[[Spiral, float], Profile], lead: float = 0.0) -> Callable[[Spiral, float], Profile]:
+    """The profile, shrunk towards the middle of the basilar membrane by hook_tip_scale. Every
+    structure shrinks about that one point, so they close together without crossing, and the
+    membrane's middle, along which its length is measured, stays where it is. With ``lead`` (an
+    angle) it closes that much further out: for the cavity round the canal."""
+
+    def closing(spiral: Spiral, t: float) -> Profile:
+        profile, scale = profile_fn(spiral, t), hook_tip_scale(spiral, t + lead)
+        if scale == 1.0:
+            return profile
+        u0 = section(spiral, t).bm_centre
+        return [[(u0 + scale * (u - u0), scale * v) for u, v in seg] for seg in profile]
+
+    return closing
+
+
 def _wall(sec: Section, upper: bool, a: float, grow: float) -> tuple[float, float]:
     """A point of the canal's wall, grown by ``grow`` (negative: inset), at parameter a in
     [0, pi]: 0 at the lateral wall, pi/2 at the top (or bottom), pi at the modiolar wall."""
