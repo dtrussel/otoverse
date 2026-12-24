@@ -16,14 +16,14 @@ content) ships as files that GitHub Pages can serve.
 
 ## Layers
 
-| Layer          | Knows about                       | Must not know about      |
-| -------------- | --------------------------------- | ------------------------ |
-| `tools/assets` | anatomy parameters, glTF          | the web app              |
-| `domain`       | plain data                        | React, three.js, content |
-| `content`      | structure ids, generated manifest | React, three.js          |
-| `scene`        | three.js / R3F, content, state    | panel layout             |
-| `ui`           | content, state                    | three.js                 |
-| `app`          | everything (composition root)     |                          |
+| Layer          | Knows about                                                  | Must not know about      |
+| -------------- | ------------------------------------------------------------ | ------------------------ |
+| `tools/assets` | anatomy parameters, glTF                                     | the web app              |
+| `domain`       | plain data                                                   | React, three.js, content |
+| `content`      | structure ids, generated manifest                            | React, three.js          |
+| `scene`        | three.js / R3F, content, state, the `SceneProps` it is given | panels, breakpoints      |
+| `ui`           | content, state                                               | three.js                 |
+| `app`          | everything (composition root)                                |                          |
 
 **Why offline generation?** (ADR-0001) Geometry is produced by a reproducible Python script and
 committed as GLB. The app treats it like any other asset, so a future segmented µCT-derived
@@ -91,7 +91,8 @@ documented transform into OCF (see roadmap).
 
 ## Narrow layout
 
-Below 768 px (`ui/useIsNarrow.ts`, Tailwind's `max-md`) `app/layouts.tsx` swaps the side panels
+Below 48rem (768 px, more with a larger default font; `ui/useIsNarrow.ts`, Tailwind's `max-md`)
+`app/layouts.tsx` swaps the side panels
 for a **bottom sheet** (`ui/BottomSheet.tsx`). Its bar has one button per panel, _Structures_ and
 _About_ (the selected structure's name once there is one), and opens one at a time to half the
 height below the header. The view bar and the disclaimer sit right above the sheet, open or
@@ -99,10 +100,15 @@ closed; the view bar scrolls sideways.
 
 - **Which panel is open** is pure logic (`domain/bottomSheet.ts`). Selecting in the scene, or
   opening a deep link with a selection, opens the details; clearing the selection closes them;
-  the structure list stays open while structures are chosen in it. It is local UI state, not part
+  the structure list stays open while structures are chosen in it. Selecting the selected
+  structure again reopens its details. It is local UI state, not part
   of the deep link.
-- **Framing.** `scene/framing.ts` holds how far back the camera stands: side panels limit the
-  width beside them, a phone's aspect ratio limits it otherwise. `ui/ClearArea.tsx` measures what
+- **Framing.** `app` decides the layout and tells the scene (`scene/sceneProps.ts`: `layout` and
+  `insets`), so the breakpoint is not repeated there. `scene/framing.ts` holds how far back the
+  camera stands: side panels limit the width beside them, a phone's aspect ratio limits it
+  otherwise. When that changes (a resized or rotated window) `CameraRig` scales the current
+  distance alike, keeping the direction and the target. Focus on a structure also moves back for
+  the height the controls leave, and there looks at the structure's middle. `ui/ClearArea.tsx` measures what
   the controls cover above and below, and `CameraRig` shifts the picture (a camera view offset,
   so the orbit target and the canvas size do not change) to centre the model in between.
   `SceneStage` places the loading text and the error card in the same area.
@@ -221,7 +227,7 @@ first render ≤ 3 s on broadband.
 | First render on broadband   | **pending**: not measured yet          | manual, see below                      |
 
 Sizes are decimal megabytes (10⁶ bytes), gzip level 9. The GLB was measured at generator version
-0.15.0, the JavaScript and the first paint on 2026-12-24.
+0.15.1, the JavaScript and the first paint on 2026-12-24.
 
 **Code splitting.** `App` loads `scene/Viewer` (three.js, R3F, drei and everything in `scene/`
 that uses them) with a dynamic import, so the page and its panels show, and work, before the 3D

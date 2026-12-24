@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
-/** Matches Tailwind's `max-md` (below 768 px): the layout with the bottom sheet. */
+/**
+ * The layout with the bottom sheet. Matches Tailwind's `max-md`: 768 px, or more with a larger
+ * default font in the browser. The one place that decides it in TypeScript.
+ */
 const NARROW = '(width < 48rem)'
 
 export function useIsNarrow(): boolean {

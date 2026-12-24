@@ -1,6 +1,6 @@
 import { BACKDROP_CSS } from '../scene/backdrop'
 import { lazy, useEffect, useState } from 'react'
-import type { CoveredEdges } from '../ui/ClearArea'
+import type { Insets } from '../domain/layout'
 import { Toolbar } from '../ui/Toolbar'
 import { useIsNarrow } from '../ui/useIsNarrow'
 import { VIEW_DESCRIPTION_ID, ViewDescription } from '../ui/ViewDescription'
@@ -34,7 +34,7 @@ function Explorer() {
   useKeyboardShortcuts()
   useDeepLinkSync()
   const narrow = useIsNarrow()
-  const [covered, setCovered] = useState<CoveredEdges | null>(null)
+  const [covered, setCovered] = useState<Insets | null>(null)
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ background: BACKDROP_CSS }}>
       {/* A landmark for the 3D view, described in words by the current view's narration. */}
@@ -43,7 +43,7 @@ function Explorer() {
         aria-label="Interactive 3D model of the cochlea"
         aria-describedby={VIEW_DESCRIPTION_ID}
       >
-        <SceneStage Scene={Viewer} insets={covered} />
+        <SceneStage Scene={Viewer} layout={narrow ? 'narrow' : 'wide'} insets={covered} />
         <ViewDescription />
       </section>
 

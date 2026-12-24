@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectNoViolations } from './axe'
+import { SCENE_CHUNK } from './scene'
 
 /** What only the narrow layout has: the bottom sheet. The shared flows run here too. */
 test.skip(({ isMobile }) => !isMobile, 'the bottom sheet is only shown below 768 px')
@@ -67,6 +68,32 @@ test('centres the model in the part the sheet leaves free', async ({ page }) => 
   await expect.poll(async () => Math.abs((await y()) - closed)).toBeLessThan(1)
 })
 
+test('keeps the framing when the window crosses into the other layout and back', async ({
+  page,
+}) => {
+  const label = page.getByRole('button', { name: 'Select Modiolus' })
+  const other = page.getByRole('button', { name: 'Select Round window' })
+  /** How far apart two labels are: the scale of the picture, wherever the controls push it. */
+  const apart = async () => {
+    const [a, b] = [(await label.boundingBox())!, (await other.boundingBox())!]
+    return Math.hypot(a.x - b.x, a.y - b.y)
+  }
+  await openExplorer(page)
+  await expect(other).toBeVisible()
+  const narrow = await apart()
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.reload()
+  await expect(other).toBeVisible()
+  const wide = await apart()
+  expect(Math.abs(wide - narrow)).toBeGreaterThan(20)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(async () => Math.abs((await apart()) - narrow)).toBeLessThan(2)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect.poll(async () => Math.abs((await apart()) - wide)).toBeLessThan(2)
+})
+
 test('shows the loading text and the error between the controls, sheet closed or open', async ({
   page,
 }) => {
@@ -75,7 +102,7 @@ test('shows the loading text and the error between the controls, sheet closed or
   const held = new Promise<void>((resolve) => {
     fail = resolve
   })
-  await page.route(/\/assets\/Viewer-[^/]+\.js$/, async (route) => {
+  await page.route(SCENE_CHUNK, async (route) => {
     await held
     await route.abort()
   })
@@ -117,11 +144,7 @@ test('passes the accessibility audit with each panel open', async ({ page }) => 
   for (const name of ['Structures', 'About']) {
     await sheetButton(page, name).click()
     await expect(sheetButton(page, name)).toHaveAttribute('aria-expanded', 'true')
-    const { violations, incomplete } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
-      .analyze()
-    const found = [...violations, ...incomplete.filter((r) => r.id !== 'color-contrast')]
-    expect(found.map((v) => [v.id, v.nodes.map((n) => n.target.join(' '))])).toEqual([])
+    await expectNoViolations(page)
   }
 })
 

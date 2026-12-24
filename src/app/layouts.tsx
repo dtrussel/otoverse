@@ -1,5 +1,6 @@
+import type { Insets } from '../domain/layout'
 import { BottomSheet } from '../ui/BottomSheet'
-import { ClearArea, type CoveredEdges } from '../ui/ClearArea'
+import { ClearArea } from '../ui/ClearArea'
 import { InfoPanel } from '../ui/InfoPanel'
 import { StructurePanel } from '../ui/StructurePanel'
 import { TonotopyLegend } from '../ui/Toolbar'
@@ -36,7 +37,7 @@ export function WideLayout() {
 }
 
 /** The panels in a bottom sheet, the view bar right above it whether it is open or closed. */
-export function NarrowLayout({ onCovered }: { onCovered: (covered: CoveredEdges | null) => void }) {
+export function NarrowLayout({ onCovered }: { onCovered: (covered: Insets | null) => void }) {
   return (
     <main className="-mx-3 -mb-3 flex min-h-0 flex-1 flex-col sm:-mx-4 sm:-mb-4">
       <div className="px-3">

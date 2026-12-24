@@ -1,25 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { expectNoViolations } from './axe'
 import { clickLabel } from './narrow'
-
-/**
- * WCAG 2.1 A and AA, the level the atlas commits to, plus axe's best practices (landmarks,
- * headings). See docs/architecture.md, Accessibility.
- */
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
-
-/**
- * No violations, and nothing left for review except colour contrast: axe cannot see through
- * the WebGL canvas to tell the colour behind translucent text, so `expectReadableOnAnyScene`
- * checks contrast against the worst scene instead.
- */
-async function expectNoViolations(page: Page) {
-  const { violations, incomplete } = await new AxeBuilder({ page }).withTags(TAGS).analyze()
-  const summary = [...violations, ...incomplete.filter((r) => r.id !== 'color-contrast')].map(
-    (v) => ({ rule: v.id, help: v.help, nodes: v.nodes.map((n) => n.target.join(' ')) }),
-  )
-  expect(summary).toEqual([])
-}
 
 /**
  * Colour contrast with a white scene behind every panel, the worst a bright cut face could be:

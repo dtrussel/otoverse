@@ -6,14 +6,8 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import type { Insets } from '../scene/framing'
-
-export interface SceneProps {
-  /** Called once the model is in the scene. */
-  onReady: () => void
-  /** What controls cover at the top and bottom edge; the model is centred in between. */
-  insets: Insets | null
-}
+import type { Insets, Layout } from '../domain/layout'
+import type { SceneProps } from '../scene/sceneProps'
 
 function SceneError({ insets }: { insets: Insets | null }) {
   return (
@@ -65,9 +59,11 @@ class SceneErrorBoundary extends Component<
  */
 export function SceneStage({
   Scene,
+  layout,
   insets = null,
 }: {
   Scene: ComponentType<SceneProps>
+  layout: Layout
   insets?: Insets | null
 }) {
   const [ready, setReady] = useState(false)
@@ -75,7 +71,7 @@ export function SceneStage({
   return (
     <SceneErrorBoundary insets={insets}>
       <Suspense fallback={null}>
-        <Scene onReady={onReady} insets={insets} />
+        <Scene onReady={onReady} layout={layout} insets={insets} />
       </Suspense>
       {!ready && (
         <p

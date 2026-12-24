@@ -2,13 +2,13 @@ import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { addAfterEffect, Canvas, useFrame, useThree } from '@react-three/fiber'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
-import type { SceneProps } from '../app/SceneStage'
 import { COCHLEA_STRUCTURE_IDS } from '../content/cochleaStructures'
 import { CameraRig } from './CameraRig'
 import { CochleaModel } from './CochleaModel'
 import { effectsEnabled, effectsForced } from './effectsPolicy'
 import { createFrameBudget, isSoftwareRenderer } from './frameBudget'
 import { createFramePacer } from './framePacer'
+import type { SceneProps } from './sceneProps'
 import { StructureLabels } from './StructureLabels'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 import { isDrawn } from './structureStyle'
@@ -160,7 +160,7 @@ function Ready({ onReady }: Pick<SceneProps, 'onReady'>) {
   return null
 }
 
-export function Viewer({ onReady, insets }: SceneProps) {
+export function Viewer({ onReady, layout, insets }: SceneProps) {
   const dispatch = useExplorerDispatch()
   // A software rasterizer spends seconds on a frame: no multisampling and no post-processing
   // there, the costliest parts of a frame after the model itself. A deliberate plainer look on
@@ -193,7 +193,7 @@ export function Viewer({ onReady, insets }: SceneProps) {
         <GroundShadow />
         <Ready onReady={onReady} />
       </Suspense>
-      <CameraRig insets={insets} />
+      <CameraRig layout={layout} insets={insets} />
       <OptionalEffects software={software} />
     </Canvas>
   )

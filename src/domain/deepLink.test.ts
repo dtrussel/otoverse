@@ -149,7 +149,12 @@ describe('deep link', () => {
     expect(linked(s)).toEqual({ ...linked(fresh()), showTonotopy: true })
     // Transient, non-linked state is kept.
     expect(s.hovered).toBe('a')
-    expect(deserialize('', base)).toEqual({ ...base, ...fresh(), hovered: 'a' })
+    expect(deserialize('', base)).toEqual({
+      ...base,
+      ...fresh(),
+      hovered: 'a',
+      selections: 1,
+    })
   })
 
   it('round-trips ids that contain separator characters', () => {
