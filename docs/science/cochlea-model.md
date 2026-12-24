@@ -80,6 +80,8 @@ Each parameter is tagged in code and in the generated manifest:
 | Otic capsule relief fade above the base  | 0.4 mm                                             | illustrative | Keeps the base flat                                                        |
 | Hook length (basilar membrane below 0°)  | 2.38 mm                                            | sourced      | SD 0.20, range 1.86–2.92 mm, n = 100 (Agrawal et al. 2026)                 |
 | Hook opening at 30° below 0°             | 15 % beyond the logarithmic spiral                 | illustrative | No human radius of curvature found; gives the hook's extent of 27°         |
+| Hook tip taper                           | 10° from the tip                                   | illustrative | The canal and all in it close towards the membrane's middle (quarter sine) |
+| Hook tip size                            | 0.1 of the full cross-section                      | illustrative | Small blunt end left at the very tip                                       |
 | Round window tilt to the scala tympani   | 28.2°                                              | sourced      | SD 10.9°, 3D CT, n = 28 (Anschuetz et al. 2019); direction illustrative    |
 | Round window long ÷ short axis           | 2.20 ÷ 1.64 (1.34)                                 | sourced      | Ratio of the means, n = 100 (Agrawal et al. 2026); size fitted, see below  |
 | Cochlear duct span                       | 3° past the hook's tip to 4° short of the end      | illustrative | Scala media, stria, organ of Corti and tectorial membrane; ends blindly    |
@@ -132,8 +134,15 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   wall opens out from the logarithmic spiral (15 % further out at 30° below 0°, growing with
   the square of the angle, so the curve joins the spiral smoothly), the cochlea's base being
   where it departs most from a logarithmic spiral (Pietsch et al. 2017). The 2.38 mm then take
-  27° of arc. The hook stays level with the basal end, and its cross-sections are those at 0°.
-  The scala vestibuli and the duct end in caps at its tip, where the vestibule would continue.
+  27° of arc. The hook stays level with the basal end, and its cross-sections are those at 0°,
+  up to its tip. Over the last 10° the canal and everything in it close together: each
+  cross-section shrinks, as a quarter sine, towards the middle of the basilar membrane, to a
+  tenth of its size at the tip. The membrane's middle stays where it was, so its length does not
+  change. The capsule's cavity closes with them, so bone fills what the canal gives up. This
+  taper is a drawing choice (illustrative), not anatomy: in life the scala vestibuli opens into
+  the vestibule here. It ends before the round window's plane reaches the partition, so the
+  scala tympani and the window are untouched. The duct ends in a cap 3° short of the tip, inside
+  the taper.
 - **Cross-sections** lie in the meridional (mid-modiolar) plane. The partition (lamina, then
   basilar membrane) runs across the middle; the canal's walls beside it are as tall as the
   lamina is thick. Above it the scala vestibuli and scala media together fill a superellipse
@@ -179,7 +188,7 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
     little closer to the wall than its keyframe.
   - Checks in the generator's tests: at 180°, 360°, 540° and 720° the drawn areas of both
     scalae lie within one SD of Agrawal et al. 2026's means, and the volumes of the scala
-    tympani (≈29.5 mm³) and of the scala vestibuli and media together (≈31.8 mm³) lie within
+    tympani (≈29.5 mm³) and of the scala vestibuli and media together (≈31.4 mm³) lie within
     the measured ranges (21.7–45.5 and 21.2–43.8 mm³; means 33.0 and 30.7). The canal is
     ≈4.6 mm tall, inside the measured bony height of 3.52–4.62 mm (mean 4.12, bone included),
     and turns stacked in a section keep bone between them. The scala media holds ≈8.1 mm³, a
@@ -321,7 +330,8 @@ The model's metrics against published human values, like for like where the sour
 (issue #1; research and definitions in
 [research/morphometry-validation.md](./research/morphometry-validation.md)). Angles run from
 the round window's centre (Verbist et al. 2010). z = (model − mean) / SD. Model values beyond
-the manifest's are ours, from the generator's functions and meshes (v0.13.0); the generator's
+the manifest's are ours, from the generator's functions and meshes (v0.13.0;
+the scala volumes v0.14.0); the generator's
 tests check the rows marked †. Agreement here shows that the model is plausible for one
 average cochlea, not that its shapes are validated anatomy.
 
@@ -340,7 +350,7 @@ average cochlea, not that its shapes are validated anatomy.
 | Scala tympani area at 180/360/540/720° †           | 1.36 / 1.03 / 0.75 / 0.70 mm²    | 1.35 ± 0.23 / 1.01 ± 0.14 / 0.73 ± 0.13 / 0.68 ± 0.14 mm² (Agrawal et al. 2026, Table 7)                                                          | Yes (+0.1 SD)                                                    |
 | Scala tympani area at 0°                           | 1.26 mm²                         | Peak 2.3 mm² within 20° of the round window (Avci et al. 2014)                                                                                    | **No** (−45 %): held down by the height budget                   |
 | Scala vestibuli + media area at 180/360/540/720° † | 1.14 / 1.17 / 1.00 / 0.82 mm²    | 1.19 ± 0.22 / 1.24 ± 0.25 / 1.07 ± 0.21 / 0.88 ± 0.17 mm² (Agrawal et al. 2026, Table 7)                                                          | Yes (−0.2 to −0.4 SD)                                            |
-| Scala tympani / vestibuli + media volume †         | 29.5 / 31.8 mm³                  | 33.01 ± 5.26 / 30.74 ± 4.67 mm³ (Agrawal et al. 2026)                                                                                             | Yes (−0.7 / +0.2 SD)                                             |
+| Scala tympani / vestibuli + media volume †         | 29.5 / 31.4 mm³                  | 33.01 ± 5.26 / 30.74 ± 4.67 mm³ (Agrawal et al. 2026)                                                                                             | Yes (−0.7 / +0.1 SD)                                             |
 | Scala media (cochlear duct) volume †               | 8.1 mm³                          | 7.67 ± 1.66 mm³, 3.45–11.53, n = 31 (Morita et al. 2009); 4.48 ± 0.52, n = 6 (Kanaris et al. 2026)                                                | **Partly**: within Morita (+0.3 SD), far above Kanaris (+7.0)    |
 | Lateral-wall R(0°) + R(180°)                       | 8.52 mm                          | A = 9.23 ± 0.53 mm, 7.9–10.8 (Escudé et al. 2006)                                                                                                 | Yes (−1.3 SD); not like for like (A starts at the round window)  |
 | Turns                                              | 2.58 (929°)                      | 2.66 ± 0.13 (Agrawal et al. 2026); 2.6 (Erixon et al. 2009)                                                                                       | Yes                                                              |
@@ -369,9 +379,11 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
 - The basal **hook**'s length is measured, but its angular extent, curvature and rise are
   illustrative; its cross-sections copy those at 0°, and the twist of the lamina in it (about
   26°, Gibson et al. 2012) is not modelled. The otic capsule ends in a flat face just beyond
-  its tip, where the vestibule would continue. The partition, scala vestibuli and ligament end
-  in flat faces at the hook's tip, and the bone under the hook's partition ends at the round
-  window's plane, a flat face standing for the crista fenestrae and the hook's wall.
+  its tip, where the vestibule would continue. The partition, scala vestibuli and ligament taper
+  together to a small blunt point at the hook's tip: an illustrative closure, not a measured
+  shape, where the real scala vestibuli opens into the vestibule. The cochlear duct still ends
+  in a flat cap just inside it. The bone under the hook's partition ends at the round window's
+  plane, a flat face standing for the crista fenestrae and the hook's wall.
 - The **round window** is a flat ellipse of the measured proportions, its size fitted to the
   model's scala tympani and smaller than the measured mean diameters (see above);
   its saddle shape and its two parts (Okuno & Sando 1988), the direction of its tilt, the

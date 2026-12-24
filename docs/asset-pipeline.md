@@ -30,7 +30,7 @@ cycles):
 | `params.py`   | `PARAMETERS` and `KEYFRAMES`, each tagged sourced / qualitative / illustrative; `p`, `kf` |
 | `spiral.py`   | `Spiral`, the lateral-wall spiral                                                         |
 | `canal.py`    | cross-sections of the canal and its walls: scalae, partition, ligament, stria, limbus     |
-| `meshing.py`  | `Geometry`, `sweep`, triangulation, merging, surface relief                               |
+| `meshing.py`  | `Geometry`, `sweep`, `sweep_from_hook`, triangulation, merging, surface relief            |
 | `organ.py`    | organ of Corti, tectorial membrane and the scala media that wraps round them              |
 | `core.py`     | the modiolus, the spiral ganglion and the cochlear nerve (the modiolus houses them)       |
 | `capsule.py`  | the otic capsule                                                                          |

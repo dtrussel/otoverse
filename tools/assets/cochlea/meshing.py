@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .canal import profile_points
+from .canal import close_at_hook_tip, hook_start, profile_points
 from .params import ANGULAR_STEP_DEG, p
 from .spiral import Spiral
 
@@ -121,6 +121,7 @@ def sweep(
     start_angles: tuple[float, ...] | None = None,
     fine_until: float | None = None,
     fine_step_deg: float | None = None,
+    first_rings: np.ndarray | None = None,
 ) -> Geometry:
     """Sweep a (possibly angle-dependent) profile along the spiral from t0 to t1.
 
@@ -134,7 +135,10 @@ def sweep(
 
     With ``fine_until`` (an angle in radians, like t0 and t1) and ``fine_step_deg`` (degrees, like
     ``step_deg``), the rings from t0 to that angle are that step apart: for a stretch where the
-    profile changes fast."""
+    profile changes fast.
+
+    With ``first_rings`` (angles, from t0 on), those rings stand in for the regular ones up to the
+    last of them; the regular ones beyond it stay where they are."""
 
     def rings(a: float, b: float, step: float) -> np.ndarray:
         return np.linspace(a, b, max(2, int(math.ceil(math.degrees(b - a) / step)) + 1))
@@ -147,6 +151,8 @@ def sweep(
         if not (t0 < fine_until < t1):
             raise ValueError("the fine stretch must end inside the sweep")
         ts = np.concatenate([rings(t0, fine_until, fine_step_deg), rings(fine_until, t1, step_deg)[1:]])
+    if first_rings is not None:
+        ts = np.concatenate([first_rings, ts[ts > first_rings[-1] + 1e-9]])
     steps = len(ts)
     profiles = [profile_fn(spiral, t) for t in ts]
     seg_sizes = [len(seg) for seg in profiles[0]]
@@ -257,6 +263,20 @@ def sweep(
     # Caps get flat normals (their own vertices); strips get smooth normals.
     normals = _vertex_normals(positions, indices)
     return Geometry(positions, normals, np.vstack(all_uv), indices.reshape(-1))
+
+
+# Rings this far apart where the canal closes at the hook's tip (deg).
+HOOK_TIP_STEP_DEG = 1.0
+
+
+def sweep_from_hook(spiral: Spiral, profile_fn, t0: float, t1: float, **options) -> Geometry:
+    """A sweep that starts at the hook's tip, or in its taper, and closes with the canal there
+    (close_at_hook_tip). In the taper every structure has its rings at the same angles, so
+    neighbours a contact gap apart are faceted alike and stay apart."""
+    tip = hook_start(spiral)
+    grid = tip + np.radians(np.arange(0.0, p("hook_tip_taper") + 1e-9, HOOK_TIP_STEP_DEG))
+    grid = grid[grid > t0 + 1e-9]
+    return sweep(spiral, close_at_hook_tip(profile_fn), t0, t1, first_rings=np.concatenate([[t0], grid]), **options)
 
 
 def slab(ring: np.ndarray, normal: np.ndarray, offset: float, thickness: float) -> Geometry:
