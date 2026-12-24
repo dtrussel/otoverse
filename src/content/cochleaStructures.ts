@@ -343,7 +343,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'Otosclerosis, a cause of conductive hearing loss, is a disorder of bone remodelling in the otic capsule.',
     geometry: {
       status: 'illustrative',
-      note: 'A shell of illustrative thickness that bulges over each turn and the modiolus, like a snail’s shell. The real capsule merges into the temporal bone without an outer surface of its own. It meets the modiolus without a gap: in the section the two read as one bone. It ends in a flat face just past the tip of the basal hook: the round window niche and the vestibule are not modelled. Basal to the round window its cavity keeps the whole outline of the canal, so a space is left under the partition of the hook where in life there is bone.',
+      note: 'A shell of illustrative thickness that bulges over each turn and the modiolus, like a snail’s shell. The real capsule merges into the temporal bone without an outer surface of its own. It meets the modiolus without a gap: in the section the two read as one bone. It ends in a flat face just past the tip of the basal hook: the round window niche and the vestibule are not modelled. Basal to the round window bone fills the hook under its partition, and closes round its tapering tip; that taper is illustrative, as in life the scala vestibuli opens into the vestibule there.',
     },
     references: ['declau1989', 'babcock2018'],
     defaultDisplay: { visible: true, opacity: 0.15 },
