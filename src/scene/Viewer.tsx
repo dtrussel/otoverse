@@ -8,6 +8,7 @@ import { CochleaModel } from './CochleaModel'
 import { effectsEnabled, effectsForced } from './effectsPolicy'
 import { createFrameBudget, isSoftwareRenderer } from './frameBudget'
 import { createFramePacer } from './framePacer'
+import type { Insets } from './framing'
 import { StructureLabels } from './StructureLabels'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 import { isDrawn } from './structureStyle'
@@ -153,7 +154,8 @@ function OptionalEffects({ software }: { software: boolean }) {
   )
 }
 
-export function Viewer() {
+/** `insets`: what controls cover at the top and bottom edge; the model is centred between. */
+export function Viewer({ insets = null }: { insets?: Insets | null }) {
   const dispatch = useExplorerDispatch()
   // A software rasterizer spends seconds on a frame: no multisampling and no post-processing
   // there, the costliest parts of a frame after the model itself. A deliberate plainer look on
@@ -185,7 +187,7 @@ export function Viewer() {
         {/* Mounted with the model, so that its first frame already holds it. */}
         <GroundShadow />
       </Suspense>
-      <CameraRig />
+      <CameraRig insets={insets} />
       <OptionalEffects software={software} />
     </Canvas>
   )

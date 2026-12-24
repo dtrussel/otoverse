@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { clickLabel, closeSheet, isNarrow, openStructures } from './narrow'
 
 /**
  * Clicks the scene just left of a structure's label, on the structure itself. Labels follow
@@ -28,7 +29,17 @@ async function clickBesideLabel(page: Page, name: string) {
     })
     .toBeLessThan(0.5)
   const box = await label.boundingBox()
-  await page.mouse.click(box!.x - 4, box!.y + box!.height / 2)
+  if (!isNarrow(page)) {
+    await page.mouse.click(box!.x - 4, box!.y + box!.height / 2)
+    return
+  }
+  // On a phone the labels cover one another's surroundings: click the point the label marks (the
+  // middle of its 10 px dot) with the labels out of the way.
+  const labels = page.getByRole('switch', { name: 'Labels' })
+  await labels.click()
+  await expect(label).toBeHidden()
+  await page.mouse.click(box!.x + 5, box!.y + box!.height / 2)
+  await labels.click()
 }
 
 test.beforeEach(async ({ page }) => {
@@ -50,8 +61,10 @@ test('renders the cochlea model into the WebGL canvas', async ({ page }) => {
   await page.getByRole('switch', { name: 'Labels' }).click()
   await page.waitForTimeout(500)
   const withModel = await canvas.screenshot()
+  await openStructures(page)
   const hide = page.getByRole('button', { name: /^Hide / })
   while ((await hide.count()) > 0) await hide.first().click()
+  await closeSheet(page)
   await page.waitForTimeout(500)
   const empty = await canvas.screenshot()
   // Decode both screenshots in the page and measure how many pixels differ.
@@ -85,7 +98,7 @@ test('renders the cochlea model into the WebGL canvas', async ({ page }) => {
 })
 
 test('selects a structure from its label and shows contextual information', async ({ page }) => {
-  await page.getByRole('button', { name: 'Select Basilar membrane' }).click()
+  await clickLabel(page, 'Basilar membrane')
   const details = page.getByRole('complementary', { name: 'Basilar membrane details' })
   await expect(details).toBeVisible()
   await expect(details.getByText('Research-informed')).toBeVisible()
@@ -94,6 +107,7 @@ test('selects a structure from its label and shows contextual information', asyn
 })
 
 test('hides a structure and removes its label', async ({ page }) => {
+  await openStructures(page)
   await page.getByRole('button', { name: 'Hide Scala vestibuli' }).click()
   await expect(page.getByRole('button', { name: 'Select Scala vestibuli' })).toBeHidden()
   await page.getByRole('button', { name: 'Show all' }).click()
@@ -101,6 +115,7 @@ test('hides a structure and removes its label', async ({ page }) => {
 })
 
 test('folds a structure group from the keyboard', async ({ page }) => {
+  await openStructures(page)
   const group = page.getByRole('button', { name: 'Lateral wall' })
   await group.focus()
   await page.keyboard.press('Enter')
@@ -125,9 +140,11 @@ test('switches camera views and toggles overlays', async ({ page }) => {
 test('restores a shared deep link after a reload', async ({ page, context }) => {
   const views = page.getByRole('navigation', { name: 'Camera views' })
   await views.getByRole('button', { name: 'Apical' }).click()
+  await openStructures(page)
   await page.getByRole('button', { name: 'Hide Scala vestibuli' }).click()
+  await closeSheet(page)
   await page.getByRole('switch', { name: 'Tonotopy' }).click()
-  await page.getByRole('button', { name: 'Select Basilar membrane' }).click()
+  await clickLabel(page, 'Basilar membrane')
   await page.getByRole('switch', { name: 'Labels' }).click()
   await expect(page).toHaveURL(/#v=1&/)
   const link = page.url()
@@ -145,6 +162,7 @@ test('restores a shared deep link after a reload', async ({ page, context }) => 
     'aria-checked',
     'true',
   )
+  await openStructures(other)
   await expect(other.getByRole('button', { name: 'Show Scala vestibuli' })).toBeVisible()
   await expect(other.getByRole('switch', { name: 'Labels' })).toHaveAttribute(
     'aria-checked',
@@ -181,7 +199,7 @@ test('ignores a broken deep link and loads the default scene', async ({ page, co
 
   // Followed inside an open tab (hash change, no reload).
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.getByRole('button', { name: 'Select Modiolus' }).click()
+  await clickLabel(page, 'Modiolus')
   await page.evaluate((hash) => {
     window.location.hash = hash
   }, junk)
@@ -226,7 +244,12 @@ test('shows the mid-modiolar section with labels and selection', async ({ page, 
   ).toBeVisible()
 
   // Selecting from a label keeps the section, and a link to it opens with the section on.
-  await page.getByRole('button', { name: 'Select Scala tympani' }).click()
+  await closeSheet(page)
+  if (isNarrow(page)) {
+    // In section on a phone, another label covers this one entirely (docs/architecture.md, Narrow
+    // layout): it is selected from the keyboard instead.
+    await page.getByRole('button', { name: 'Select Scala tympani' }).press('Enter')
+  } else await clickLabel(page, 'Scala tympani')
   await expect(page.getByRole('complementary', { name: 'Scala tympani details' })).toBeVisible()
   await expect(page).toHaveURL(/sel=scala-tympani/)
   const other = await context.newPage()
@@ -245,7 +268,9 @@ test('shows the otic capsule as bone in section and fades it in', async ({ page 
   test.slow()
   // Faint by default, so it does not hide the scalae.
   const opacity = page.getByRole('slider', { name: 'Opacity of Otic capsule' })
+  await openStructures(page)
   await expect(opacity).toHaveValue('0.15')
+  await closeSheet(page)
 
   // In section the bone gets a solid cut face anyway, labelled and clickable like the scalae.
   await page.keyboard.press('s')
@@ -256,6 +281,7 @@ test('shows the otic capsule as bone in section and fades it in', async ({ page 
   await expect(details.getByText(/illustrative/i).first()).toBeVisible()
 
   // Its slider fades the shell in, and the link keeps it.
+  await openStructures(page)
   await opacity.fill('0.6')
   await expect(page).toHaveURL(/op=otic-capsule:0\.6/)
 })
@@ -300,6 +326,7 @@ test('frames the organ of Corti in the Section close-up, and a link restores it'
 
   // Tonotopy fades the tectorial membrane over the organ, so the map stays readable.
   await page.getByRole('switch', { name: 'Tonotopy' }).click()
+  await openStructures(page)
   await expect(page.getByRole('slider', { name: 'Opacity of Tectorial membrane' })).toHaveValue(
     '0.2',
   )
@@ -325,6 +352,7 @@ test('frames the organ of Corti in the Section close-up, and a link restores it'
     'true',
   )
   // The new Structure's Display survives the reload too.
+  await openStructures(other)
   await expect(other.getByRole('slider', { name: 'Opacity of Tectorial membrane' })).toHaveValue(
     '0.2',
   )
@@ -347,6 +375,7 @@ test('restores a link written before the visual-detail milestone unchanged', asy
     old.getByRole('navigation', { name: 'Camera views' }).locator('[aria-pressed="true"]'),
   ).toHaveCount(0)
   await expect(old.getByRole('switch', { name: 'Labels' })).toHaveAttribute('aria-checked', 'false')
+  await openStructures(old)
   await expect(old.getByRole('slider', { name: 'Opacity of Modiolus' })).toHaveValue('0.5')
   // New Structures keep their defaults: nothing about them is written into the link.
   await expect(old.getByRole('slider', { name: 'Opacity of Organ of Corti' })).toHaveValue('1')

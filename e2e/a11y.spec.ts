@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { clickLabel } from './narrow'
 
 /**
  * WCAG 2.1 A and AA, the level the atlas commits to, plus axe's best practices (landmarks,
@@ -52,7 +53,7 @@ test('the explorer as it first loads', async ({ page }) => {
 
 test('a selected structure and its details', async ({ page }) => {
   await openExplorer(page)
-  await page.getByRole('button', { name: 'Select Basilar membrane' }).click()
+  await clickLabel(page, 'Basilar membrane')
   await expect(page.getByRole('complementary', { name: 'Basilar membrane details' })).toBeVisible()
   await expectNoViolations(page)
 })

@@ -1,13 +1,13 @@
 import { BACKDROP_CSS } from '../scene/backdrop'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Viewer } from '../scene/Viewer'
-import { InfoPanel } from '../ui/InfoPanel'
-import { StructurePanel } from '../ui/StructurePanel'
-import { TonotopyLegend, Toolbar } from '../ui/Toolbar'
-import { ViewBar } from '../ui/ViewBar'
+import type { CoveredEdges } from '../ui/ClearArea'
+import { Toolbar } from '../ui/Toolbar'
+import { useIsNarrow } from '../ui/useIsNarrow'
 import { VIEW_DESCRIPTION_ID, ViewDescription } from '../ui/ViewDescription'
 import { ExplorerProvider } from './ExplorerContext'
 import { SECTION_ACTION, TONOTOPY_ACTION, useExplorerDispatch } from './explorerStore'
+import { NarrowLayout, WideLayout } from './layouts'
 import { useDeepLinkSync } from './useDeepLinkSync'
 
 function useKeyboardShortcuts() {
@@ -30,6 +30,8 @@ function useKeyboardShortcuts() {
 function Explorer() {
   useKeyboardShortcuts()
   useDeepLinkSync()
+  const narrow = useIsNarrow()
+  const [covered, setCovered] = useState<CoveredEdges | null>(null)
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ background: BACKDROP_CSS }}>
       {/* A landmark for the 3D view, described in words by the current view's narration. */}
@@ -38,13 +40,13 @@ function Explorer() {
         aria-label="Interactive 3D model of the cochlea"
         aria-describedby={VIEW_DESCRIPTION_ID}
       >
-        <Viewer />
+        <Viewer insets={covered} />
         <ViewDescription />
       </section>
 
       {/* z-40 keeps panels above the 3D labels, which use z-index up to 30. */}
       <div className="pointer-events-none absolute inset-0 z-40 flex flex-col gap-3 p-3 sm:p-4">
-        <header className="flex items-start justify-between gap-3">
+        <header className="flex items-start justify-between gap-3 max-md:flex-col max-md:gap-2">
           {/* A faint plate keeps the title and notice legible over bright cut faces. */}
           <div className="pointer-events-auto rounded-lg bg-ink-950/80 px-2 py-1 backdrop-blur-sm">
             <h1 className="text-sm font-semibold tracking-[0.3em]">OTOVERSE</h1>
@@ -53,22 +55,7 @@ function Explorer() {
           <Toolbar />
         </header>
 
-        <main className="flex min-h-0 flex-1 items-stretch justify-between gap-3">
-          <div className="flex min-h-0 flex-col justify-start">
-            <StructurePanel />
-          </div>
-          <div className="flex min-h-0 flex-col justify-start gap-3">
-            <TonotopyLegend />
-            <InfoPanel />
-          </div>
-        </main>
-
-        <footer className="flex flex-col items-center gap-2">
-          <ViewBar />
-          <p className="pointer-events-auto rounded-full bg-ink-950/80 px-2 py-0.5 text-center text-[10px] text-ink-300 backdrop-blur-sm">
-            For education and visualization only · simplified geometry, not for clinical use
-          </p>
-        </footer>
+        {narrow ? <NarrowLayout onCovered={setCovered} /> : <WideLayout />}
       </div>
     </div>
   )
