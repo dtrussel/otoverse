@@ -36,7 +36,7 @@ More anatomical detail and a more impressive render for the cochlea scene. Spec:
 
 ## M3: Explorer UX polish
 
-6. Mobile layout: collapsible bottom sheet for panels on narrow screens (#6).
+6. Mobile layout: collapsible bottom sheet for panels on narrow screens (#6). ✅
 7. Cross-section clipping plane ("mid-modiolar section" view). ✅
 8. Deep links (URL state for view, selection, display). ✅
 9. Accessibility audit (WCAG 2.1 AA), reduced-motion support, screen-reader descriptions of views (#9). ✅

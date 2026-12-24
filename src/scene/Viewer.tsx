@@ -155,12 +155,12 @@ function OptionalEffects({ software }: { software: boolean }) {
 }
 
 /** Mounted beside the model, so it reports once the model has loaded. */
-function Ready({ onReady }: SceneProps) {
+function Ready({ onReady }: Pick<SceneProps, 'onReady'>) {
   useEffect(onReady, [onReady])
   return null
 }
 
-export function Viewer({ onReady }: SceneProps) {
+export function Viewer({ onReady, insets }: SceneProps) {
   const dispatch = useExplorerDispatch()
   // A software rasterizer spends seconds on a frame: no multisampling and no post-processing
   // there, the costliest parts of a frame after the model itself. A deliberate plainer look on
@@ -193,7 +193,7 @@ export function Viewer({ onReady }: SceneProps) {
         <GroundShadow />
         <Ready onReady={onReady} />
       </Suspense>
-      <CameraRig />
+      <CameraRig insets={insets} />
       <OptionalEffects software={software} />
     </Canvas>
   )
