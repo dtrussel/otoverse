@@ -11,8 +11,9 @@ information panel; tonotopy overlay; tests; CI; Pages deployment.
 
 1. ✅ **Validate geometry against morphometric data** (#1). Compare the model outputs (basilar
    membrane length, lateral wall length, height, scala areas) with published ranges from
-   full-text sources, and record the results in `docs/science`. Open: the apical turn (a
-   single log spiral tightens too fast; keyframed radii, 958°) (#36).
+   full-text sources, and record the results in `docs/science`. The apical
+   turn no longer tightens too fast: the basilar membrane's relative positions and the canal's
+   width at 720° lie in the published ranges (#36).
 2. ✅ **Verify references in full text** (#2). Confirm author lists and exact values, and replace
    PubMed search links with DOIs.
 3. ✅ **Basal hook and round window orientation** (#3). Model the hook region and a realistic window

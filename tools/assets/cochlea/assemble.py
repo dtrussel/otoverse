@@ -50,7 +50,7 @@ from .organ import (
 from .params import KEYFRAME_DEG, KEYFRAMES, PARAMETERS, p
 from .spiral import Spiral
 
-GENERATOR_VERSION = "0.14.0"
+GENERATOR_VERSION = "0.15.0"
 
 # Structures around the canal rather than in it, left out of the canal's derived metrics. The
 # modiolus's base reaches below the basal turn, so the model height is the canal's own.
@@ -369,6 +369,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     derived = {
         "spiralCoefficientC_mm": round(spiral.c, 4),
         "spiralDecayB_perRad": round(spiral.b, 5),
+        "spiralLimitRadius_mm": round(spiral.limit, 4),
         "turns": round(p("angular_length") / 360.0, 3),
         "basalTurnDiameterModel_mm": round(float(spiral.lateral_radius(0.0) + spiral.lateral_radius(math.pi)), 3),
         "apexLateralRadius_mm": round(float(spiral.lateral_radius(theta_max)), 3),

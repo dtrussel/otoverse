@@ -72,7 +72,8 @@ cycles):
 - **Checked:** the tests verify the model against published human morphometry
   (`MorphometryTest`, `MorphometryBuildTest` in `test_generate_cochlea.py`: the spiral is the
   least-squares fit to the measured lateral-wall lengths, the partial lengths of the lateral wall
-  and the basilar membrane lie within one SD of the measured means, the membrane lies at the
+  and the basilar membrane lie within one SD of the measured means, the membrane's relative
+  positions lie in the measured ranges and the canal's width at 720° within two SD, the membrane lies at the
   measured distance from the lateral wall, and its length, the lateral wall's, the model's
   height and the scala media's volume lie in the measured ranges), that the canal never crosses the axis, that every mesh is closed with outward winding (positive signed volume),
   that attributes are consistent and finite, and that label anchors lie on their structure.

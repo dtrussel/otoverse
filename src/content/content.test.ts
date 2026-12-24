@@ -97,7 +97,7 @@ describe('cochlea content', () => {
   })
 
   it("quotes the basilar membrane's modelled length as the generated model has it", () => {
-    // The note says "about 33 mm": the manifest's length, rounded to the millimetre.
+    // The note says "about 34 mm": the manifest's length, rounded to the millimetre.
     const length = Math.round(manifestDerived('basilarMembraneLength_mm'))
     expect(COCHLEA_STRUCTURES['basilar-membrane'].geometry.note).toContain(
       `Its modelled length, about ${length} mm`,
