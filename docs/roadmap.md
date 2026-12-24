@@ -39,7 +39,8 @@ More anatomical detail and a more impressive render for the cochlea scene. Spec:
 7. Cross-section clipping plane ("mid-modiolar section" view). ✅
 8. Deep links (URL state for view, selection, display). ✅
 9. Accessibility audit (WCAG 2.1 AA), reduced-motion support, screen-reader descriptions of views (#9). ✅
-10. Performance budget: code-split three.js, Lighthouse in CI (#10). Meshopt compression is done (#23).
+10. Performance budget: code-split three.js, initial JS and Lighthouse budgets in CI (#10),
+    meshopt compression (#23). ✅ Frame rate and first render of the model on real devices are still to be measured.
 
 ## M4: Cochlear implants
 
