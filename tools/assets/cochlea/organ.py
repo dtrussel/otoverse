@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .canal import Profile, _dome, _limbus, _offset_polyline, _reissner_meets, _stria_inset, hook_start, section
-from .meshing import Geometry, _inward, _merge, sweep
+from .meshing import Geometry, _inward, _merge, sweep_from_hook
 from .params import kf, p
 from .spiral import Spiral
 
@@ -232,8 +232,13 @@ def organ_geometry(spiral: Spiral, t_part: float) -> Geometry:
     from the hook's tip to t_part)."""
     t0, t1 = duct_span(spiral, t_part)
     span = (hook_start(spiral), t_part)
-    organ = sweep(spiral, profile_organ_of_corti, t0, t1, uv_span=span)
-    return _merge([organ, _inward(sweep(spiral, profile_tunnel, t0, t1, uv_span=span))])
+    organ = sweep_from_hook(spiral, profile_organ_of_corti, t0, t1, uv_span=span)
+    return _merge([organ, _inward(sweep_from_hook(spiral, profile_tunnel, t0, t1, uv_span=span))])
+
+
+def _slide_to(u: float, end: tuple[float, float], other: tuple[float, float]) -> tuple[float, float]:
+    """The point at u on the line through an edge's end and its other point."""
+    return u, end[1] + (u - end[0]) * (other[1] - end[1]) / (other[0] - end[0])
 
 
 def profile_scala_media(spiral: Spiral, t: float) -> Profile:
@@ -259,6 +264,7 @@ def profile_scala_media(spiral: Spiral, t: float) -> Profile:
     lip = (sec.lip + c, _limbus(spiral, t)[2][1])
     # Round the tectorial membrane: over it, round its edge and back under it to the limbus.
     tm_path = _offset_polyline(tectorial_outline(spiral, t)[::-1], c)
-    # Its ends on the scala media's medial wall, which runs straight down from the lip.
-    tm_path[0], tm_path[-1] = (lip[0], tm_path[0][1]), (lip[0], tm_path[-1][1])
+    # Its ends on the scala media's medial wall, which runs straight down from the lip: moved along
+    # their own edges, so they keep the gap where the membrane's sides are steep.
+    tm_path[0], tm_path[-1] = _slide_to(lip[0], tm_path[0], tm_path[1]), _slide_to(lip[0], tm_path[-1], tm_path[-2])
     return [floor, around, outer, lateral, [lateral[-1], lip], [lip, *tm_path], [tm_path[-1], floor[0]]]

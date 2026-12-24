@@ -87,6 +87,23 @@ PARAMETERS: dict[str, Param] = {
         "radius of curvature of the hook was found; the base is where the cochlea departs most "
         "from a logarithmic spiral (Pietsch et al. 2017).",
     ),
+    "hook_tip_taper": Param(
+        10.0,
+        "deg",
+        "illustrative",
+        "Over how much of the hook, from its tip, the canal and everything in it close together: "
+        "each cross-section shrinks towards the middle of the basilar membrane, as a quarter sine "
+        "from full size to hook_tip_size. A drawing choice in place of a flat end; the shape is "
+        "not measured. In life the scala vestibuli opens into the vestibule here, which is not "
+        "modelled. Short enough to end before the round window's plane reaches the partition.",
+    ),
+    "hook_tip_size": Param(
+        0.1,
+        "ratio",
+        "illustrative",
+        "Size of the cross-section left at the hook's very tip, as a fraction of its full size: a "
+        "small blunt end, so the thin structures keep a face of their own there (hook_tip_taper).",
+    ),
     "round_window_aspect": Param(
         2.20 / 1.64,
         "ratio",
@@ -453,7 +470,7 @@ PARAMETERS: dict[str, Param] = {
         "deg",
         "illustrative",
         "Angle of the flat face that ends the capsule just beyond the canal's basal end, the "
-        "hook's tip (about -23 deg). The round window niche and the vestibule, which continue from "
+        "hook's tip (about -27 deg). The round window niche and the vestibule, which continue from "
         "here, are not modelled.",
     ),
     "organ_medial_reach": Param(
