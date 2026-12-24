@@ -19,6 +19,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "perf:payload": "node tools/perf/initial_payload.mjs dist 110000",
+    "perf:lighthouse": "lhci collect && lhci assert",
     "assets": "python3 tools/assets/generate_cochlea.py --out public/models/cochlea.glb --manifest src/content/generated/cochlea-manifest.json && node tools/assets/compress_glb.mjs public/models/cochlea.glb public/models/cochlea.glb",
     "assets:test": "python3 -m unittest discover -s tools/assets -p 'test_*.py'",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run assets:test"
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.18.0",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",

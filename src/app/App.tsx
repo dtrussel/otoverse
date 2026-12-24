@@ -1,6 +1,5 @@
 import { BACKDROP_CSS } from '../scene/backdrop'
-import { useEffect } from 'react'
-import { Viewer } from '../scene/Viewer'
+import { lazy, useEffect } from 'react'
 import { InfoPanel } from '../ui/InfoPanel'
 import { StructurePanel } from '../ui/StructurePanel'
 import { TonotopyLegend, Toolbar } from '../ui/Toolbar'
@@ -8,7 +7,11 @@ import { ViewBar } from '../ui/ViewBar'
 import { VIEW_DESCRIPTION_ID, ViewDescription } from '../ui/ViewDescription'
 import { ExplorerProvider } from './ExplorerContext'
 import { SECTION_ACTION, TONOTOPY_ACTION, useExplorerDispatch } from './explorerStore'
+import { SceneStage } from './SceneStage'
 import { useDeepLinkSync } from './useDeepLinkSync'
+
+/** three.js and the scene are a separate chunk, so the page and its panels show first. */
+const Viewer = lazy(() => import('../scene/Viewer').then((m) => ({ default: m.Viewer })))
 
 function useKeyboardShortcuts() {
   const dispatch = useExplorerDispatch()
@@ -38,7 +41,7 @@ function Explorer() {
         aria-label="Interactive 3D model of the cochlea"
         aria-describedby={VIEW_DESCRIPTION_ID}
       >
-        <Viewer />
+        <SceneStage Scene={Viewer} />
         <ViewDescription />
       </section>
 
