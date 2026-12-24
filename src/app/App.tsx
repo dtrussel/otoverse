@@ -1,6 +1,5 @@
 import { BACKDROP_CSS } from '../scene/backdrop'
-import { useEffect, useState } from 'react'
-import { Viewer } from '../scene/Viewer'
+import { lazy, useEffect, useState } from 'react'
 import type { CoveredEdges } from '../ui/ClearArea'
 import { Toolbar } from '../ui/Toolbar'
 import { useIsNarrow } from '../ui/useIsNarrow'
@@ -8,7 +7,11 @@ import { VIEW_DESCRIPTION_ID, ViewDescription } from '../ui/ViewDescription'
 import { ExplorerProvider } from './ExplorerContext'
 import { SECTION_ACTION, TONOTOPY_ACTION, useExplorerDispatch } from './explorerStore'
 import { NarrowLayout, WideLayout } from './layouts'
+import { SceneStage } from './SceneStage'
 import { useDeepLinkSync } from './useDeepLinkSync'
+
+/** three.js and the scene are a separate chunk, so the page and its panels show first. */
+const Viewer = lazy(() => import('../scene/Viewer').then((m) => ({ default: m.Viewer })))
 
 function useKeyboardShortcuts() {
   const dispatch = useExplorerDispatch()
@@ -40,7 +43,7 @@ function Explorer() {
         aria-label="Interactive 3D model of the cochlea"
         aria-describedby={VIEW_DESCRIPTION_ID}
       >
-        <Viewer insets={covered} />
+        <SceneStage Scene={Viewer} insets={covered} />
         <ViewDescription />
       </section>
 

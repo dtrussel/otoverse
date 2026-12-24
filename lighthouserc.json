@@ -1,0 +1,26 @@
+{
+  "ci": {
+    "collect": {
+      "staticDistDir": "./dist",
+      "numberOfRuns": 5,
+      "settings": {
+        "chromeFlags": "--headless --no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader",
+        "onlyAudits": ["first-contentful-paint", "largest-contentful-paint"],
+        "throttlingMethod": "devtools",
+        "throttling": { "cpuSlowdownMultiplier": 1 }
+      }
+    },
+    "assert": {
+      "assertions": {
+        "first-contentful-paint": [
+          "error",
+          { "maxNumericValue": 2500, "aggregationMethod": "median" }
+        ],
+        "largest-contentful-paint": [
+          "error",
+          { "maxNumericValue": 2500, "aggregationMethod": "median" }
+        ]
+      }
+    }
+  }
+}

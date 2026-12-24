@@ -2,13 +2,13 @@ import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { addAfterEffect, Canvas, useFrame, useThree } from '@react-three/fiber'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
+import type { SceneProps } from '../app/SceneStage'
 import { COCHLEA_STRUCTURE_IDS } from '../content/cochleaStructures'
 import { CameraRig } from './CameraRig'
 import { CochleaModel } from './CochleaModel'
 import { effectsEnabled, effectsForced } from './effectsPolicy'
 import { createFrameBudget, isSoftwareRenderer } from './frameBudget'
 import { createFramePacer } from './framePacer'
-import type { Insets } from './framing'
 import { StructureLabels } from './StructureLabels'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 import { isDrawn } from './structureStyle'
@@ -154,8 +154,13 @@ function OptionalEffects({ software }: { software: boolean }) {
   )
 }
 
-/** `insets`: what controls cover at the top and bottom edge; the model is centred between. */
-export function Viewer({ insets = null }: { insets?: Insets | null }) {
+/** Mounted beside the model, so it reports once the model has loaded. */
+function Ready({ onReady }: Pick<SceneProps, 'onReady'>) {
+  useEffect(onReady, [onReady])
+  return null
+}
+
+export function Viewer({ onReady, insets }: SceneProps) {
   const dispatch = useExplorerDispatch()
   // A software rasterizer spends seconds on a frame: no multisampling and no post-processing
   // there, the costliest parts of a frame after the model itself. A deliberate plainer look on
@@ -186,6 +191,7 @@ export function Viewer({ insets = null }: { insets?: Insets | null }) {
         <StructureLabels />
         {/* Mounted with the model, so that its first frame already holds it. */}
         <GroundShadow />
+        <Ready onReady={onReady} />
       </Suspense>
       <CameraRig insets={insets} />
       <OptionalEffects software={software} />

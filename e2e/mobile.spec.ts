@@ -67,6 +67,51 @@ test('centres the model in the part the sheet leaves free', async ({ page }) => 
   await expect.poll(async () => Math.abs((await y()) - closed)).toBeLessThan(1)
 })
 
+test('shows the loading text and the error between the controls, sheet closed or open', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  let fail = () => {}
+  const held = new Promise<void>((resolve) => {
+    fail = resolve
+  })
+  await page.route(/\/assets\/Viewer-[^/]+\.js$/, async (route) => {
+    await held
+    await route.abort()
+  })
+  await page.goto('/')
+  const structures = sheetButton(page, 'Structures')
+  // Above the view bar, below the toolbar: neither the sheet nor the controls cover it.
+  const between = async (message: ReturnType<Page['getByRole']>) => {
+    const views = page.getByRole('navigation', { name: 'Camera views' })
+    const toolbarBottom = async () => {
+      const box = (await page.getByRole('switch', { name: 'Labels' }).boundingBox())!
+      return box.y + box.height
+    }
+    await expect
+      .poll(async () => {
+        const box = (await message.boundingBox())!
+        return (
+          box.y >= (await toolbarBottom()) && box.y + box.height <= (await views.boundingBox())!.y
+        )
+      })
+      .toBe(true)
+  }
+  const loading = page.getByRole('status').filter({ hasText: 'Loading the 3D model' })
+  await between(loading)
+  await structures.click()
+  await between(loading)
+
+  fail()
+  const error = page.getByRole('alert')
+  await expect(error).toContainText('could not be shown')
+  await between(error)
+  await page.getByRole('button', { name: 'Reload the page' }).click({ trial: true })
+  await page.getByRole('button', { name: 'Hide Scala vestibuli' }).click()
+  await structures.click()
+  await between(error)
+})
+
 test('passes the accessibility audit with each panel open', async ({ page }) => {
   await openExplorer(page)
   for (const name of ['Structures', 'About']) {
