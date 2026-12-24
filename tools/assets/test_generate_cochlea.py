@@ -212,6 +212,8 @@ AGRAWAL_LW_PARTIAL = {180: (13.76, 0.73), 360: (22.80, 1.07), 540: (29.43, 1.33)
 
 # Table 3: length of the basilar membrane from its basal tip (the hook included) to the angle.
 AGRAWAL_BM_PARTIAL = {180: (14.24, 0.72), 360: (21.55, 1.10), 540: (26.69, 1.40), 720: (30.88, 1.72)}
+# Table 3: the same as a share of the whole membrane (%): the published range.
+AGRAWAL_BM_POSITION_RANGE = {180: (37.01, 45.53), 360: (57.77, 65.50), 540: (71.83, 80.91), 720: (84.81, 92.53)}
 
 
 def lateral_wall(s, t0: float, t1: float, n: int = 2000) -> np.ndarray:
@@ -246,11 +248,38 @@ class MorphometryTest(unittest.TestCase):
             length = cochlea.canal.polyline_length(mid)
             self.assertLessEqual(abs(length - mean), sd, f"{deg} deg: {length:.2f} mm")
 
+    def test_basilar_membrane_relative_positions_lie_in_the_measured_ranges(self):
+        # What the tonotopic map uses (#36): the share of the whole membrane, hook included.
+        s = model_spiral()
+        t_hook = cochlea.canal.hook_start(s)
+        t_end = s.theta_max - math.radians(p("helicotrema_extent"))
+
+        def length(t):
+            return cochlea.canal.polyline_length(cochlea.canal.basilar_membrane_midline(s, np.linspace(t_hook, t, 2000)))
+
+        whole = length(t_end)
+        for deg, (lo, hi) in AGRAWAL_BM_POSITION_RANGE.items():
+            position = 100 * length(math.radians(deg)) / whole
+            self.assertTrue(lo <= position <= hi, f"{deg} deg: {position:.2f} %")
+
+    def test_drawn_canal_width_at_720_deg_lies_within_two_sd_of_the_measured_mean(self):
+        # Agrawal et al. 2026, Table 5: lateral wall to modiolar wall 1.46 +/- 0.16 mm at 720 deg.
+        # Measured on the drawn outline, so whatever caps the width counts.
+        outline = np.array(cochlea.canal.canal_outline(model_spiral(), math.radians(720)))
+        width = float(np.ptp(outline[:, 0]))
+        self.assertLessEqual(abs(width - 1.46), 2 * 0.16, width)
+
+    def test_lateral_wall_never_widens_towards_the_apex(self):
+        s = model_spiral()
+        self.assertTrue(np.all(np.diff(s.lateral_radius(np.linspace(0.0, s.theta_max, 500))) < 0))
+
     def test_spiral_is_the_least_squares_fit_to_the_measured_lateral_wall(self):
-        # Its scale and decay are fitted to Table 2's means: a small change of either does not
-        # bring the model's partial lengths closer to them.
+        # Its scale and decay are fitted to Table 2's means, given its limit: a small change of
+        # either does not bring the model's partial lengths closer to them.
         def misfit(c, b):
-            spiral = cochlea.spiral.Spiral(c=c, b=b, theta_max=math.radians(p("angular_length")))
+            spiral = cochlea.spiral.Spiral(
+                c=c, b=b, limit=p("lateral_wall_spiral_limit"), theta_max=math.radians(p("angular_length"))
+            )
             lengths = [cochlea.canal.polyline_length(lateral_wall(spiral, 0.0, math.radians(d))) for d in AGRAWAL_LW_PARTIAL]
             return sum((x - m) ** 2 for x, (m, _) in zip(lengths, AGRAWAL_LW_PARTIAL.values()))
 
@@ -1112,9 +1141,9 @@ class BasalHookTest(BuildFixture):
         slope_below = (float(s.lateral_radius(-eps)) - float(s.lateral_radius(-2 * eps))) / eps
         slope_above = (float(s.lateral_radius(2 * eps)) - float(s.lateral_radius(eps))) / eps
         self.assertAlmostEqual(slope_below, slope_above, places=2)
-        # The hook curves less tightly than the logarithmic spiral it leaves (illustrative).
+        # The hook curves less tightly than the spiral it leaves (illustrative).
         t = math.radians(-25.0)
-        self.assertGreater(float(s.lateral_radius(t)), s.c * math.exp(-s.b * t))
+        self.assertGreater(float(s.lateral_radius(t)), s.limit + s.c * math.exp(-s.b * t))
 
 
 class RoundWindowTest(BuildFixture):

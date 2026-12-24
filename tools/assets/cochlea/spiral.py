@@ -1,4 +1,4 @@
-"""The logarithmic lateral-wall spiral the canal follows, in the OCF (see generate_cochlea)."""
+"""The lateral-wall spiral the canal follows, in the OCF (see generate_cochlea)."""
 
 from __future__ import annotations
 
@@ -26,26 +26,30 @@ HOOK_OPENING_REFERENCE = math.radians(30.0)
 
 @dataclass(frozen=True)
 class Spiral:
-    """Logarithmic lateral-wall spiral R(t) = c * exp(-b t), t in radians, from the round window
-    (0) to the apex. Below 0 lies the hook: the curve opens out from the spiral (hook_opening)."""
+    """Lateral-wall spiral R(t) = limit + c * exp(-b t), t in radians, from the round window (0)
+    to the apex: a logarithmic spiral whose radius shrinks towards a limit instead of the axis, so
+    the apical turn tightens less. Below 0 lies the hook: the curve opens out from the spiral
+    (hook_opening)."""
 
     c: float
     b: float
+    limit: float
     theta_max: float
 
     @staticmethod
     def from_parameters() -> Spiral:
-        """The model's spiral: its scale and decay fitted to measured lateral-wall lengths."""
+        """The model's spiral: its scale, decay and limit fitted to measured lateral-wall lengths."""
         return Spiral(
             c=p("lateral_wall_spiral_scale"),
             b=p("lateral_wall_spiral_decay"),
+            limit=p("lateral_wall_spiral_limit"),
             theta_max=math.radians(p("angular_length")),
         )
 
     def lateral_radius(self, t: np.ndarray | float) -> np.ndarray | float:
         ts = np.asarray(t, dtype=float)
         hook = np.minimum(ts, 0.0) / HOOK_OPENING_REFERENCE
-        return self.c * np.exp(-self.b * ts) * (1.0 + p("hook_opening") * hook * hook)
+        return (self.limit + self.c * np.exp(-self.b * ts)) * (1.0 + p("hook_opening") * hook * hook)
 
     def fraction(self, t: np.ndarray | float) -> np.ndarray:
         return np.clip(np.asarray(t) / self.theta_max, 0.0, 1.0)

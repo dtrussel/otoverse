@@ -208,10 +208,10 @@ ESLint and Prettier. Ask before adding a runtime dependency (AGENTS.md).
 Spec #17: GLB ≤ 10 MB gzipped, 60 fps on a recent iPad and on a laptop with an integrated GPU,
 first render ≤ 3 s on broadband.
 
-| Measure                     | Value (2026-12-20)                     | How                                    |
+| Measure                     | Value (2026-12-24)                     | How                                    |
 | --------------------------- | -------------------------------------- | -------------------------------------- |
-| `cochlea.glb`               | 5.16 MB raw, 3.31 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
-| Before compression          | 10.33 MB raw, 5.30 MB gzipped          | generator output (manifest `asset`)    |
+| `cochlea.glb`               | 6.09 MB raw, 3.94 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
+| Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)    |
 | Initial JS                  | 0.318 MB raw, 0.099 MB gzipped         | `npm run perf:payload`, enforced in CI |
 | Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build       |
 | Scene chunk (lazy)          | 1.144 MB raw, 0.307 MB gzipped         | `npm run build`                        |
@@ -221,7 +221,7 @@ first render ≤ 3 s on broadband.
 | First render on broadband   | **pending**: not measured yet          | manual, see below                      |
 
 Sizes are decimal megabytes (10⁶ bytes), gzip level 9. The GLB was measured at generator version
-0.11.1, the JavaScript and the first paint on 2026-12-24.
+0.15.0, the JavaScript and the first paint on 2026-12-24.
 
 **Code splitting.** `App` loads `scene/Viewer` (three.js, R3F, drei and everything in `scene/`
 that uses them) with a dynamic import, so the page and its panels show, and work, before the 3D
