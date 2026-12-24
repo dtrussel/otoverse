@@ -84,8 +84,9 @@ cycles):
   used by the app.
 - Attributes: `POSITION` (mm, Y-up), `NORMAL`, `TEXCOORD_0`. `uv.x` is the relative position
   along the structure from its basal end (0) to its apical end (1), by the length of the
-  canal's centre line. The organ of Corti, which carries the tonotopic map, takes the basilar
-  membrane's instead (`uv_span`), so both read the same fraction of the partition at each angle. `uv.y` runs around the cross-section.
+  canal's centre line. The basilar membrane and the organ of Corti, which carry the tonotopic
+  map, use the length along the middle of the basilar membrane instead (`uv_span`), so both read
+  the same fraction of it at each angle. `uv.y` runs around the cross-section.
 - Materials in the file are neutral defaults for third-party viewers. The app replaces them.
 
 ## Adding a structure

@@ -248,6 +248,27 @@ class MorphometryTest(unittest.TestCase):
             length = cochlea.canal.polyline_length(mid)
             self.assertLessEqual(abs(length - mean), sd, f"{deg} deg: {length:.2f} mm")
 
+    def test_tonotopic_map_follows_the_length_of_the_basilar_membrane(self):
+        # The app reads frequencies from uv.x, by relative length along the membrane, hook included
+        # (#36). By the canal's centre line instead, 360 deg lay above the measured range.
+        s = model_spiral()
+        t_end = s.theta_max - math.radians(p("helicotrema_extent"))
+        bm = cochlea.assemble.basilar_membrane_geometry(s, t_end)
+        ts = np.linspace(cochlea.canal.hook_start(s), t_end, 4000)
+        mid = cochlea.canal.basilar_membrane_midline(s, ts)
+        length = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))])
+        # Each vertex's own angle: its direction from the axis, on the turn of the nearest point of
+        # the middle.
+        near = ts[[int(np.argmin(np.linalg.norm(mid - q, axis=1))) for q in bm.positions]]
+        turn = np.arctan2(bm.positions[:, 1], bm.positions[:, 0]) - near
+        angles = near + (turn + math.pi) % (2 * math.pi) - math.pi
+        expected = np.interp(angles, ts, length / length[-1])
+        self.assertLess(float(np.abs(bm.uvs[:, 0] - expected).max()), 0.001)
+        for deg, (lo, hi) in AGRAWAL_BM_POSITION_RANGE.items():
+            at = cochlea.canal.basilar_membrane_midline(s, np.radians([deg]))[0]
+            position = 100 * float(bm.uvs[np.argmin(np.linalg.norm(bm.positions - at, axis=1)), 0])
+            self.assertTrue(lo <= position <= hi, f"{deg} deg: {position:.2f} %")
+
     def test_basilar_membrane_relative_positions_lie_in_the_measured_ranges(self):
         # What the tonotopic map uses (#36): the share of the whole membrane, hook included.
         s = model_spiral()
@@ -905,7 +926,7 @@ class OrganOfCortiShapeTest(unittest.TestCase):
         t_part = math.radians(p("angular_length") - p("helicotrema_extent"))
         # The membrane sampled finely, so the nearest vertex of the organ's underside lies at
         # nearly the same angle (higher up, the membrane's end caps can be nearer).
-        bm = cochlea.meshing.sweep(self.s, cochlea.canal.profile_basilar_membrane, cochlea.canal.hook_start(self.s), t_part, step_deg=0.25)
+        bm = cochlea.assemble.basilar_membrane_geometry(self.s, t_part, step_deg=0.25)
         organ = cochlea.organ.organ_geometry(self.s, t_part)
         pts, xs = organ.positions[::5], organ.uvs[::5, 0]
         errors = []

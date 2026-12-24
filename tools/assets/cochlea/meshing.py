@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .canal import close_at_hook_tip, hook_start, profile_points
+from .canal import basilar_membrane_midline, close_at_hook_tip, hook_start, profile_points
 from .params import ANGULAR_STEP_DEG, p
 from .spiral import Spiral
 
@@ -102,17 +102,13 @@ def _grid_strip(
     return tris, hints
 
 
-# Where _centre_length measures from (deg): basal to the hook's tip.
-CENTRE_LENGTH_ORIGIN_DEG = -90.0
-
-
-def _centre_length(spiral: Spiral, ts: np.ndarray) -> np.ndarray:
-    """Length of the canal's centre line from a fixed point basal to the hook's tip to each angle
-    in ts (mm): only differences between two such lengths mean anything."""
-    fine = np.radians(np.arange(CENTRE_LENGTH_ORIGIN_DEG, math.degrees(float(np.max(ts))) + 0.25, 0.25))
-    centers = np.array([spiral.point(t, 0.0, 0.0) for t in fine])
-    length = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(centers, axis=0), axis=1))])
-    return np.interp(ts, fine, length)
+def _membrane_fraction(spiral: Spiral, ts: np.ndarray, span: tuple[float, float]) -> np.ndarray:
+    """How far through a span of angles each angle in ts lies (0 to 1), by length along the middle
+    of the basilar membrane."""
+    fine = np.linspace(*span, int(math.ceil(math.degrees(span[1] - span[0]) / 0.25)) + 1)
+    middle = basilar_membrane_midline(spiral, fine)
+    length = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(middle, axis=0), axis=1))])
+    return np.interp(ts, fine, length / length[-1])
 
 
 def sweep(
@@ -131,8 +127,8 @@ def sweep(
     """Sweep a (possibly angle-dependent) profile along the spiral from t0 to t1.
 
     uv.x is the fraction of the way along the sweep, by the length of the canal's centre line;
-    with ``uv_span`` (angles), the fraction of the way through that span instead, so a structure
-    swept over part of another's stretch shares its uv.x at each angle.
+    with ``uv_span`` (angles), the fraction of the way through that span by length along the
+    middle of the basilar membrane instead: for the structures that carry the tonotopic map.
 
     With ``start_angles`` (one per point of the profile, none past t0), each point starts at its
     own angle and the points come together at t0 over the first rings: an oblique start, its cap
@@ -186,8 +182,7 @@ def sweep(
         arclen = np.concatenate([[0.0], np.cumsum(seglen)])
         along = arclen / arclen[-1]
     else:
-        lo, hi = _centre_length(spiral, np.array(uv_span))
-        along = np.clip((_centre_length(spiral, ts) - lo) / (hi - lo), 0.0, 1.0)
+        along = _membrane_fraction(spiral, ts, uv_span)
 
     pos = np.zeros((steps * ring, 3))
     uvs = np.zeros((steps * ring, 2))

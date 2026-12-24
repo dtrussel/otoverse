@@ -167,8 +167,8 @@ closed; the view bar scrolls sideways.
   only in the close-up views (`CLOSE_UP_VIEWS` in `domain/views.ts`, the Section close-up) and
   while they are selected or hovered.
 - **Tonotopy** colours every structure whose content sets `tonotopic` (the basilar membrane and
-  the organ of Corti); the frequency probe reads the same structures. The generator gives the
-  organ the membrane's `uv.x` (`sweep(…, uv_span=…)`), tested within 0.1 %.
+  the organ of Corti); the frequency probe reads the same structures. The generator gives both
+  the fraction of the membrane's length as `uv.x` (`sweep(…, uv_span=…)`), tested within 0.1 %.
 
 ## Accessibility
 
@@ -227,7 +227,7 @@ first render ≤ 3 s on broadband.
 | First render on broadband   | **pending**: not measured yet          | manual, see below                      |
 
 Sizes are decimal megabytes (10⁶ bytes), gzip level 9. The GLB was measured at generator version
-0.15.1, the JavaScript and the first paint on 2026-12-24.
+0.15.2, the JavaScript and the first paint on 2026-12-24.
 
 **Code splitting.** `App` loads `scene/Viewer` (three.js, R3F, drei and everything in `scene/`
 that uses them) with a dynamic import, so the page and its panels show, and work, before the 3D

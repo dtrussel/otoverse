@@ -393,7 +393,8 @@ instead of reading _A_ as two radii, brought them into range; the relative posit
 The basilar membrane, and the organ of Corti on it, can be coloured with the human Greenwood (1990) frequency-position function,
 _F = 165.4 · (10^(2.1·x) − 0.88)_ Hz, with _x_ the fraction of length from the apex. Greenwood
 defined it along the organ of Corti. We apply it by relative length along the modelled basilar
-membrane, hook included, as Agrawal et al. 2026 and Helpard et al. 2021 advise for tonotopic
+membrane (along its middle; before v0.15.2 the overlay used the canal's centre line, which read up
+to 2.3 % of the length too far apically), hook included, as Agrawal et al. 2026 and Helpard et al. 2021 advise for tonotopic
 maps; the organ of Corti takes the membrane's position at each angle (its own mesh starts 3°
 past the hook's tip and ends short of the partition's end, so it is mapped onto the
 membrane's length rather than its own), and hovering either reads the same frequency. Note that the spiral ganglion follows a different, shorter map (Stakhovskaya et al.

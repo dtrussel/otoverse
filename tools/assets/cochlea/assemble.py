@@ -50,7 +50,7 @@ from .organ import (
 from .params import KEYFRAME_DEG, KEYFRAMES, PARAMETERS, p
 from .spiral import Spiral
 
-GENERATOR_VERSION = "0.15.1"
+GENERATOR_VERSION = "0.15.2"
 
 # Structures around the canal rather than in it, left out of the canal's derived metrics. The
 # modiolus's base reaches below the basal turn, so the model height is the canal's own.
@@ -177,6 +177,13 @@ def snap(values: np.ndarray, decimals: int) -> np.ndarray:
     return np.round(values, decimals) + 0.0
 
 
+def basilar_membrane_geometry(spiral: Spiral, t_part: float, **options) -> Geometry:
+    """The basilar membrane, from the hook's tip to t_part. It carries the tonotopic map: its uv.x
+    is the fraction of its own length."""
+    span = (hook_start(spiral), t_part)
+    return sweep_from_hook(spiral, profile_basilar_membrane, *span, uv_span=span, **options)
+
+
 def build(out_glb: Path, out_manifest: Path) -> dict:
     theta_max = math.radians(p("angular_length"))
     spiral = Spiral.from_parameters()
@@ -200,7 +207,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         ),
         "scala-vestibuli": sweep_from_hook(spiral, profile_scala_vestibuli, t_hook, t_part),
         "scala-media": sweep_from_hook(spiral, profile_scala_media, *duct),
-        "basilar-membrane": sweep_from_hook(spiral, profile_basilar_membrane, t_hook, t_part),
+        "basilar-membrane": basilar_membrane_geometry(spiral, t_part),
         "osseous-spiral-lamina": sweep_from_hook(spiral, profile_osl, t_hook, t_part),
         "helicotrema": sweep(spiral, profile_full, t_part, theta_max),
         # Over the scala tympani's cut, a contact gap outside it.
