@@ -89,6 +89,27 @@ Chirality is not tied to a specific ear yet; mirror across a plane containing th
 opposite side. Future scenes (temporal bone, middle ear) will need a head-level frame and a
 documented transform into OCF (see roadmap).
 
+## Narrow layout
+
+Below 768 px (`ui/useIsNarrow.ts`, Tailwind's `max-md`) `app/layouts.tsx` swaps the side panels
+for a **bottom sheet** (`ui/BottomSheet.tsx`). Its bar has one button per panel, _Structures_ and
+_About_ (the selected structure's name once there is one), and opens one at a time to half the
+height below the header. The view bar and the disclaimer sit right above the sheet, open or
+closed; the view bar scrolls sideways.
+
+- **Which panel is open** is pure logic (`domain/bottomSheet.ts`). Selecting in the scene, or
+  opening a deep link with a selection, opens the details; clearing the selection closes them;
+  the structure list stays open while structures are chosen in it. It is local UI state, not part
+  of the deep link.
+- **Framing.** `scene/framing.ts` holds how far back the camera stands: side panels limit the
+  width beside them, a phone's aspect ratio limits it otherwise. `ui/ClearArea.tsx` measures what
+  the controls cover above and below, and `CameraRig` shifts the picture (a camera view offset,
+  so the orbit target and the canvas size do not change) to centre the model in between.
+  `SceneStage` places the loading text and the error card in the same area.
+- Known limitation: labels keep their size, so on a phone they overlap more than on a desktop
+  (a neighbour can cover one entirely) and some run past the right edge. Zooming in spreads
+  them, and every structure is also in the list.
+
 ## Rendering
 
 - `@react-three/drei` `CameraControls` for orbit/pan/zoom and animated view transitions.
@@ -163,6 +184,10 @@ review, except colour contrast:
   (`content/views.ts`), so choosing a view, Reset or the Section switch is announced. Narrations
   are qualitative, like the model. The canvas itself has no accessible content; every structure
   in it is also reachable as a real button (its label, and the structures panel).
+- **The bottom sheet** (narrow layout) is not modal, so it never traps focus: its bar buttons are
+  disclosures (`aria-expanded`, `aria-controls`) that keep the focus when they open a panel, with
+  the panel next in the tab order. `Esc` or the button closes it; focus that was inside goes back
+  to the panel's button. `e2e/mobile.spec.ts` covers this and audits each open panel.
 - **Reduced motion** (`prefers-reduced-motion: reduce`): the camera jumps to views and to a
   focused structure instead of flying (`scene/motionPolicy.ts`), the post-processing effects are
   off (`effectsPolicy`) and CSS transitions finish at once (`index.css`). An E2E test follows a
@@ -187,7 +212,7 @@ first render ≤ 3 s on broadband.
 | --------------------------- | -------------------------------------- | -------------------------------------- |
 | `cochlea.glb`               | 6.09 MB raw, 3.94 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
 | Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)    |
-| Initial JS                  | 0.313 MB raw, 0.098 MB gzipped         | `npm run perf:payload`, enforced in CI |
+| Initial JS                  | 0.318 MB raw, 0.099 MB gzipped         | `npm run perf:payload`, enforced in CI |
 | Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build       |
 | Scene chunk (lazy)          | 1.144 MB raw, 0.307 MB gzipped         | `npm run build`                        |
 | Effects chunk (lazy)        | 0.400 MB raw, 0.188 MB gzipped         | `npm run build`                        |
@@ -208,7 +233,7 @@ through a scene module (the tonotopy colours are therefore in `content/tonotopyS
 **Gates in CI** (dev dependency: `@lhci/cli`, which runs Lighthouse several times and asserts on
 the median):
 
-- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 97.9 kB measured, 12 %
+- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 99.4 kB measured, 11 %
   headroom). `tools/perf/initial_payload.mjs` counts the scripts `index.html` loads or preloads
   and everything they import statically. A static import of three.js anywhere in the shell, or a
   preload of the scene chunk, breaks it.
@@ -235,15 +260,15 @@ browser and result in this table.
 
 ## Testing
 
-| What                        | Tool                                                 | Where                    |
-| --------------------------- | ---------------------------------------------------- | ------------------------ |
-| Generator geometry and GLB  | Python `unittest`                                    | `tools/assets/test_*.py` |
-| Domain logic, content links | Vitest                                               | `src/**/*.test.ts`       |
-| Panels (no WebGL)           | Vitest + Testing Library                             | `src/ui/*.test.tsx`      |
-| User flows, real WebGL      | Playwright (desktop + tablet viewports, SwiftShader) | `e2e/`                   |
-| Accessibility (axe)         | Playwright + `@axe-core/playwright`                  | `e2e/a11y.spec.ts`       |
-| Initial JS budget           | Node script on `dist/`, with Vitest tests            | `tools/perf/`            |
-| First paint budget          | Lighthouse CI                                        | `lighthouserc.json`      |
+| What                        | Tool                                                        | Where                    |
+| --------------------------- | ----------------------------------------------------------- | ------------------------ |
+| Generator geometry and GLB  | Python `unittest`                                           | `tools/assets/test_*.py` |
+| Domain logic, content links | Vitest                                                      | `src/**/*.test.ts`       |
+| Panels (no WebGL)           | Vitest + Testing Library                                    | `src/ui/*.test.tsx`      |
+| User flows, real WebGL      | Playwright (desktop, tablet, mobile viewports; SwiftShader) | `e2e/`                   |
+| Accessibility (axe)         | Playwright + `@axe-core/playwright`                         | `e2e/a11y.spec.ts`       |
+| Initial JS budget           | Node script on `dist/`, with Vitest tests                   | `tools/perf/`            |
+| First paint budget          | Lighthouse CI                                               | `lighthouserc.json`      |
 
 Selection highlighting on a textured cut face is checked in two halves: the E2E tests select
 structures by clicking their cut faces (the details panel opens), and the unit tests of
