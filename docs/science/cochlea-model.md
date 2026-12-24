@@ -9,8 +9,9 @@ planning.
 
 Each parameter is tagged in code and in the generated manifest:
 
-- **sourced**: a published value used directly
-- **qualitative**: a well-established trend; the magnitude is our choice, or our fit to published values
+- **sourced**: a published value, or simple arithmetic on published values stated in the
+  parameter's note
+- **qualitative**: a well-established trend with our magnitude, or our fit to published values
 - **illustrative**: chosen for a plausible, legible shape; not taken from a measurement
 
 | Parameter                                | Value                                              | Status       | Basis                                                                                                      |
@@ -342,33 +343,34 @@ tests check the rows marked †. The _Role_ column tells what each agreement is 
   construction;
 - **tuned**: an illustrative parameter was chosen so that this metric falls in its range (the
   spiral's limit for the relative positions and the width at 720°, #36; the rise for the height);
-- **follows**: not aimed at, but computed from fitted inputs of the same study, so only partly
-  independent;
+- **follows**: not aimed at, but computed from inputs fitted to, or set from, other values of the
+  same study, so only partly independent;
 - **check**: not used to set the geometry.
-  Agreement here shows that the model is plausible for one
-  average cochlea, not that its shapes are validated anatomy.
 
-| Metric                                             | Role    | Model                            | Published (source)                                                                                                                                       | In range?                                                                 |
-| -------------------------------------------------- | ------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Basilar membrane length, hook included †           | follows | 33.81 mm                         | 35.04 ± 2.14 mm, 30.08–40.44, n = 100 (Agrawal et al. 2026); 34.68 ± 1.72, n = 10 (Helpard et al. 2021); 34.6, 31.5–36.9, n = 10 (Li et al. 2021)        | Yes (−0.6 and −0.5 SD)                                                    |
-| BM partial length at 180/360/540/720° †            | follows | 14.02 / 21.55 / 26.78 / 30.59 mm | 14.24 ± 0.72 / 21.55 ± 1.10 / 26.69 ± 1.40 / 30.88 ± 1.72 mm (Agrawal et al. 2026, Table 3)                                                              | Yes (−0.3 to +0.1 SD)                                                     |
-| BM relative position at 180/360/540/720° †         | tuned   | 41.5 / 63.7 / 79.2 / 90.5 %      | 40.72 ± 1.86 / 61.56 ± 1.76 / 76.25 ± 2.12 / 88.18 ± 1.78 %; ranges 37.01–45.53 / 57.77–65.50 / 71.83–80.91 / 84.81–92.53 (Agrawal et al. 2026, Table 3) | Yes, but still high: +0.4, +1.2, +1.4, +1.3 SD                            |
-| BM from 720° to its end                            | follows | 3.22 mm                          | 4.16 mm (difference of the means above; no SD)                                                                                                           | Still short (it was 2.6 mm)                                               |
-| Hook (BM from its basal end to 0°)                 | fitted  | 2.38 mm, 7.0 % of the BM         | 2.38 ± 0.20 mm, 1.86–2.92, 6.8 % (Agrawal et al. 2026)                                                                                                   | Yes (its length by construction)                                          |
-| Lateral wall length †                              | check   | 39.44 mm to 904°; 40.01 to 929°  | 41.58 ± 2.19, 37.20–48.14, to the bony apex (Agrawal et al. 2026); 42.0, 38.6–45.6, casts (Erixon et al. 2009, abstract)                                 | Yes (−0.7 SD on Agrawal, to 929°; inside Erixon's range)                  |
-| Lateral-wall partial length at 180/360/540/720° †  | fitted  | 13.59 / 22.87 / 29.63 / 34.92 mm | 13.76 ± 0.73 / 22.80 ± 1.07 / 29.43 ± 1.33 / 35.08 ± 1.59 mm (Agrawal et al. 2026, Table 2)                                                              | Yes (−0.2 to +0.2 SD)                                                     |
-| Lateral wall to BM middle at 180/360/540/720° †    | fitted  | 0.63 / 0.48 / 0.51 / 0.44 mm     | 0.63 ± 0.07 / 0.48 ± 0.07 / 0.51 ± 0.10 / 0.44 ± 0.08 mm, 0.20–0.92 (Agrawal et al. 2026, Table 5)                                                       | Yes (0 SD)                                                                |
-| Modiolar-wall partial length at 180/360/540/720°   | check   | 8.24 / 12.40 / 14.51 / 15.80 mm  | 8.42 ± 0.49 / 12.80 ± 0.75 / 16.02 ± 0.96 / 17.64 ± 1.10 mm (Agrawal et al. 2026, Table 4)                                                               | Yes (−0.4 to −1.7 SD)                                                     |
-| Canal radial width at 180/360/540°                 | check   | 1.70 / 1.60 / 1.45 mm            | Lateral to modiolar wall 1.91 ± 0.33 / 1.27 ± 0.22 / 1.55 ± 0.22 mm (Agrawal et al. 2026, Table 5)                                                       | Yes (−0.6, +1.5, −0.5 SD)                                                 |
-| Canal radial width at 720° †                       | tuned   | 1.20 mm                          | 1.46 ± 0.16 mm, 0.99–1.81 (Agrawal et al. 2026, Table 5)                                                                                                 | Yes (−1.6 SD; the width cap holds it down)                                |
-| Model height †                                     | tuned   | 4.61 mm                          | 4.12 ± 0.26 mm, 3.52–4.62, n = 100 (Agrawal et al. 2026); 4.4 ± 0.3, 3.9–4.8, n = 16 (Avci et al. 2014)                                                  | Yes, barely (+1.9 SD on Agrawal, just under the maximum; +0.7 SD on Avci) |
-| Scala tympani area at 180/360/540/720° †           | fitted  | 1.36 / 1.03 / 0.75 / 0.70 mm²    | 1.35 ± 0.23 / 1.01 ± 0.14 / 0.73 ± 0.13 / 0.68 ± 0.14 mm² (Agrawal et al. 2026, Table 7)                                                                 | Yes (+0.1 SD)                                                             |
-| Scala tympani area at 0°                           | check   | 1.26 mm²                         | Peak 2.3 mm² within 20° of the round window (Avci et al. 2014)                                                                                           | **No** (−45 %): held down by the height budget                            |
-| Scala vestibuli + media area at 180/360/540/720° † | fitted  | 1.14 / 1.17 / 1.00 / 0.81 mm²    | 1.19 ± 0.22 / 1.24 ± 0.25 / 1.07 ± 0.21 / 0.88 ± 0.17 mm² (Agrawal et al. 2026, Table 7)                                                                 | Yes (−0.2 to −0.4 SD)                                                     |
-| Scala tympani / vestibuli + media volume †         | follows | 29.6 / 31.4 mm³                  | 33.01 ± 5.26 / 30.74 ± 4.67 mm³ (Agrawal et al. 2026)                                                                                                    | Yes (−0.6 / +0.1 SD)                                                      |
-| Scala media (cochlear duct) volume †               | tuned   | 8.3 mm³                          | 7.67 ± 1.66 mm³, 3.45–11.53, n = 31 (Morita et al. 2009); 4.48 ± 0.52, n = 6 (Kanaris et al. 2026)                                                       | **Partly**: within Morita (+0.4 SD), far above Kanaris (+7.3)             |
-| Lateral-wall R(0°) + R(180°)                       | check   | 8.73 mm                          | A = 9.23 ± 0.53 mm, 7.9–10.8 (Escudé et al. 2006)                                                                                                        | Yes (−0.9 SD); not like for like (A starts at the round window)           |
-| Turns                                              | check   | 2.58 (929°)                      | 2.66 ± 0.13 (Agrawal et al. 2026); 2.6 (Erixon et al. 2009; the model's input)                                                                           | Yes                                                                       |
+Agreement here shows that the model is plausible for one average cochlea, not that its shapes are
+validated anatomy.
+
+| Metric                                             | Role                             | Model                            | Published (source)                                                                                                                                       | In range?                                                                 |
+| -------------------------------------------------- | -------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Basilar membrane length, hook included †           | follows                          | 33.81 mm                         | 35.04 ± 2.14 mm, 30.08–40.44, n = 100 (Agrawal et al. 2026); 34.68 ± 1.72, n = 10 (Helpard et al. 2021); 34.6, 31.5–36.9, n = 10 (Li et al. 2021)        | Yes (−0.6 and −0.5 SD)                                                    |
+| BM partial length at 180/360/540/720° †            | follows                          | 14.02 / 21.55 / 26.78 / 30.59 mm | 14.24 ± 0.72 / 21.55 ± 1.10 / 26.69 ± 1.40 / 30.88 ± 1.72 mm (Agrawal et al. 2026, Table 3)                                                              | Yes (−0.3 to +0.1 SD)                                                     |
+| BM relative position at 180/360/540/720° †         | tuned                            | 41.5 / 63.7 / 79.2 / 90.5 %      | 40.72 ± 1.86 / 61.56 ± 1.76 / 76.25 ± 2.12 / 88.18 ± 1.78 %; ranges 37.01–45.53 / 57.77–65.50 / 71.83–80.91 / 84.81–92.53 (Agrawal et al. 2026, Table 3) | Yes, but still high: +0.4, +1.2, +1.4, +1.3 SD                            |
+| BM from 720° to its end                            | follows                          | 3.22 mm                          | 4.16 mm (difference of the means above; no SD)                                                                                                           | Still short (it was 2.6 mm)                                               |
+| Hook (BM from its basal end to 0°)                 | fitted                           | 2.38 mm, 7.0 % of the BM         | 2.38 ± 0.20 mm, 1.86–2.92, 6.8 % (Agrawal et al. 2026)                                                                                                   | Yes (its length by construction)                                          |
+| Lateral wall length †                              | follows                          | 39.44 mm to 904°; 40.01 to 929°  | 41.58 ± 2.19, 37.20–48.14, to the bony apex (Agrawal et al. 2026); 42.0, 38.6–45.6, casts (Erixon et al. 2009, abstract)                                 | Yes (−0.7 SD on Agrawal, to 929°; inside Erixon's range)                  |
+| Lateral-wall partial length at 180/360/540/720° †  | fitted                           | 13.59 / 22.87 / 29.63 / 34.92 mm | 13.76 ± 0.73 / 22.80 ± 1.07 / 29.43 ± 1.33 / 35.08 ± 1.59 mm (Agrawal et al. 2026, Table 2)                                                              | Yes (−0.2 to +0.2 SD)                                                     |
+| Lateral wall to BM middle at 180/360/540/720° †    | fitted                           | 0.63 / 0.48 / 0.51 / 0.44 mm     | 0.63 ± 0.07 / 0.48 ± 0.07 / 0.51 ± 0.10 / 0.44 ± 0.08 mm, 0.20–0.92 (Agrawal et al. 2026, Table 5)                                                       | Yes (0 SD)                                                                |
+| Modiolar-wall partial length at 180/360/540/720°   | follows                          | 8.24 / 12.40 / 14.51 / 15.80 mm  | 8.42 ± 0.49 / 12.80 ± 0.75 / 16.02 ± 0.96 / 17.64 ± 1.10 mm (Agrawal et al. 2026, Table 4)                                                               | Yes (−0.4 to −1.7 SD)                                                     |
+| Canal radial width at 180/360/540°                 | follows                          | 1.70 / 1.60 / 1.45 mm            | Lateral to modiolar wall 1.91 ± 0.33 / 1.27 ± 0.22 / 1.55 ± 0.22 mm (Agrawal et al. 2026, Table 5)                                                       | Yes (−0.6, +1.5, −0.5 SD)                                                 |
+| Canal radial width at 720° †                       | tuned                            | 1.20 mm                          | 1.46 ± 0.16 mm, 0.99–1.81 (Agrawal et al. 2026, Table 5)                                                                                                 | Yes (−1.6 SD; the width cap holds it down)                                |
+| Model height †                                     | tuned                            | 4.61 mm                          | 4.12 ± 0.26 mm, 3.52–4.62, n = 100 (Agrawal et al. 2026); 4.4 ± 0.3, 3.9–4.8, n = 16 (Avci et al. 2014)                                                  | Yes, barely (+1.9 SD on Agrawal, just under the maximum; +0.7 SD on Avci) |
+| Scala tympani area at 180/360/540/720° †           | fitted                           | 1.36 / 1.03 / 0.75 / 0.70 mm²    | 1.35 ± 0.23 / 1.01 ± 0.14 / 0.73 ± 0.13 / 0.68 ± 0.14 mm² (Agrawal et al. 2026, Table 7)                                                                 | Yes (+0.1 SD)                                                             |
+| Scala tympani area at 0°                           | check                            | 1.26 mm²                         | Peak 2.3 mm² within 20° of the round window (Avci et al. 2014)                                                                                           | **No** (−45 %): held down by the height budget                            |
+| Scala vestibuli + media area at 180/360/540/720° † | fitted                           | 1.14 / 1.17 / 1.00 / 0.81 mm²    | 1.19 ± 0.22 / 1.24 ± 0.25 / 1.07 ± 0.21 / 0.88 ± 0.17 mm² (Agrawal et al. 2026, Table 7)                                                                 | Yes (−0.2 to −0.4 SD)                                                     |
+| Scala tympani / vestibuli + media volume †         | follows                          | 29.6 / 31.4 mm³                  | 33.01 ± 5.26 / 30.74 ± 4.67 mm³ (Agrawal et al. 2026)                                                                                                    | Yes (−0.6 / +0.1 SD)                                                      |
+| Scala media (cochlear duct) volume †               | tuned                            | 8.3 mm³                          | 7.67 ± 1.66 mm³, 3.45–11.53, n = 31 (Morita et al. 2009); 4.48 ± 0.52, n = 6 (Kanaris et al. 2026)                                                       | **Partly**: within Morita (+0.4 SD), far above Kanaris (+7.3)             |
+| Lateral-wall R(0°) + R(180°)                       | check                            | 8.73 mm                          | A = 9.23 ± 0.53 mm, 7.9–10.8 (Escudé et al. 2006)                                                                                                        | Yes (−0.9 SD); not like for like (A starts at the round window)           |
+| Turns                                              | fitted (Erixon), check (Agrawal) | 2.58 (929°)                      | 2.66 ± 0.13 (Agrawal et al. 2026); 2.6 (Erixon et al. 2009; the model's input)                                                                           | Yes                                                                       |
 
 What #36 (v0.15.0) changed, against v0.14.0. **Better:** the relative positions at 360/540/720°
 (+2.1, +2.5, +2.2 SD, 540° above the maximum), the canal's width at 720° (1.05 mm, −2.6 SD), the
@@ -441,9 +443,26 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
   1.43 mm, the free fit) the turns, drawn at the measured scala areas, collide within the
   measured height. The measured per-angle radii are only in a figure (Agrawal et al. 2026,
   Fig. 12a), which was not read; Agrawal's longer angular length (958°, 2.66 turns) is not used.
-- The **organ of Corti's** per-angle proportions were placed by an earlier version of the
-  model's own frequency map. On the present spiral those regions lie 5–32° further apically
-  (#1, #36); the values were not read again.
+- The **organ of Corti's** per-angle proportions from Giese et al. 2024 were placed by an earlier
+  version of the model's own frequency map, on a spiral without a hook, and not read again
+  (#1, #36). Each of the five regions was placed at the geometric middle of its band. On the
+  present spiral, by length along the membrane's middle, the last four lie 5–32° further
+  apically, and the first 28° further basally:
+
+  | Region (Hz)  | 8000–16 000 | 500–1000 | 250–500 | 125–250 | 20–125 |
+  | ------------ | ----------- | -------- | ------- | ------- | ------ |
+  | Placed at    | 51°         | 378°     | 491°    | 615°    | 820°   |
+  | Now falls at | 23°         | 383°     | 512°    | 647°    | 834°   |
+
+  Reading the values again there (ours; the same monotone cubic through Giese's Tables 3 and 4,
+  read at the keyframes' angles, holding the end values) would change little:
+
+  | Quantity                     | Change at 0 / 180 / 360 / 540 / 720 / 929° | Smallest step between neighbouring regions |
+  | ---------------------------- | ------------------------------------------ | ------------------------------------------ |
+  | Pillar base / membrane width | 0 / +0.002 / 0 / +0.006 / −0.004 / 0       | 0.016                                      |
+  | Angle between the pillars    | 0 / +1.2 / 0 / −0.9 / −0.8 / 0°            | 4.0°                                       |
+  | Reticular lamina slope       | 0 / +0.4 / −0.1 / −1.0 / +0.3 / 0°         | 2.2°                                       |
+
 - **Inter-individual variability** is large (e.g. the ranges for _A_ and angular length above).
   The model shows one parameter set only.
 - **Chirality** is not assigned to a left or right ear.

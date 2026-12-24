@@ -10,7 +10,7 @@ Education and visualization only: never present illustrative geometry as validat
 npm ci                 # install (Node 22)
 npm run dev            # dev server, http://localhost:5173
 npm run check          # typecheck + lint + format check + unit tests + asset tests
-npm run test:e2e       # Playwright (desktop + tablet); builds and previews the app
+npm run test:e2e       # Playwright (desktop, tablet, mobile); builds and previews the app
 npm run assets         # regenerate public/models/cochlea.glb + manifest (Python 3.12+, numpy, Node + npm ci)
 npm run build          # production build in dist/
 npm run perf:payload   # initial JS budget, on the build in dist/

@@ -125,7 +125,7 @@ are 14–21 % of the mean areas, not 13–20 %) and one generator keyframe, fixe
 `canal_width` at 720° was 1.45 mm, but the larger of Agrawal 2026's two long-axis widths there is
 the scala tympani's 1.58 mm, now the keyframe's value. The model does not draw it: the spiral's
 cap on the canal's width (at most 80 % of the lateral-wall radius) overrides the keyframe there,
-and the canal is 1.05 mm wide at 720°.
+and the canal is 1.20 mm wide at 720° (1.05 mm before #36).
 
 ## Full text not read
 
