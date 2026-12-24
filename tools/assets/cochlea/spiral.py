@@ -38,7 +38,8 @@ class Spiral:
 
     @staticmethod
     def from_parameters() -> Spiral:
-        """The model's spiral: its scale, decay and limit fitted to measured lateral-wall lengths."""
+        """The model's spiral. Its limit is our illustrative choice; given it, its scale and decay
+        are fitted to measured lateral-wall lengths."""
         return Spiral(
             c=p("lateral_wall_spiral_scale"),
             b=p("lateral_wall_spiral_decay"),

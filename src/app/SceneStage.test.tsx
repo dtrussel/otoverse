@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import { lazy, useEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SceneStage, type SceneProps } from './SceneStage'
+import type { SceneProps } from '../scene/sceneProps'
+import { SceneStage } from './SceneStage'
 
 /** A scene whose code arrives, and whose model is then shown, when the test says so. */
 function controlledScene() {
@@ -32,7 +33,7 @@ describe('the 3D view while it loads', () => {
 
   it('says it is loading until the model shows, not only until the code arrives', async () => {
     const { Scene, codeArrives, modelShows } = controlledScene()
-    render(<SceneStage Scene={Scene} />)
+    render(<SceneStage Scene={Scene} layout="wide" />)
     expect(screen.getByRole('status').textContent).toMatch(/loading the 3D model/i)
     await codeArrives()
     expect(screen.getByTestId('scene')).toBeTruthy()
@@ -44,7 +45,7 @@ describe('the 3D view while it loads', () => {
   it('announces a failure and offers to reload', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { Scene, codeFails } = controlledScene()
-    render(<SceneStage Scene={Scene} />)
+    render(<SceneStage Scene={Scene} layout="wide" />)
     await codeFails()
     expect(screen.getByRole('alert').textContent).toMatch(/3D model could not be shown/i)
     expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()

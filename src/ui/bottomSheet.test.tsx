@@ -75,6 +75,22 @@ describe('bottom sheet', () => {
     expect(screen.getByRole('complementary', { name: 'Scala tympani details' })).toBeTruthy()
   })
 
+  it('opens the details again when the selected structure is tapped again in the scene', () => {
+    renderSheet()
+    fireEvent.click(button('scene label'))
+    fireEvent.click(button('Details: Modiolus'))
+    expect(expanded('Details: Modiolus')).toBe('false')
+    fireEvent.click(button('scene label'))
+    expect(expanded('Details: Modiolus')).toBe('true')
+  })
+
+  it('leaves the text about the model open on a tap beside the model', () => {
+    renderSheet()
+    fireEvent.click(button('About'))
+    fireEvent.click(button('scene background'))
+    expect(expanded('About')).toBe('true')
+  })
+
   it('closes on Escape, handing the focus inside it back to the button of its panel', () => {
     renderSheet()
     fireEvent.click(button('Structures'))

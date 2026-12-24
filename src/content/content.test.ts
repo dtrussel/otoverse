@@ -104,6 +104,14 @@ describe('cochlea content', () => {
     )
   })
 
+  it("quotes the round window's fitted size as the generated model has it", () => {
+    const long = manifestDerived('roundWindowLongAxisFittedToModel_mm')
+    const short = manifestDerived('roundWindowShortAxisFittedToModel_mm')
+    expect(COCHLEA_STRUCTURES['round-window'].geometry.note).toContain(
+      `its size, about ${long} × ${short} mm`,
+    )
+  })
+
   it('restores deep links written before a structure was added unchanged', () => {
     // Links only record differences from the defaults: a new structure keeps its default.
     const links = [

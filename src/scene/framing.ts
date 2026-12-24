@@ -1,12 +1,12 @@
-/** Below this width (px) the panels are in a bottom sheet instead of beside the model. */
-const SIDE_PANELS_MIN_WIDTH = 768
+import type { Insets, Layout } from '../domain/layout'
+
 /** Width of the picture that a phone shows, in units of its height at the view's own distance. */
 const NARROW_WIDTH_SHOWN = 1.1
 
-/** Heights (px) at the top and bottom edge of the viewport that controls cover. */
-export interface Insets {
-  top: number
-  bottom: number
+interface Viewport {
+  width: number
+  height: number
+  layout: Layout
 }
 
 /**
@@ -17,9 +17,43 @@ export interface Insets {
  * little more than a 1440 × 900 window shows between its panels (about 850 px, 0.94 of its
  * height), which leaves room for the labels.
  */
-export function viewDistanceScale({ width, height }: { width: number; height: number }): number {
-  if (width >= SIDE_PANELS_MIN_WIDTH) return Math.max(1, 1440 / width)
+export function viewDistanceScale({ width, height, layout }: Viewport): number {
+  if (layout === 'wide') return Math.max(1, 1440 / width)
   return Math.max(1, (NARROW_WIDTH_SHOWN * height) / Math.max(width, 1))
+}
+
+/**
+ * How far from a structure of a given size (`span`, mm) the camera stands to focus on it. In the
+ * narrow layout it moves back as for a view, or further where the controls leave less height
+ * than width.
+ */
+export function focusDistance(
+  span: number,
+  { insets, ...viewport }: Viewport & { insets: Insets | null },
+): number {
+  const distance = Math.min(22, Math.max(6, span * 1.6))
+  if (viewport.layout === 'wide') return distance
+  const free = viewport.height - (insets ? insets.top + insets.bottom : 0)
+  return distance * Math.max(viewDistanceScale(viewport), viewport.height / Math.max(free, 1))
+}
+
+type Point = readonly [number, number, number]
+
+/**
+ * What the camera looks at to focus on a structure: its label's anchor, which can lie at its
+ * edge. In the narrow layout, which has no room to spare on the far side, its middle.
+ */
+export function focusTarget({
+  bounds: { min, max },
+  anchor,
+  layout,
+}: {
+  bounds: { min: Point; max: Point }
+  anchor: Point
+  layout: Layout
+}): Point {
+  if (layout === 'wide') return anchor
+  return [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]
 }
 
 /** How far up (px) to move the picture, so that the model is centred between the covered edges. */

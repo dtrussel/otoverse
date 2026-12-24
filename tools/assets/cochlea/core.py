@@ -263,7 +263,7 @@ class Modiolus:
         # The grid's own order already winds every triangle outwards (round the axis, then up), and
         # alike. Winding each by an outward hint instead would flip some where a sharp edge of the
         # core runs across the rings.
-        tris, _ = _grid_strip(index, lambda j, i: None)
+        tris, _ = _grid_strip(index)
         positions = np.vstack(pos)
         strip = np.asarray(tris, dtype=np.int64)
         normals = _vertex_normals(positions, strip)

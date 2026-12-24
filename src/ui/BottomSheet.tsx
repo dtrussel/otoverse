@@ -56,11 +56,12 @@ function PanelButton({
  * content back to that button.
  */
 export function BottomSheet() {
-  const { selected } = useExplorer()
+  const { selected, selections } = useExplorer()
   const [open, setOpen] = useState(() => initialPanel(selected))
-  const [lastSelected, setLastSelected] = useState(selected)
-  if (selected !== lastSelected) {
-    setLastSelected(selected)
+  // Choosing the selected structure again counts too: its details may have been closed since.
+  const [last, setLast] = useState({ selected, selections })
+  if (selected !== last.selected || selections !== last.selections) {
+    setLast({ selected, selections })
     setOpen(panelAfterSelection(open, selected))
   }
 

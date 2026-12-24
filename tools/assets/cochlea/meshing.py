@@ -4,6 +4,7 @@ and the deterministic surface relief for outer surfaces."""
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -81,19 +82,23 @@ def _ear_clip(poly: np.ndarray) -> list[tuple[int, int, int]]:
     return tris
 
 
-def _grid_strip(index: np.ndarray, hint) -> tuple[list[tuple[int, int, int]], list[np.ndarray]]:
+def _grid_strip(
+    index: np.ndarray, hint: Callable[[int, int], np.ndarray] | None = None
+) -> tuple[list[tuple[int, int, int]], list[np.ndarray]]:
     """Two triangles per cell of a grid of vertex ids (``index[j, i]``; rows are the outer steps,
     columns the inner ones), without the degenerate ones where vertices are shared, and the
-    outward hint ``hint(j, i)`` of each triangle's cell. Wind them with ``_orient``."""
+    outward hint ``hint(j, i)`` of each triangle's cell, to wind them with ``_orient``. Without
+    ``hint`` there are no hints: the triangles keep the grid's own order."""
     tris, hints = [], []
     for j in range(index.shape[0] - 1):
         for i in range(index.shape[1] - 1):
             a, b, c, d = index[j, i], index[j, i + 1], index[j + 1, i], index[j + 1, i + 1]
-            h = hint(j, i)
+            h = hint(j, i) if hint else None
             for tri in ((a, c, b), (b, c, d)):
                 if len(set(tri)) == 3:
                     tris.append(tri)
-                    hints.append(h)
+                    if h is not None:
+                        hints.append(h)
     return tris, hints
 
 

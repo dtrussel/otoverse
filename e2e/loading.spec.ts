@@ -1,14 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { expectNoViolations } from './axe'
 import { openStructures } from './narrow'
-
-/** The scene's own chunk (three.js and src/scene), split from the initial bundle. */
-const SCENE_CHUNK = /\/assets\/Viewer-[^/]+\.js$/
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze()
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' '))}`)).toEqual([])
-}
+import { SCENE_CHUNK } from './scene'
 
 test('shows the panels first, and says the model is loading until it shows', async ({ page }) => {
   let release = () => {}
@@ -23,7 +16,7 @@ test('shows the panels first, and says the model is loading until it shows', asy
   const loading = page.getByRole('status').filter({ hasText: 'Loading the 3D model' })
   await expect(loading).toBeVisible()
   await expect(page.locator('canvas')).toHaveCount(0)
-  await expectAccessible(page)
+  await expectNoViolations(page)
 
   // The panels already work, and the scene takes over what was chosen meanwhile.
   await openStructures(page)
@@ -36,6 +29,38 @@ test('shows the panels first, and says the model is loading until it shows', asy
   await expect(loading).toHaveCount(0)
 })
 
+test('shows the view chosen last while the scene was loading, not a focus asked for before', async ({
+  page,
+}) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(SCENE_CHUNK, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/#v=1&sel=round-window')
+  await page.getByRole('button', { name: 'Focus', exact: true }).click()
+  const views = page.getByRole('navigation', { name: 'Camera views' })
+  await views.getByRole('button', { name: 'Apical' }).click()
+  release()
+  const label = page.getByRole('button', { name: 'Select Modiolus' })
+  const place = async () => {
+    const box = await label.boundingBox()
+    return box && [Math.round(box.x), Math.round(box.y)]
+  }
+  await expect(label).toBeVisible()
+  await expect.poll(place).not.toBeNull()
+  const shown = await place()
+
+  await page.unroute(SCENE_CHUNK)
+  await page.goto('/#v=1&sel=round-window&view=apical')
+  await page.reload()
+  await expect(label).toBeVisible()
+  await expect.poll(place).toEqual(shown)
+})
+
 for (const [what, url] of [
   ['code', SCENE_CHUNK],
   ['model', /\/models\/cochlea\.glb$/],
@@ -46,7 +71,7 @@ for (const [what, url] of [
     await page.route(url, (route) => route.abort())
     await page.goto('/')
     await expect(page.getByRole('alert')).toContainText('The 3D model could not be shown')
-    await expectAccessible(page)
+    await expectNoViolations(page)
     await openStructures(page)
     await page.getByRole('button', { name: 'Hide Scala vestibuli' }).click()
 

@@ -17,7 +17,7 @@ information panel; tonotopy overlay; tests; CI; Pages deployment.
 2. ✅ **Verify references in full text** (#2). Confirm author lists and exact values, and replace
    PubMed search links with DOIs.
 3. ✅ **Basal hook and round window orientation** (#3). Model the hook region and a realistic window
-   orientation. The void under the hook is filled (#32); its blunt end tapers to a point
+   orientation. The void under the hook is filled (#32); it tapers to a small blunt end
    (#35, illustrative).
 4. ✅ **Variable cross-sections** (#24). Vary the scala tympani and scala vestibuli sections along the
    spiral, using literature profiles.

@@ -120,4 +120,40 @@ describe('viewerReducer', () => {
     expect(two.viewRequest.nonce).toBeGreaterThan(one.viewRequest.nonce)
     expect(one.viewRequest.nonce).toBeGreaterThan(initial().viewRequest.nonce)
   })
+
+  it('forgets a focus request once a view is asked for, so that a scene still loading shows the view', () => {
+    const focused = viewerReducer(initial(), { type: 'focus', id: 'a' })
+    expect(focused.focusRequest?.id).toBe('a')
+    for (const later of [
+      { type: 'requestView', view: 'apical' },
+      { type: 'toggleSection', view: 'section' },
+      { type: 'restoreLink', hash: '#v=1&view=basal' },
+    ] as const) {
+      expect(viewerReducer(focused, later).focusRequest).toBeNull()
+    }
+  })
+
+  it('keeps the focus request when the section is toggled without asking for a view', () => {
+    const focused = viewerReducer(initial(), { type: 'focus', id: 'a' })
+    const on = viewerReducer(focused, { type: 'toggleSection' })
+    expect(on.focusRequest).toBe(focused.focusRequest)
+    const off = viewerReducer(on, { type: 'toggleSection', view: 'section' })
+    expect(off.focusRequest).toBe(focused.focusRequest)
+  })
+
+  it('issues a fresh focus request after a view, even for the same structure', () => {
+    const one = viewerReducer(initial(), { type: 'focus', id: 'a' })
+    const view = viewerReducer(one, { type: 'requestView', view: 'apical' })
+    const two = viewerReducer(view, { type: 'focus', id: 'a' })
+    expect(two.focusRequest?.id).toBe('a')
+    expect(two.focusRequest).not.toBe(one.focusRequest)
+  })
+
+  it('tells each choice of a structure apart, also of the one already selected', () => {
+    const one = viewerReducer(initial(), { type: 'select', id: 'a' })
+    const two = viewerReducer(one, { type: 'select', id: 'a' })
+    expect(two.selected).toBe('a')
+    expect(two.selections).toBeGreaterThan(one.selections)
+    expect(viewerReducer(two, { type: 'select', id: null }).selections).toBe(two.selections)
+  })
 })

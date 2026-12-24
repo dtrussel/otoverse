@@ -1,17 +1,21 @@
 import { CameraControls } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { PerspectiveCamera } from 'three'
+import { PerspectiveCamera, Spherical } from 'three'
 import { useExplorer } from '../app/explorerStore'
 import { manifestStructure } from '../content/manifest'
 import { labelAnchor } from '../content/section'
 import { CAMERA_VIEWS } from '../content/views'
-import { viewDistanceScale, viewShift, type Insets } from './framing'
+import { focusDistance, focusTarget, viewDistanceScale, viewShift } from './framing'
 import { cameraTransition } from './motionPolicy'
+import type { SceneProps } from './sceneProps'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
+/** Furthest (mm) the camera can go, where a view stands at its own distance. */
+const MAX_DISTANCE = 60
+
 /** Orbit / pan / zoom with smooth transitions to predefined views (jumps under reduced motion). */
-export function CameraRig({ insets }: { insets: Insets | null }) {
+export function CameraRig({ layout, insets }: Pick<SceneProps, 'layout' | 'insets'>) {
   const controls = useRef<CameraControls>(null)
   const { viewRequest, focusRequest, showSection } = useExplorer()
   const { width, height } = useThree((s) => s.size)
@@ -22,7 +26,7 @@ export function CameraRig({ insets }: { insets: Insets | null }) {
   const animate = useEffectEvent(
     (initial: boolean) => cameraTransition({ reducedMotion, initial }) === 'animate',
   )
-  const zoomOut = viewDistanceScale({ width, height })
+  const zoomOut = viewDistanceScale({ width, height, layout })
 
   // Shifts the picture rather than the camera: orbiting still turns around the target, and the
   // views keep their meaning.
@@ -36,8 +40,20 @@ export function CameraRig({ insets }: { insets: Insets | null }) {
     invalidate()
   }, [camera, width, height, shift, invalidate])
 
-  // An effect event reads the latest width without re-running on resize,
-  // so resizing the window never discards the user's own orbit.
+  // A resized or rotated window keeps the framing: only the distance follows, not the direction
+  // or the target, so the user's own orbit stays. Before the views' effect, which then wins.
+  const framedFor = useRef(zoomOut)
+  useEffect(() => {
+    const ratio = zoomOut / framedFor.current
+    framedFor.current = zoomOut
+    if (ratio === 1 || !controls.current) return
+    // Where a flight under way is heading, not where it is.
+    const { radius } = controls.current.getSpherical(new Spherical(), true)
+    void controls.current.dollyTo(radius * ratio, false)
+    invalidate()
+  }, [zoomOut, invalidate])
+
+  // An effect event reads the latest scale without re-running on resize.
   const goToView = useEffectEvent((request: typeof viewRequest) => {
     const { position, target } = CAMERA_VIEWS[request.view]
     const [px, py, pz] = position
@@ -56,16 +72,20 @@ export function CameraRig({ insets }: { insets: Insets | null }) {
 
   useEffect(() => goToView(viewRequest), [viewRequest])
 
-  const anchorOf = useEffectEvent((id: string) => labelAnchor(id, showSection))
+  const focusOn = useEffectEvent((id: string) => {
+    const { bounds } = manifestStructure(id)
+    const { min, max } = bounds
+    const span = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2])
+    const target = focusTarget({ bounds, anchor: labelAnchor(id, showSection), layout })
+    void controls.current?.moveTo(...target, animate(false))
+    void controls.current?.dollyTo(
+      focusDistance(span, { width, height, layout, insets }),
+      animate(false),
+    )
+  })
 
   useEffect(() => {
-    if (!focusRequest || !controls.current) return
-    const { min, max } = manifestStructure(focusRequest.id).bounds
-    const c = controls.current
-    const span = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2])
-    const anchor = anchorOf(focusRequest.id)
-    void c.moveTo(...anchor, animate(false))
-    void c.dollyTo(Math.min(22, Math.max(6, span * 1.6)), animate(false))
+    if (focusRequest) focusOn(focusRequest.id)
   }, [focusRequest])
 
   return (
@@ -73,7 +93,8 @@ export function CameraRig({ insets }: { insets: Insets | null }) {
       ref={controls}
       makeDefault
       minDistance={1.5}
-      maxDistance={60}
+      // Scaled like the distance itself, so that resizing there and back ends where it began.
+      maxDistance={MAX_DISTANCE * zoomOut}
       smoothTime={0.45}
       draggingSmoothTime={0.12}
     />
