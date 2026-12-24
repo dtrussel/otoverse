@@ -2,6 +2,7 @@ import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { addAfterEffect, Canvas, useFrame, useThree } from '@react-three/fiber'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
+import type { SceneProps } from '../app/SceneStage'
 import { COCHLEA_STRUCTURE_IDS } from '../content/cochleaStructures'
 import { CameraRig } from './CameraRig'
 import { CochleaModel } from './CochleaModel'
@@ -153,7 +154,13 @@ function OptionalEffects({ software }: { software: boolean }) {
   )
 }
 
-export function Viewer() {
+/** Mounted beside the model, so it reports once the model has loaded. */
+function Ready({ onReady }: SceneProps) {
+  useEffect(onReady, [onReady])
+  return null
+}
+
+export function Viewer({ onReady }: SceneProps) {
   const dispatch = useExplorerDispatch()
   // A software rasterizer spends seconds on a frame: no multisampling and no post-processing
   // there, the costliest parts of a frame after the model itself. A deliberate plainer look on
@@ -184,6 +191,7 @@ export function Viewer() {
         <StructureLabels />
         {/* Mounted with the model, so that its first frame already holds it. */}
         <GroundShadow />
+        <Ready onReady={onReady} />
       </Suspense>
       <CameraRig />
       <OptionalEffects software={software} />

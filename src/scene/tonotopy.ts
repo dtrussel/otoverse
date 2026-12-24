@@ -1,17 +1,9 @@
 import { Color } from 'three'
 import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
+import { TONOTOPY_STOPS } from '../content/tonotopyScale'
 import { frequencyFromBase, greenwoodFrequency } from '../domain/greenwood'
 
-/** Perceptually ordered stops (low → high frequency). */
-const STOPS: Color[] = [
-  '#3b2a6b',
-  '#2f5fa8',
-  '#1f9e9a',
-  '#7cc45a',
-  '#f2c84b',
-  '#f07a3a',
-  '#d63a4a',
-].map((c) => new Color(c))
+const STOPS = TONOTOPY_STOPS.map((c) => new Color(c))
 
 const LOG_MIN = Math.log10(greenwoodFrequency(0))
 const LOG_MAX = Math.log10(greenwoodFrequency(1))
@@ -24,9 +16,6 @@ export function frequencyColor(hz: number, target = new Color()): Color {
   const [from, to] = STOPS.slice(i, i + 2) as [Color, Color]
   return target.copy(from).lerp(to, scaled - i)
 }
-
-/** CSS gradient matching frequencyColor, low → high. */
-export const TONOTOPY_GRADIENT = `linear-gradient(90deg, ${STOPS.map((c) => `#${c.getHexString()}`).join(', ')})`
 
 /** Vertex colours for a mesh whose uv.x is the fraction along the partition from the base. */
 export function tonotopicColors(uvX: readonly number[]): Float32Array {

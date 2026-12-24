@@ -5,8 +5,8 @@ import {
   useExplorer,
   useExplorerDispatch,
 } from '../app/explorerStore'
+import { TONOTOPY_GRADIENT } from '../content/tonotopyScale'
 import { greenwoodFrequency, formatFrequency } from '../domain/greenwood'
-import { TONOTOPY_GRADIENT } from '../scene/tonotopy'
 import { LinkIcon } from './icons'
 
 function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {

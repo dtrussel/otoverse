@@ -175,7 +175,7 @@ Runtime: React, three.js, `@react-three/fiber`, `@react-three/drei`,
 `@react-three/postprocessing` and its peer `postprocessing` (the effect passes it wraps; it must
 be installed alongside it). The GLB is decoded with three's own `MeshoptDecoder`. Development
 only: `meshoptimizer` (the asset post-step, ADR-0005), Vite, TypeScript, Vitest, Playwright,
-`@axe-core/playwright`,
+`@axe-core/playwright`, `@lhci/cli` (Lighthouse in CI),
 ESLint and Prettier. Ask before adding a runtime dependency (AGENTS.md).
 
 ## Performance budget
@@ -187,12 +187,41 @@ first render ≤ 3 s on broadband.
 | --------------------------- | -------------------------------------- | -------------------------------------- |
 | `cochlea.glb`               | 5.16 MB raw, 3.31 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
 | Before compression          | 10.33 MB raw, 5.30 MB gzipped          | generator output (manifest `asset`)    |
-| Main JS chunk               | 1.45 MB raw, 0.40 MB gzipped           | `npm run build`                        |
-| Effects chunk (lazy)        | 0.40 MB raw, 0.19 MB gzipped           | `npm run build`                        |
+| Initial JS                  | 0.313 MB raw, 0.098 MB gzipped         | `npm run perf:payload`, enforced in CI |
+| Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build       |
+| Scene chunk (lazy)          | 1.144 MB raw, 0.307 MB gzipped         | `npm run build`                        |
+| Effects chunk (lazy)        | 0.400 MB raw, 0.188 MB gzipped         | `npm run build`                        |
+| Shell first paint, slow 4G  | 1.85 s (3.51 s before code-splitting)  | Lighthouse, enforced in CI, see below  |
 | Frame rate, target hardware | **pending**: not measured yet          | manual, see below                      |
 | First render on broadband   | **pending**: not measured yet          | manual, see below                      |
 
-Sizes are decimal megabytes (10⁶ bytes), gzip level 9, measured at generator version 0.11.1.
+Sizes are decimal megabytes (10⁶ bytes), gzip level 9. The GLB was measured at generator version
+0.11.1, the JavaScript and the first paint on 2026-12-24.
+
+**Code splitting.** `App` loads `scene/Viewer` (three.js, R3F, drei and everything in `scene/`
+that uses them) with a dynamic import, so the page and its panels show, and work, before the 3D
+code arrives. `app/SceneStage.tsx` stands in for it: a `status` message until the model is in the
+scene, and an `alert` with a reload button if the code, the model or WebGL fails, while the panels
+keep working. Nothing in `ui/`, `content/`, `domain/` or `app/` may import three.js, directly or
+through a scene module (the tonotopy colours are therefore in `content/tonotopyScale.ts`).
+
+**Gates in CI** (dev dependency: `@lhci/cli`, which runs Lighthouse several times and asserts on
+the median):
+
+- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 97.9 kB measured, 12 %
+  headroom). `tools/perf/initial_payload.mjs` counts the scripts `index.html` loads or preloads
+  and everything they import statically. A static import of three.js anywhere in the shell, or a
+  preload of the scene chunk, breaks it.
+- **First and Largest Contentful Paint ≤ 2.5 s** (`npm run perf:lighthouse`, `lighthouserc.json`),
+  median of 5 runs on Lighthouse's slow 4G profile (1.85 s measured in the agent container, 35 %
+  headroom for slower CI runners; the build before code-splitting takes 3.51 s and fails). Both
+  are paints of the page shell, **not** of the model. The throttling is applied (`devtools`), not
+  simulated: Lighthouse's default simulation gave the same first paint (about 0.78 s) with and
+  without code-splitting, so it could not catch a regression. The CPU is not slowed, which would
+  add the runner's own noise.
+- **Left out:** the performance score, Total Blocking Time, Time to Interactive and Speed Index.
+  They include the scene's first frames, which CI draws in software WebGL, so they measure
+  SwiftShader and the runner (Total Blocking Time varied twofold between five local runs).
 
 **Pending:** the frame-rate and first-render targets of spec #17 (#23, #26) are not verified.
 They can only be measured on real devices; CI and the agent containers
@@ -213,6 +242,8 @@ browser and result in this table.
 | Panels (no WebGL)           | Vitest + Testing Library                             | `src/ui/*.test.tsx`      |
 | User flows, real WebGL      | Playwright (desktop + tablet viewports, SwiftShader) | `e2e/`                   |
 | Accessibility (axe)         | Playwright + `@axe-core/playwright`                  | `e2e/a11y.spec.ts`       |
+| Initial JS budget           | Node script on `dist/`, with Vitest tests            | `tools/perf/`            |
+| First paint budget          | Lighthouse CI                                        | `lighthouserc.json`      |
 
 Selection highlighting on a textured cut face is checked in two halves: the E2E tests select
 structures by clicking their cut faces (the details panel opens), and the unit tests of
