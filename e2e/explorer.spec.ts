@@ -331,9 +331,12 @@ test('frames the organ of Corti in the Section close-up, and a link restores it'
     '0.2',
   )
 
-  // A link to the close-up opens it again, section on, labels shown.
+  // A link to the close-up opens it again, section on, labels shown. The first page is closed, so
+  // that it does not take the software renderer's time from the second.
+  const link = page.url()
   const other = await context.newPage()
-  await other.goto(page.url())
+  await page.close()
+  await other.goto(link)
   await expect(
     other
       .getByRole('navigation', { name: 'Camera views' })

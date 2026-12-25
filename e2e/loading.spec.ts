@@ -40,20 +40,27 @@ test('shows the view chosen last while the scene was loading, not a focus asked 
     await held
     await route.continue()
   })
-  await page.goto('/#v=1&sel=round-window')
-  await page.getByRole('button', { name: 'Focus', exact: true }).click()
-  const views = page.getByRole('navigation', { name: 'Camera views' })
-  await views.getByRole('button', { name: 'Apical' }).click()
-  release()
   const label = page.getByRole('button', { name: 'Select Modiolus' })
   const place = async () => {
     const box = await label.boundingBox()
     return box && [Math.round(box.x), Math.round(box.y)]
   }
+  await page.goto('/#v=1&sel=round-window')
+  await page.getByRole('button', { name: 'Focus', exact: true }).click()
+  const views = page.getByRole('navigation', { name: 'Camera views' })
+  await views.getByRole('button', { name: 'Apical' }).click()
+  release()
   await expect(label).toBeVisible()
-  await expect.poll(place).not.toBeNull()
-  const shown = await place()
+  // The camera flies there: at rest once two readings, half a second apart, agree.
+  let shown: Awaited<ReturnType<typeof place>> = null
+  await expect(async () => {
+    shown = await place()
+    await page.waitForTimeout(500)
+    expect(shown).not.toBeNull()
+    expect(await place()).toEqual(shown)
+  }).toPass({ timeout: 30_000 })
 
+  // A link opens the view at once, without a flight.
   await page.unroute(SCENE_CHUNK)
   await page.goto('/#v=1&sel=round-window&view=apical')
   await page.reload()

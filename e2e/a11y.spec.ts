@@ -109,12 +109,18 @@ test.describe('with reduced motion', () => {
         (b) => b.textContent === 'Apical',
       )
       if (!(label && apical instanceof HTMLElement)) throw new Error('no label or Apical button')
-      apical.click()
-      const seen: string[] = []
-      for (let i = 0; i < 20; i++) {
-        await new Promise(requestAnimationFrame)
+      const place = () => {
         const r = label.getBoundingClientRect()
-        seen.push(`${r.x.toFixed(1)},${r.y.toFixed(1)}`)
+        return `${r.x.toFixed(1)},${r.y.toFixed(1)}`
+      }
+      const seen = [place()]
+      apical.click()
+      // A slow renderer can take many frames to draw the first move: 20 frames from there on.
+      const deadline = performance.now() + 15_000
+      for (let after = 0; after < 20 && performance.now() < deadline;) {
+        await new Promise(requestAnimationFrame)
+        seen.push(place())
+        if (seen.at(-1) !== seen[0]) after++
       }
       return seen
     })
