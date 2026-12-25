@@ -4,11 +4,12 @@ and the deterministic surface relief for outer surfaces."""
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
 
-from .canal import profile_points
+from .canal import basilar_membrane_midline, close_at_hook_tip, hook_start, profile_points
 from .params import ANGULAR_STEP_DEG, p
 from .spiral import Spiral
 
@@ -81,33 +82,33 @@ def _ear_clip(poly: np.ndarray) -> list[tuple[int, int, int]]:
     return tris
 
 
-def _grid_strip(index: np.ndarray, hint) -> tuple[list[tuple[int, int, int]], list[np.ndarray]]:
+def _grid_strip(
+    index: np.ndarray, hint: Callable[[int, int], np.ndarray] | None = None
+) -> tuple[list[tuple[int, int, int]], list[np.ndarray]]:
     """Two triangles per cell of a grid of vertex ids (``index[j, i]``; rows are the outer steps,
     columns the inner ones), without the degenerate ones where vertices are shared, and the
-    outward hint ``hint(j, i)`` of each triangle's cell. Wind them with ``_orient``."""
+    outward hint ``hint(j, i)`` of each triangle's cell, to wind them with ``_orient``. Without
+    ``hint`` there are no hints: the triangles keep the grid's own order."""
     tris, hints = [], []
     for j in range(index.shape[0] - 1):
         for i in range(index.shape[1] - 1):
             a, b, c, d = index[j, i], index[j, i + 1], index[j + 1, i], index[j + 1, i + 1]
-            h = hint(j, i)
+            h = hint(j, i) if hint else None
             for tri in ((a, c, b), (b, c, d)):
                 if len(set(tri)) == 3:
                     tris.append(tri)
-                    hints.append(h)
+                    if h is not None:
+                        hints.append(h)
     return tris, hints
 
 
-# Where _centre_length measures from (deg): basal to the hook's tip.
-CENTRE_LENGTH_ORIGIN_DEG = -90.0
-
-
-def _centre_length(spiral: Spiral, ts: np.ndarray) -> np.ndarray:
-    """Length of the canal's centre line from a fixed point basal to the hook's tip to each angle
-    in ts (mm): only differences between two such lengths mean anything."""
-    fine = np.radians(np.arange(CENTRE_LENGTH_ORIGIN_DEG, math.degrees(float(np.max(ts))) + 0.25, 0.25))
-    centers = np.array([spiral.point(t, 0.0, 0.0) for t in fine])
-    length = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(centers, axis=0), axis=1))])
-    return np.interp(ts, fine, length)
+def _membrane_fraction(spiral: Spiral, ts: np.ndarray, span: tuple[float, float]) -> np.ndarray:
+    """How far through a span of angles each angle in ts lies (0 to 1), by length along the middle
+    of the basilar membrane."""
+    fine = np.linspace(*span, int(math.ceil(math.degrees(span[1] - span[0]) / 0.25)) + 1)
+    middle = basilar_membrane_midline(spiral, fine)
+    length = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(middle, axis=0), axis=1))])
+    return np.interp(ts, fine, length / length[-1])
 
 
 def sweep(
@@ -121,12 +122,13 @@ def sweep(
     start_angles: tuple[float, ...] | None = None,
     fine_until: float | None = None,
     fine_step_deg: float | None = None,
+    first_rings: np.ndarray | None = None,
 ) -> Geometry:
     """Sweep a (possibly angle-dependent) profile along the spiral from t0 to t1.
 
     uv.x is the fraction of the way along the sweep, by the length of the canal's centre line;
-    with ``uv_span`` (angles), the fraction of the way through that span instead, so a structure
-    swept over part of another's stretch shares its uv.x at each angle.
+    with ``uv_span`` (angles), the fraction of the way through that span by length along the
+    middle of the basilar membrane instead: for the structures that carry the tonotopic map.
 
     With ``start_angles`` (one per point of the profile, none past t0), each point starts at its
     own angle and the points come together at t0 over the first rings: an oblique start, its cap
@@ -134,7 +136,10 @@ def sweep(
 
     With ``fine_until`` (an angle in radians, like t0 and t1) and ``fine_step_deg`` (degrees, like
     ``step_deg``), the rings from t0 to that angle are that step apart: for a stretch where the
-    profile changes fast."""
+    profile changes fast.
+
+    With ``first_rings`` (angles, from t0 on), those rings stand in for the regular ones up to the
+    last of them; the regular ones beyond it stay where they are."""
 
     def rings(a: float, b: float, step: float) -> np.ndarray:
         return np.linspace(a, b, max(2, int(math.ceil(math.degrees(b - a) / step)) + 1))
@@ -147,6 +152,8 @@ def sweep(
         if not (t0 < fine_until < t1):
             raise ValueError("the fine stretch must end inside the sweep")
         ts = np.concatenate([rings(t0, fine_until, fine_step_deg), rings(fine_until, t1, step_deg)[1:]])
+    if first_rings is not None:
+        ts = np.concatenate([first_rings, ts[ts > first_rings[-1] + 1e-9]])
     steps = len(ts)
     profiles = [profile_fn(spiral, t) for t in ts]
     seg_sizes = [len(seg) for seg in profiles[0]]
@@ -175,8 +182,7 @@ def sweep(
         arclen = np.concatenate([[0.0], np.cumsum(seglen)])
         along = arclen / arclen[-1]
     else:
-        lo, hi = _centre_length(spiral, np.array(uv_span))
-        along = np.clip((_centre_length(spiral, ts) - lo) / (hi - lo), 0.0, 1.0)
+        along = _membrane_fraction(spiral, ts, uv_span)
 
     pos = np.zeros((steps * ring, 3))
     uvs = np.zeros((steps * ring, 2))
@@ -257,6 +263,20 @@ def sweep(
     # Caps get flat normals (their own vertices); strips get smooth normals.
     normals = _vertex_normals(positions, indices)
     return Geometry(positions, normals, np.vstack(all_uv), indices.reshape(-1))
+
+
+# Rings this far apart where the canal closes at the hook's tip (deg).
+HOOK_TIP_STEP_DEG = 1.0
+
+
+def sweep_from_hook(spiral: Spiral, profile_fn, t0: float, t1: float, **options) -> Geometry:
+    """A sweep that starts at the hook's tip, or in its taper, and closes with the canal there
+    (close_at_hook_tip). In the taper every structure has its rings at the same angles, so
+    neighbours a contact gap apart are faceted alike and stay apart."""
+    tip = hook_start(spiral)
+    grid = tip + np.radians(np.arange(0.0, p("hook_tip_taper") + 1e-9, HOOK_TIP_STEP_DEG))
+    grid = grid[grid > t0 + 1e-9]
+    return sweep(spiral, close_at_hook_tip(profile_fn), t0, t1, first_rings=np.concatenate([[t0], grid]), **options)
 
 
 def slab(ring: np.ndarray, normal: np.ndarray, offset: float, thickness: float) -> Geometry:

@@ -1,8 +1,6 @@
-"""Generator parameters: every value tagged ``sourced`` (a cited literature value, or one we
-derived from cited values by a stated calculation, such as a fit, which its note names as ours),
-``qualitative`` (a well-established trend, magnitude chosen by us) or ``illustrative`` (chosen
-for a plausible, legible visual), and the quantities that vary along the spiral (keyframes).
-Do not present illustrative values as anatomy."""
+"""Generator parameters, and the quantities that vary along the spiral (keyframes): every value
+tagged ``sourced``, ``qualitative`` or ``illustrative``. What each tag means is defined in one
+place, docs/science/cochlea-model.md (Parameters). Do not present illustrative values as anatomy."""
 
 from __future__ import annotations
 
@@ -14,34 +12,42 @@ from dataclasses import dataclass
 class Param:
     value: float
     unit: str
-    status: str  # "sourced" (cited, or derived by us from cited values) | "qualitative" | "illustrative"
+    status: str  # "sourced" | "qualitative" | "illustrative" (see the module docstring)
     note: str
 
 
 PARAMETERS: dict[str, Param] = {
     "lateral_wall_spiral_scale": Param(
-        4.96,
+        4.242,
         "mm",
-        "sourced",
-        "Scale c of the lateral wall's logarithmic spiral R = c exp(-b t): its radius at the round "
-        "window (0 deg). Fitted by us, with lateral_wall_spiral_decay, to sourced means (Agrawal "
-        "et al. 2026, Table 2): a least-squares fit to the mean lengths of the lateral wall from "
-        "0 deg to 180, 360, 540 and 720 deg in 100 human bones (13.76, 22.80, 29.43, 35.08 mm), "
-        "measured along the model's own lateral wall, its rise included; rms misfit 0.33 mm, "
-        "every length within 0.6 SD. Not a published value. It replaces the distance A (9.23 mm, Escude et al. 2006) as the spiral's "
-        "scale: A runs from the round window's centre, which need not lie on the lateral wall's "
-        "spiral, so R(0) + R(180) = 8.52 mm here.",
+        "qualitative",
+        "Scale c of the lateral wall's spiral R = limit + c exp(-b t), t in radians from the round "
+        "window (0 deg), where R = 5.24 mm. Fitted by us, not a published value: with "
+        "lateral_wall_spiral_decay, and given lateral_wall_spiral_limit, it is the least-squares fit "
+        "to the mean lengths of the lateral wall from 0 deg to 180, 360, 540 and 720 deg in 100 human "
+        "bones (13.76, 22.80, 29.43, 35.08 mm; Agrawal et al. 2026, Table 2), measured along the "
+        "model's own lateral wall, its rise included; rms misfit 0.16 mm, every length within 0.3 SD. "
+        "That agreement is by construction, not a check of the model.",
     ),
     "lateral_wall_spiral_decay": Param(
-        0.1056,
+        0.1698,
         "1/rad",
-        "sourced",
-        "Decay b of the lateral wall's logarithmic spiral: fitted by us to sourced means (Agrawal "
-        "et al. 2026, Table 2), in the same least-squares fit as lateral_wall_spiral_scale. Not a "
-        "published value. With the angular length it "
-        "sets the apex's radius (a derived value in the manifest). A single logarithmic spiral "
-        "tightens too fast apically: the measured radius shrinks less per half-turn beyond 360 deg "
-        "(a known limitation, docs/science/cochlea-model.md).",
+        "qualitative",
+        "Decay b of the lateral wall's spiral towards its limit: fitted by us, not a published "
+        "value, in the same least-squares fit as lateral_wall_spiral_scale.",
+    ),
+    "lateral_wall_spiral_limit": Param(
+        1.0,
+        "mm",
+        "illustrative",
+        "Radius the lateral wall's spiral tends to as it winds on, so the apical turn tightens less "
+        "than in a logarithmic spiral (limit 0), as the measured lengths ask (Agrawal et al. 2026, "
+        "Table 2). Chosen by us, not measured: large enough for the basilar membrane's relative "
+        "positions and the canal's width at 720 deg to lie in their published ranges, small enough "
+        "for the turns to keep bone between them within the measured cochlear height. Left free, the "
+        "fit of the lengths would put it at 1.43 mm, where the model's turns collide. Beyond 720 deg "
+        "no length pins the radius (1.27 mm at the apex). The per-angle radii are published only as a "
+        "plot (Agrawal et al. 2026, Fig. 12a), which was not read.",
     ),
     "angular_length": Param(
         929.0,
@@ -51,21 +57,22 @@ PARAMETERS: dict[str, Param] = {
         "Erixon et al. 2009.",
     ),
     "centerline_rise": Param(
-        3.1,
+        3.43,
         "mm",
         "illustrative",
         "Axial rise of the canal centre from base to apex: enough for the turns, as tightly wound "
         "as the measured lateral wall makes them, to keep bone between them. With the scalae's "
-        "heights it makes the canal about 4.59 mm tall (modelHeight_mm), within the bony height of 100 human cochleae (4.12 +/- 0.26 mm, "
+        "heights it makes the canal about 4.6 mm tall (modelHeight_mm), within the bony height of 100 human cochleae (4.12 +/- 0.26 mm, "
         "range 3.52-4.62; Agrawal et al. 2026).",
     ),
     "rise_exponent": Param(
-        1.05,
+        1.155,
         "-",
         "illustrative",
-        "Near 1, the turns rise about evenly: the basal turn rises enough for the modiolus to "
-        "carry its lamina under the second turn, and the middle turn leaves room for the apical "
-        "turn stacked above it. >1 keeps the basal turn flatter.",
+        "A little above 1, the basal turn is flatter and the later turns rise faster. Chosen, with "
+        "centerline_rise, between two limits: larger values leave the basal turn too low for the "
+        "modiolus to carry its lamina under the second turn, smaller ones leave no bone between the "
+        "middle turn and the apical turn above it. No measured rise per angle was used.",
     ),
     "hook_length": Param(
         2.38,
@@ -81,11 +88,28 @@ PARAMETERS: dict[str, Param] = {
         0.15,
         "ratio",
         "illustrative",
-        "How much the hook opens out instead of continuing the logarithmic spiral: 30 deg below "
+        "How much the hook opens out instead of continuing the lateral wall's spiral: 30 deg below "
         "0 deg its lateral wall lies this fraction further from the axis than the spiral's "
         "(growing with the square of the angle, so the curve joins the spiral smoothly). No human "
         "radius of curvature of the hook was found; the base is where the cochlea departs most "
         "from a logarithmic spiral (Pietsch et al. 2017).",
+    ),
+    "hook_tip_taper": Param(
+        10.0,
+        "deg",
+        "illustrative",
+        "Over how much of the hook, from its tip, the canal and everything in it close together: "
+        "each cross-section shrinks towards the middle of the basilar membrane, as a quarter sine "
+        "from full size to hook_tip_size. A drawing choice in place of a flat end; the shape is "
+        "not measured. In life the scala vestibuli opens into the vestibule here, which is not "
+        "modelled. Short enough to end before the round window's plane reaches the partition.",
+    ),
+    "hook_tip_size": Param(
+        0.1,
+        "ratio",
+        "illustrative",
+        "Size of the cross-section left at the hook's very tip, as a fraction of its full size: a "
+        "small blunt end, so the thin structures keep a face of their own there (hook_tip_taper).",
     ),
     "round_window_aspect": Param(
         2.20 / 1.64,
@@ -278,11 +302,12 @@ PARAMETERS: dict[str, Param] = {
         "the turn's floor round underneath before it drops to its flat base.",
     ),
     "modiolus_tip": Param(
-        0.08,
+        0.155,
         "mm",
         "illustrative",
         "The modiolus ends where the turns leave it less than this radius on some side: its top, "
-        "under the apical turn.",
+        "under the apical turn. Chosen so the core still carries the lamina to about 850 deg, near "
+        "the partition's end.",
     ),
     "capsule_wall": Param(
         0.5,
@@ -453,7 +478,7 @@ PARAMETERS: dict[str, Param] = {
         "deg",
         "illustrative",
         "Angle of the flat face that ends the capsule just beyond the canal's basal end, the "
-        "hook's tip (about -23 deg). The round window niche and the vestibule, which continue from "
+        "hook's tip (about -25 deg). The round window niche and the vestibule, which continue from "
         "here, are not modelled.",
     ),
     "organ_medial_reach": Param(
@@ -623,7 +648,7 @@ class Keyframes:
 
     values: tuple[float, ...]
     unit: str
-    status: str  # "sourced" (cited, or derived by us from cited values) | "qualitative" | "illustrative"
+    status: str  # "sourced" | "qualitative" | "illustrative" (see the module docstring)
     note: str
 
 
@@ -644,7 +669,7 @@ KEYFRAMES: dict[str, Keyframes] = {
         "with bone between them and within the measured cochlear height.",
     ),
     "scala_vestibuli_media_area": Keyframes(
-        (1.2, 1.19, 1.24, 1.07, 0.88, 0.15),
+        (1.2, 1.19, 1.24, 1.07, 0.88, 0.12),
         "mm2",
         "sourced",
         "Sectional area of the scala vestibuli and scala media together (above the partition). "
@@ -662,8 +687,8 @@ KEYFRAMES: dict[str, Keyframes] = {
         "apex are illustrative. Qualitative, not sourced: a scala's long-axis width is not the "
         "canal's radial width, so reading it as one is our interpretation. Near the apex the "
         "spiral's narrowing room caps it: the canal is at most 80 % of the lateral-wall radius "
-        "wide, leaving room for the modiolus. The cap binds from about 550 deg on and overrides "
-        "the keyframes there: at 720 deg the model's canal is 1.05 mm wide, not 1.58 mm.",
+        "wide, leaving room for the modiolus. The cap binds from about 560 deg on and overrides "
+        "the keyframes there: at 720 deg the model's canal is 1.20 mm wide, not 1.58 mm.",
     ),
     "scala_tympani_exponent": Keyframes(
         (2.3, 2.3, 2.0, 1.8, 1.7, 1.7),
@@ -692,14 +717,14 @@ KEYFRAMES: dict[str, Keyframes] = {
         "was not found in a source; only 'ovoid or triangular in the apex' (Agrawal et al. 2026).",
     ),
     "scala_vestibuli_lateral_ratio": Keyframes(
-        (1.0, 1.0, 2.2, 2.5, 1.8, 1.0),
+        (1.0, 1.0, 2.2, 2.5, 1.2, 1.0),
         "ratio",
         "illustrative",
         "Height of the dome of the scala vestibuli 0.2 mm from the lateral wall over that 0.2 mm "
         "from the modiolar wall. No human value found. Above 1 from the second turn on, so the "
         "dome is lowest beside the modiolus, under the shallow lateral edge of the scala tympani "
-        "of the turn above: the turns nest without colliding. Back to 1 at the apex, where no turn "
-        "lies above. The scalae's long axes are tilted in real sections (Agrawal et al. 2026, "
+        "of the turn above: the turns nest without colliding. Falls back to 1 towards the apex, as "
+        "no turn lies above from about 570 deg on. The scalae's long axes are tilted in real sections (Agrawal et al. 2026, "
         "reported as a plot only).",
     ),
     "basilar_membrane_width": Keyframes(
@@ -733,7 +758,12 @@ KEYFRAMES: dict[str, Keyframes] = {
     # Organ of Corti. Giese et al. 2024 (one human cochlea, mid-modiolar section) give values in five
     # frequency regions, placed at the model's Greenwood positions (8-16 kHz 51 deg, 500-1000 Hz
     # 378 deg, 250-500 Hz 491 deg, 125-250 Hz 615 deg, 20-125 Hz 820 deg) and read off at the
-    # keyframes, holding the end values.
+    # keyframes, holding the end values. Those angles date from an earlier spiral, without a hook. On
+    # the present one, along the membrane's middle, the last four regions lie 5-32 deg further
+    # apically (383, 512, 647, 834 deg) and the first 28 deg further basally (23 deg). Read there, no
+    # keyframe would change by more than 0.006 (share), 1.2 deg (pillar angle) or 1.0 deg (slope),
+    # less than the smallest step between neighbouring regions (0.016, 4.0 and 2.2 deg), so they were
+    # not read again. The calculation is in docs/science/cochlea-model.md, Known simplifications.
     "pillar_share": Keyframes(
         (0.30, 0.323, 0.354, 0.364, 0.358, 0.373),
         "ratio",

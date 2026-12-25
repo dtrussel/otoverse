@@ -2,11 +2,12 @@
  * Deep links: the shareable part of the explorer state, encoded in the URL hash.
  * Pure and generic over structure ids. Format and rationale: ADR-0004.
  *
- *   v=1&view=apical&sel=basilar-membrane&hide=a,b&show=c&op=a:0.15&labels=0&tono=1&sec=1
+ *   v=1&view=apical&sel=basilar-membrane&hide=a,b&show=c&op=a:0.15&labels=0&tono=1&sec=1&side=left
  *
  * Only differences from the defaults are written; the default state is the empty string.
  * Ids and views are percent-encoded, so `&`, `,`, `:` and `=` stay separators.
  */
+import { DEFAULT_EAR_SIDE, isEarSide } from './earSide'
 import type { ViewerState } from './viewerState'
 import { DEFAULT_VIEW, isViewId, SECTION_VIEWS } from './views'
 
@@ -32,6 +33,7 @@ export function serialize<Id extends string>(state: ViewerState<Id>): string {
   if (!state.showLabels) parts.push('labels=0')
   if (state.showTonotopy) parts.push('tono=1')
   if (state.showSection) parts.push('sec=1')
+  if (state.side !== DEFAULT_EAR_SIDE) parts.push(`side=${state.side}`)
   return parts.length ? [`v=${VERSION}`, ...parts].join('&') : ''
 }
 
@@ -71,6 +73,7 @@ export function deserialize<Id extends string>(
   const selected = isId(sel) ? sel : null
   if (selected) display[selected].visible = true
 
+  const side = raw('side')
   const decoded = decode(raw('view')) ?? ''
   const view = isViewId(decoded) ? decoded : DEFAULT_VIEW
   // A View that frames the cut face is never pointed at closed geometry: without `sec` the
@@ -84,6 +87,7 @@ export function deserialize<Id extends string>(
     showLabels: raw('labels') !== '0',
     showTonotopy: raw('tono') === '1',
     showSection: raw('sec') === '1' || sectionImplied,
+    side: isEarSide(side) ? side : DEFAULT_EAR_SIDE,
     viewRequest: { ...base.viewRequest, view },
   }
 }

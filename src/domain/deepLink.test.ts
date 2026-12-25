@@ -149,7 +149,12 @@ describe('deep link', () => {
     expect(linked(s)).toEqual({ ...linked(fresh()), showTonotopy: true })
     // Transient, non-linked state is kept.
     expect(s.hovered).toBe('a')
-    expect(deserialize('', base)).toEqual({ ...base, ...fresh(), hovered: 'a' })
+    expect(deserialize('', base)).toEqual({
+      ...base,
+      ...fresh(),
+      hovered: 'a',
+      selections: 1,
+    })
   })
 
   it('round-trips ids that contain separator characters', () => {
@@ -180,3 +185,20 @@ function linked<Id extends string>(s: ViewerState<Id>) {
     showTonotopy: s.showTonotopy,
   }
 }
+
+describe('ear side in a link', () => {
+  const state = () => createViewerState({ a: { visible: true, opacity: 1 } })
+
+  it('is written only for the side that is not the default, and read back', () => {
+    expect(serialize(state())).toBe('')
+    const hash = serialize({ ...state(), side: 'left' as const })
+    expect(hash).toBe('v=1&side=left')
+    expect(deserialize(hash, state()).side).toBe('left')
+  })
+
+  it('is the default side in links without it, or with one it does not know', () => {
+    const left = { ...state(), side: 'left' as const }
+    for (const hash of ['', 'v=1&labels=0', 'v=1&side=both', 'v=1&side=', 'side=left'])
+      expect(deserialize(hash, left).side, hash).toBe('right')
+  })
+})

@@ -1,24 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-
-/**
- * WCAG 2.1 A and AA, the level the atlas commits to, plus axe's best practices (landmarks,
- * headings). See docs/architecture.md, Accessibility.
- */
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
-
-/**
- * No violations, and nothing left for review except colour contrast: axe cannot see through
- * the WebGL canvas to tell the colour behind translucent text, so `expectReadableOnAnyScene`
- * checks contrast against the worst scene instead.
- */
-async function expectNoViolations(page: Page) {
-  const { violations, incomplete } = await new AxeBuilder({ page }).withTags(TAGS).analyze()
-  const summary = [...violations, ...incomplete.filter((r) => r.id !== 'color-contrast')].map(
-    (v) => ({ rule: v.id, help: v.help, nodes: v.nodes.map((n) => n.target.join(' ')) }),
-  )
-  expect(summary).toEqual([])
-}
+import { expectNoViolations } from './axe'
+import { clickLabel } from './narrow'
 
 /**
  * Colour contrast with a white scene behind every panel, the worst a bright cut face could be:
@@ -52,7 +35,7 @@ test('the explorer as it first loads', async ({ page }) => {
 
 test('a selected structure and its details', async ({ page }) => {
   await openExplorer(page)
-  await page.getByRole('button', { name: 'Select Basilar membrane' }).click()
+  await clickLabel(page, 'Basilar membrane')
   await expect(page.getByRole('complementary', { name: 'Basilar membrane details' })).toBeVisible()
   await expectNoViolations(page)
 })
@@ -126,12 +109,18 @@ test.describe('with reduced motion', () => {
         (b) => b.textContent === 'Apical',
       )
       if (!(label && apical instanceof HTMLElement)) throw new Error('no label or Apical button')
-      apical.click()
-      const seen: string[] = []
-      for (let i = 0; i < 20; i++) {
-        await new Promise(requestAnimationFrame)
+      const place = () => {
         const r = label.getBoundingClientRect()
-        seen.push(`${r.x.toFixed(1)},${r.y.toFixed(1)}`)
+        return `${r.x.toFixed(1)},${r.y.toFixed(1)}`
+      }
+      const seen = [place()]
+      apical.click()
+      // A slow renderer can take many frames to draw the first move: 20 frames from there on.
+      const deadline = performance.now() + 15_000
+      for (let after = 0; after < 20 && performance.now() < deadline;) {
+        await new Promise(requestAnimationFrame)
+        seen.push(place())
+        if (seen.at(-1) !== seen[0]) after++
       }
       return seen
     })

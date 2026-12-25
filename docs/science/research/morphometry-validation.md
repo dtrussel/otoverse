@@ -76,7 +76,7 @@ in [cochlea-model.md](../cochlea-model.md#validation-against-published-human-mor
   0.1056 rad⁻¹, a least-squares fit (ours) along the model's own lateral wall, rise included,
   tagged `sourced` with a note on the fit. `basal_turn_diameter` and `apex_lateral_radius` are
   gone; A stays as a cross-check (R(0) + R(180) = 8.52 mm).
-- Change 3 not done (apical keyframes, 958°): the residual is a documented known limitation.
+- Change 3 not done in v0.13.0 (apical keyframes, 958°); see the v0.15.0 outcome below.
 - Change 4 done with illustrative levers (lamina share, a narrower bridge, a stronger scala
   vestibuli tilt, smaller apical areas): scala media ≈8.1 mm³, within Morita's range.
 - `canal_width` at 720°: 1.45 → 1.58 mm, the larger of the two Table 7 widths, as the note says.
@@ -92,6 +92,26 @@ Result (z on Agrawal 2026 unless stated): BM 42.47 → 33.09 mm (−0.9 SD); BM 
 (within 1 SD); volumes ST 29.5, SV + SM 31.8, SM 8.1 mm³ (SM +0.3 SD on Morita, but +7.0 SD on
 Kanaris, far above that series). The round
 window's fitted axes became 1.81 × 1.35 mm and the hook's extent 26.9°.
+
+## Outcome (generator v0.15.0, issue #36)
+
+Change 3, done differently: instead of keyframed radii, one more constant. The lateral wall is
+_R(θ) = R∞ + c·e^(−bθ)_, so the radius tends to a limit rather than to zero.
+
+- Fitted freely to Table 2 (three constants, four lengths; ours), _R∞_ = 1.43 mm, c = 4.07 mm and
+  b = 0.231 rad⁻¹ meet every length within 0.04 mm, and the BM's relative positions would lie
+  within 0.5 SD of the means. But the turns then collide: with the measured scala areas and a
+  height under 4.62 mm, the bony canals of the middle and apical turns overlap or keep less than
+  the 0.11 mm the tests ask for with the model's power-law rise, unless the basal turn is laid so low that the modiolus no longer
+  carries its lamina. (Free heights at every keyframe only just reached 0.11 mm, with uneven rises.)
+- So _R∞_ = 1.0 mm was chosen (`illustrative`), and c = 4.242 mm and b = 0.1698 rad⁻¹ fitted for it
+  (`qualitative`; rms misfit 0.16 mm). The rise became 3.43 mm with exponent 1.155, and the scala
+  vestibuli's apical area and tilt were reduced a little (all illustrative) to hold the height.
+- 958° was tried and not taken: it lowers the relative positions further, but crowds the turns more.
+- Fig. 12a was not read.
+
+The results, with what got worse, are in
+[cochlea-model.md](../cochlea-model.md#validation-against-published-human-morphometry).
 
 ## Verification levels used here
 

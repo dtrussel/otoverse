@@ -159,6 +159,8 @@ class Modiolus:
             short = np.nonzero(limit < tip)[0]
             if len(short):
                 lowest = min(lowest, float(self.zs[short[0]]))
+        if not math.isfinite(lowest):
+            raise ValueError("the turns leave the modiolus more than modiolus_tip at every height")
         self.z_top = lowest
 
     def base_radius(self, phi: float) -> float:
@@ -258,17 +260,12 @@ class Modiolus:
         index = np.array([[(j % rings) * (n - 1) + i for i in range(n)] for j in range(rings + 1)])
         index[:, -1] = apex
 
-        def hint(j: int, i: int) -> np.ndarray:
-            phi_m = phis[j] + 0.5 * math.radians(MODIOLUS_STEP_DEG)
-            er = np.array([math.cos(phi_m), math.sin(phi_m), 0.0])
-            p0, p1 = side[j, i], side[j, i + 1]
-            dr, dz = float(np.dot(p1 - p0, er)), float(p1[2] - p0[2])
-            h = dz * er + np.array([0.0, 0.0, -dr])  # outward normal of an upward outline
-            return h if np.any(h) else er
-
-        tris, hints = _grid_strip(index, hint)
+        # The grid's own order already winds every triangle outwards (round the axis, then up), and
+        # alike. Winding each by an outward hint instead would flip some where a sharp edge of the
+        # core runs across the rings.
+        tris, _ = _grid_strip(index)
         positions = np.vstack(pos)
-        strip = _orient(tris, positions, np.asarray(hints))
+        strip = np.asarray(tris, dtype=np.int64)
         normals = _vertex_normals(positions, strip)
 
         # The flat base: its own vertices (a crisp edge), a fan from the axis.

@@ -30,7 +30,7 @@ cycles):
 | `params.py`   | `PARAMETERS` and `KEYFRAMES`, each tagged sourced / qualitative / illustrative; `p`, `kf` |
 | `spiral.py`   | `Spiral`, the lateral-wall spiral                                                         |
 | `canal.py`    | cross-sections of the canal and its walls: scalae, partition, ligament, stria, limbus     |
-| `meshing.py`  | `Geometry`, `sweep`, triangulation, merging, surface relief                               |
+| `meshing.py`  | `Geometry`, `sweep`, `sweep_from_hook`, triangulation, merging, surface relief            |
 | `organ.py`    | organ of Corti, tectorial membrane and the scala media that wraps round them              |
 | `core.py`     | the modiolus, the spiral ganglion and the cochlear nerve (the modiolus houses them)       |
 | `capsule.py`  | the otic capsule                                                                          |
@@ -72,7 +72,8 @@ cycles):
 - **Checked:** the tests verify the model against published human morphometry
   (`MorphometryTest`, `MorphometryBuildTest` in `test_generate_cochlea.py`: the spiral is the
   least-squares fit to the measured lateral-wall lengths, the partial lengths of the lateral wall
-  and the basilar membrane lie within one SD of the measured means, the membrane lies at the
+  and the basilar membrane lie within one SD of the measured means, the membrane's relative
+  positions lie in the measured ranges and the canal's width at 720° within two SD, the membrane lies at the
   measured distance from the lateral wall, and its length, the lateral wall's, the model's
   height and the scala media's volume lie in the measured ranges), that the canal never crosses the axis, that every mesh is closed with outward winding (positive signed volume),
   that attributes are consistent and finite, and that label anchors lie on their structure.
@@ -83,8 +84,9 @@ cycles):
   used by the app.
 - Attributes: `POSITION` (mm, Y-up), `NORMAL`, `TEXCOORD_0`. `uv.x` is the relative position
   along the structure from its basal end (0) to its apical end (1), by the length of the
-  canal's centre line. The organ of Corti, which carries the tonotopic map, takes the basilar
-  membrane's instead (`uv_span`), so both read the same fraction of the partition at each angle. `uv.y` runs around the cross-section.
+  canal's centre line. The basilar membrane and the organ of Corti, which carry the tonotopic
+  map, use the length along the middle of the basilar membrane instead (`uv_span`), so both read
+  the same fraction of it at each angle. `uv.y` runs around the cross-section.
 - Materials in the file are neutral defaults for third-party viewers. The app replaces them.
 
 ## Adding a structure

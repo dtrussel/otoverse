@@ -26,7 +26,9 @@ dissect layer by layer and annotate.
 - Tonotopy overlay (Greenwood 1990) with hover read-out of characteristic frequency
 - Mid-modiolar section: clips the model through the modiolar axis to show all three scalae,
   with tissue textures on the cut faces
-- Meshopt-compressed model (about 3.3 MB gzipped), checked against a 10 MB budget in CI
+- Meshopt-compressed model (about 3.94 MB gzipped), checked against a 10 MB budget in CI
+- Right or left ear: a switch mirrors the model, and links keep the side
+- Phones: below 768 px the panels collapse into a bottom sheet
 - Keyboard: `Esc` deselect · `R` reset view · `L` labels · `T` tonotopy · `S` section
 
 ![Section close-up: the cochlear duct with the organ of Corti and tectorial membrane](docs/images/section-close-up.jpg)
@@ -40,14 +42,14 @@ npm ci
 npm run dev           # http://localhost:5173
 ```
 
-| Command                             | Purpose                                                                                  |
-| ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| `npm run check`                     | typecheck, lint, format check, unit tests, asset tests                                   |
-| `npm test`                          | Vitest unit/component tests                                                              |
-| `npm run test:e2e`                  | Playwright end-to-end (desktop and tablet). First run: `npx playwright install chromium` |
-| `npm run assets`                    | regenerate `public/models/cochlea.glb` and its manifest                                  |
-| `npm run build` / `npm run preview` | production build and local preview                                                       |
-| `npm run format`                    | Prettier                                                                                 |
+| Command                             | Purpose                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm run check`                     | typecheck, lint, format check, unit tests, asset tests                                           |
+| `npm test`                          | Vitest unit/component tests                                                                      |
+| `npm run test:e2e`                  | Playwright end-to-end (desktop, tablet and mobile). First run: `npx playwright install chromium` |
+| `npm run assets`                    | regenerate `public/models/cochlea.glb` and its manifest                                          |
+| `npm run build` / `npm run preview` | production build and local preview                                                               |
+| `npm run format`                    | Prettier                                                                                         |
 
 ## Deployment (GitHub Pages)
 

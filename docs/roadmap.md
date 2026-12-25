@@ -11,15 +11,18 @@ information panel; tonotopy overlay; tests; CI; Pages deployment.
 
 1. ✅ **Validate geometry against morphometric data** (#1). Compare the model outputs (basilar
    membrane length, lateral wall length, height, scala areas) with published ranges from
-   full-text sources, and record the results in `docs/science`. Open: the apical turn (a
-   single log spiral tightens too fast; keyframed radii, 958°) (#36).
+   full-text sources, and record the results in `docs/science`. The apical
+   turn no longer tightens too fast: the basilar membrane's relative positions and the canal's
+   width at 720° lie in the published ranges (#36).
 2. ✅ **Verify references in full text** (#2). Confirm author lists and exact values, and replace
    PubMed search links with DOIs.
 3. ✅ **Basal hook and round window orientation** (#3). Model the hook region and a realistic window
-   orientation. The void under the hook is filled (#32); tapering its blunt end is open (#35).
+   orientation. The void under the hook is filled (#32); it tapers to a small blunt end
+   (#35, illustrative).
 4. ✅ **Variable cross-sections** (#24). Vary the scala tympani and scala vestibuli sections along the
    spiral, using literature profiles.
-5. **Left and right chirality** with a clear UI indicator (#5).
+5. ✅ **Left and right ear**, with a switch that shows the side (#5): mirrored at runtime
+   (ADR-0006).
 
 ## M2b: Visual detail ✅
 
@@ -35,11 +38,12 @@ More anatomical detail and a more impressive render for the cochlea scene. Spec:
 
 ## M3: Explorer UX polish
 
-6. Mobile layout: collapsible bottom sheet for panels on narrow screens (#6).
+6. Mobile layout: collapsible bottom sheet for panels on narrow screens (#6). ✅
 7. Cross-section clipping plane ("mid-modiolar section" view). ✅
 8. Deep links (URL state for view, selection, display). ✅
 9. Accessibility audit (WCAG 2.1 AA), reduced-motion support, screen-reader descriptions of views (#9). ✅
-10. Performance budget: code-split three.js, Lighthouse in CI (#10). Meshopt compression is done (#23).
+10. Performance budget: code-split three.js, initial JS and Lighthouse budgets in CI (#10),
+    meshopt compression (#23). ✅ Frame rate and first render of the model on real devices are still to be measured.
 
 ## M4: Cochlear implants
 

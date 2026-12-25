@@ -8,9 +8,9 @@ import {
   SMAA,
   ToneMapping,
 } from '@react-three/postprocessing'
-import { ToneMappingMode, type DepthOfFieldEffect } from 'postprocessing'
+import { ToneMappingMode, type DepthOfFieldEffect, type OutlineEffect } from 'postprocessing'
 import { useEffect, useMemo, useRef } from 'react'
-import { CanvasTexture, Color, SRGBColorSpace, Vector3 } from 'three'
+import { CanvasTexture, Color, SRGBColorSpace, Vector3, type Object3D } from 'three'
 import { useExplorer } from '../app/explorerStore'
 import { COCHLEA_STRUCTURES } from '../content/cochleaStructures'
 import { BACKDROP } from './backdrop'
@@ -57,6 +57,9 @@ function backdropTexture(): CanvasTexture {
   return texture
 }
 
+/** Constant, so that `Outline` never resets the selection made below. */
+const NO_SELECTION: Object3D[] = []
+
 /**
  * Post-processing for the medical-illustration look: ambient occlusion in the folds of the
  * spiral, an outline in the key colour around the selected structure, a shallow depth of field
@@ -66,8 +69,9 @@ function backdropTexture(): CanvasTexture {
  * Distances are in scene units (millimetres).
  */
 export default function Effects() {
-  const { selected, showSection, display } = useExplorer()
+  const { selected, showSection, display, side } = useExplorer()
   const scene = useThree((s) => s.scene)
+  const invalidate = useThree((s) => s.invalidate)
   const canvas = useThree((s) => s.gl.domElement)
   // CameraRig registers its CameraControls as the default controls (`makeDefault`).
   const controls = useThree((s) => s.controls) as CameraControls | null
@@ -95,10 +99,13 @@ export default function Effects() {
   // While the section is shown, the selected structure's cut face carries the emphasis instead.
   // Hidden and faint structures get no outline either, as they get no cut face.
   const outlined = selected && !showSection && isProminent(display[selected]) ? selected : null
-  const selection = useMemo(() => {
+  // Looked up after the commit: only then has the other ear's model taken the place of the last.
+  const outline = useRef<OutlineEffect>(null)
+  useEffect(() => {
     const mesh = outlined ? scene.getObjectByName(outlined) : undefined
-    return mesh ? [mesh] : []
-  }, [scene, outlined])
+    outline.current?.selection.set(mesh ? [mesh] : [])
+    invalidate()
+  }, [scene, outlined, side, invalidate])
 
   // Keep the sharp zone on whatever the camera orbits around.
   useFrame(() => {
@@ -112,7 +119,8 @@ export default function Effects() {
     <EffectComposer stencilBuffer autoClear={false} multisampling={0}>
       <N8AO aoRadius={0.9} distanceFalloff={0.6} intensity={2.2} quality="medium" />
       <Outline
-        selection={selection}
+        ref={outline}
+        selection={NO_SELECTION}
         visibleEdgeColor={selected ? COCHLEA_STRUCTURES[selected].color : '#ffffff'}
         hiddenEdgeColor="#000000"
         edgeStrength={3}

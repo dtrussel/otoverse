@@ -5,8 +5,9 @@ import {
   useExplorer,
   useExplorerDispatch,
 } from '../app/explorerStore'
+import { TONOTOPY_GRADIENT } from '../content/tonotopyScale'
 import { greenwoodFrequency, formatFrequency } from '../domain/greenwood'
-import { TONOTOPY_GRADIENT } from '../scene/tonotopy'
+import { EarSideSwitch } from './EarSideSwitch'
 import { LinkIcon } from './icons'
 
 function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
@@ -50,12 +51,18 @@ function CopyLinkButton() {
     <>
       <button type="button" className="chip" onClick={() => void copy()}>
         <LinkIcon />
-        Copy link
+        <span className="max-md:sr-only">Copy link</span>
       </button>
       {/* Always rendered: live regions must exist before their content changes. */}
-      <span role="status" className="text-[11px] text-ink-300">
+      <span
+        role="status"
+        className="text-[11px] text-ink-300 max-md:absolute max-md:top-full max-md:right-0 max-md:mt-1"
+      >
         {message.text && (
-          <span key={message.n} className="px-1">
+          <span
+            key={message.n}
+            className="px-1 max-md:rounded-md max-md:bg-ink-950/80 max-md:py-0.5"
+          >
             {message.text}
           </span>
         )}
@@ -64,11 +71,13 @@ function CopyLinkButton() {
   )
 }
 
-export function Toolbar() {
+/** `earSide`: whether the ear switch fits in here; on a phone it stands beside the title. */
+export function Toolbar({ earSide = true }: { earSide?: boolean }) {
   const { showLabels, showTonotopy, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
   return (
-    <div className="panel pointer-events-auto flex items-center gap-1 p-1.5">
+    <div className="panel pointer-events-auto relative flex items-center gap-1 p-1.5 max-md:w-full max-md:flex-wrap max-md:justify-between max-md:gap-0 max-md:p-1 max-md:*:px-2">
+      {earSide && <EarSideSwitch />}
       <Toggle label="Labels" on={showLabels} onClick={() => dispatch({ type: 'toggleLabels' })} />
       <Toggle label="Tonotopy" on={showTonotopy} onClick={() => dispatch(TONOTOPY_ACTION)} />
       <Toggle label="Section" on={showSection} onClick={() => dispatch(SECTION_ACTION)} />
@@ -81,16 +90,20 @@ export function TonotopyLegend() {
   const { showTonotopy } = useExplorer()
   if (!showTonotopy) return null
   return (
-    <section className="panel pointer-events-auto w-72 p-3 xl:w-80" aria-label="Tonotopy legend">
+    <section
+      className="panel pointer-events-auto w-72 p-3 max-md:w-full xl:w-80"
+      aria-label="Tonotopy legend"
+    >
       <p className="text-[10px] font-semibold tracking-[0.16em] text-ink-400 uppercase">
         Characteristic frequency
+        <span className="tracking-normal normal-case md:hidden"> · Greenwood (1990)</span>
       </p>
       <div className="mt-2 h-2 rounded-full" style={{ background: TONOTOPY_GRADIENT }} />
       <div className="mt-1 flex justify-between font-mono text-[10px] text-ink-300">
         <span>{formatFrequency(greenwoodFrequency(0))} · apex</span>
         <span>base · {formatFrequency(greenwoodFrequency(1))}</span>
       </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-ink-400">
+      <p className="mt-2 text-[11px] leading-relaxed text-ink-400 max-md:hidden">
         Greenwood (1990) human function on the basilar membrane. The scala media is made
         see-through; hover the membrane to read values.
       </p>
