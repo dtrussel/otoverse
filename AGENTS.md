@@ -10,9 +10,11 @@ Education and visualization only: never present illustrative geometry as validat
 npm ci                 # install (Node 22)
 npm run dev            # dev server, http://localhost:5173
 npm run check          # typecheck + lint + format check + unit tests + asset tests
-npm run test:e2e       # Playwright (desktop + tablet); builds and previews the app
+npm run test:e2e       # Playwright (desktop, tablet, mobile); builds and previews the app
 npm run assets         # regenerate public/models/cochlea.glb + manifest (Python 3.12+, numpy, Node + npm ci)
 npm run build          # production build in dist/
+npm run perf:payload   # initial JS budget, on the build in dist/
+npm run perf:lighthouse # first-paint budget, on the build in dist/ (needs Chrome or CHROME_PATH)
 ```
 
 Run `npm run check` before every commit. Run `npm run test:e2e` when touching the scene or UI.
@@ -21,6 +23,7 @@ Run `npm run check` before every commit. Run `npm run test:e2e` when touching th
 
 ```
 tools/assets/   Python generators → public/models/*.glb + src/content/generated/*.json
+tools/perf/     performance budget checks run in CI
 src/domain/     pure TypeScript logic (no React, no three.js): state reducer, Greenwood…
 src/content/    educational text, references, camera views, typed manifest access
 src/scene/      React Three Fiber components (rendering only)

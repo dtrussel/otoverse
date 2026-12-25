@@ -8,7 +8,8 @@ import {
 } from '../content/cochleaStructures'
 import { ChevronIcon, EyeIcon, EyeOffIcon, LayersIcon } from './icons'
 
-export function StructurePanel() {
+/** `collapsible` gives the panel its own Hide/Show button; the bottom sheet has one already. */
+export function StructurePanel({ collapsible = true }: { collapsible?: boolean }) {
   const { display, selected, hovered } = useExplorer()
   const dispatch = useExplorerDispatch()
   const [open, setOpen] = useState(true)
@@ -25,22 +26,28 @@ export function StructurePanel() {
       aria-labelledby="structures-heading"
       className="panel pointer-events-auto flex max-h-full w-64 flex-col xl:w-72 overflow-hidden"
     >
-      <header className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
+      <header
+        className={
+          collapsible ? 'flex items-center justify-between gap-2 px-4 pt-3 pb-2' : 'sr-only'
+        }
+      >
         <h2
           id="structures-heading"
           className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-ink-300 uppercase"
         >
           <LayersIcon /> Structures
         </h2>
-        <button
-          type="button"
-          className="chip h-7 px-2"
-          aria-expanded={open}
-          aria-controls="structure-list"
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? 'Hide' : 'Show'}
-        </button>
+        {collapsible && (
+          <button
+            type="button"
+            className="chip h-7 px-2"
+            aria-expanded={open}
+            aria-controls="structure-list"
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? 'Hide' : 'Show'}
+          </button>
+        )}
       </header>
 
       {open && (

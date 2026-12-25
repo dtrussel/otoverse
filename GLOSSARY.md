@@ -17,8 +17,9 @@ project-specific meanings.
 - **Deep link**: a URL whose hash encodes the shareable explorer state (view, selection,
   display, overlays). Only differences from the defaults are written. See ADR-0004.
 - **OCF (Otoverse Cochlear Frame)**: the millimetre frame aligned to the modiolus. See ADR-0002.
+- **Ear side**: right (the default, as generated) or left (its mirror image). See ADR-0006.
 - **Parameter status**: `sourced`, `qualitative` or `illustrative`. Describes where a
-  generator value comes from.
+  generator value comes from; defined in `docs/science/cochlea-model.md` (Parameters).
 - **Geometry status**: `research-informed` or `illustrative`. Shown to users for each structure.
 - **Tonotopy overlay**: basilar membrane colouring from the Greenwood frequency-position function.
 - **Mid-modiolar section** (or _section_): the model clipped by a plane that contains the

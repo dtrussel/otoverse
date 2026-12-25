@@ -37,7 +37,7 @@ from .canal import (
 )
 from .capsule import Capsule, _ray_hits
 from .core import NERVE_STEP_DEG, ganglion_geometry, ganglion_section, nerve_below, nerve_geometry, nerve_profile
-from .meshing import Geometry, _merge, slab, sweep
+from .meshing import Geometry, _merge, slab, sweep, sweep_from_hook
 from .organ import (
     _top_at,
     duct_span,
@@ -50,7 +50,7 @@ from .organ import (
 from .params import KEYFRAME_DEG, KEYFRAMES, PARAMETERS, p
 from .spiral import Spiral
 
-GENERATOR_VERSION = "0.13.1"
+GENERATOR_VERSION = "0.15.2"
 
 # Structures around the canal rather than in it, left out of the canal's derived metrics. The
 # modiolus's base reaches below the basal turn, so the model height is the canal's own.
@@ -177,6 +177,13 @@ def snap(values: np.ndarray, decimals: int) -> np.ndarray:
     return np.round(values, decimals) + 0.0
 
 
+def basilar_membrane_geometry(spiral: Spiral, t_part: float, **options) -> Geometry:
+    """The basilar membrane, from the hook's tip to t_part. It carries the tonotopic map: its uv.x
+    is the fraction of its own length."""
+    span = (hook_start(spiral), t_part)
+    return sweep_from_hook(spiral, profile_basilar_membrane, *span, uv_span=span, **options)
+
+
 def build(out_glb: Path, out_manifest: Path) -> dict:
     theta_max = math.radians(p("angular_length"))
     spiral = Spiral.from_parameters()
@@ -188,6 +195,8 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     # The partition and the scala vestibuli run on past the round window (0) into the hook.
     t_hook = hook_start(spiral)
     window = round_window(spiral)
+    if not (t_hook + deg(p("hook_tip_taper")) <= min(window.angles)):
+        raise ValueError("the hook's taper reaches the scala tympani")
 
     geometries: dict[str, Geometry] = {
         # It ends at the round window: swept from the window's oblique plane. The regular rings
@@ -196,10 +205,10 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         "scala-tympani": sweep(
             spiral, profile_scala_tympani, max(window.angles) + deg(1.0), t_part, start_angles=window.angles
         ),
-        "scala-vestibuli": sweep(spiral, profile_scala_vestibuli, t_hook, t_part),
-        "scala-media": sweep(spiral, profile_scala_media, *duct),
-        "basilar-membrane": sweep(spiral, profile_basilar_membrane, t_hook, t_part),
-        "osseous-spiral-lamina": sweep(spiral, profile_osl, t_hook, t_part),
+        "scala-vestibuli": sweep_from_hook(spiral, profile_scala_vestibuli, t_hook, t_part),
+        "scala-media": sweep_from_hook(spiral, profile_scala_media, *duct),
+        "basilar-membrane": basilar_membrane_geometry(spiral, t_part),
+        "osseous-spiral-lamina": sweep_from_hook(spiral, profile_osl, t_hook, t_part),
         "helicotrema": sweep(spiral, profile_full, t_part, theta_max),
         # Over the scala tympani's cut, a contact gap outside it.
         "round-window": slab(window.membrane(), window.normal, window.gap, window.thickness),
@@ -208,17 +217,17 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
         # The ligament on the lateral wall and its basilar crest, which holds the membrane.
         "spiral-ligament": _merge(
             [
-                sweep(spiral, profile_spiral_ligament, t_hook, theta_max),
-                sweep(spiral, profile_basilar_crest, t_hook, t_part - deg(p("basilar_crest_end_trim"))),
+                sweep_from_hook(spiral, profile_spiral_ligament, t_hook, theta_max),
+                sweep_from_hook(spiral, profile_basilar_crest, t_hook, t_part - deg(p("basilar_crest_end_trim"))),
             ]
         ),
-        "stria-vascularis": sweep(spiral, profile_stria, *duct),
-        "spiral-limbus": sweep(spiral, profile_limbus, t_hook, t_part),
+        "stria-vascularis": sweep_from_hook(spiral, profile_stria, *duct),
+        "spiral-limbus": sweep_from_hook(spiral, profile_limbus, t_hook, t_part),
         "spiral-ganglion": ganglion_geometry(spiral),
         "cochlear-nerve": _merge([nerve_geometry(modiolus), nerve_below(capsule.z_bot)]),
         # In the scala media, over the same stretch of the spiral; its uv.x is the membrane's.
         "organ-of-corti": organ_geometry(spiral, t_part),
-        "tectorial-membrane": sweep(spiral, profile_tectorial, *duct),
+        "tectorial-membrane": sweep_from_hook(spiral, profile_tectorial, *duct),
     }
 
     def anchor(t_deg: float, u: float, v: float) -> list[float]:
@@ -367,6 +376,7 @@ def build(out_glb: Path, out_manifest: Path) -> dict:
     derived = {
         "spiralCoefficientC_mm": round(spiral.c, 4),
         "spiralDecayB_perRad": round(spiral.b, 5),
+        "spiralLimitRadius_mm": round(spiral.limit, 4),
         "turns": round(p("angular_length") / 360.0, 3),
         "basalTurnDiameterModel_mm": round(float(spiral.lateral_radius(0.0) + spiral.lateral_radius(math.pi)), 3),
         "apexLateralRadius_mm": round(float(spiral.lateral_radius(theta_max)), 3),

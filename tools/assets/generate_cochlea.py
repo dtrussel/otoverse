@@ -12,7 +12,8 @@ Coordinate frame ("Otoverse Cochlear Frame", OCF), see docs/architecture.md:
   * angle 0 (the +x axis): the centre of the round window; the basal hook lies
     at negative angles, basal to it
   * angles increase counter-clockwise when looking down +z (from apex to base
-    the spiral is seen clockwise). Chirality is illustrative, see docs.
+    the spiral is seen clockwise). This is a right ear, see
+    docs/science/research/ear-side.md; the app mirrors it for the left.
 This follows the conventions of the consensus cochlear coordinate system
 (Verbist et al., 2010: z through the modiolus, angular depth measured from the
 round window) but the origin is our own choice.
@@ -24,10 +25,9 @@ Cross-sections are defined in the meridional (radial / axial) plane, the plane
 of a classic mid-modiolar section: ``u`` points radially away from the
 modiolus, ``v`` points along +z.
 
-Every parameter (``cochlea/params.py``) is tagged as ``sourced`` (a cited literature value),
-``qualitative`` (a well-established trend, magnitude chosen by us) or
-``illustrative`` (chosen for a plausible, legible visual). Do not present
-illustrative values as anatomy.
+Every parameter (``cochlea/params.py``) is tagged ``sourced``, ``qualitative`` or
+``illustrative``, as defined in docs/science/cochlea-model.md (Parameters). Do
+not present illustrative values as anatomy.
 
 The model is split by structure into the ``cochlea`` package next to this script, each module
 depending only on those above it:

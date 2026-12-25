@@ -16,14 +16,14 @@ content) ships as files that GitHub Pages can serve.
 
 ## Layers
 
-| Layer          | Knows about                       | Must not know about      |
-| -------------- | --------------------------------- | ------------------------ |
-| `tools/assets` | anatomy parameters, glTF          | the web app              |
-| `domain`       | plain data                        | React, three.js, content |
-| `content`      | structure ids, generated manifest | React, three.js          |
-| `scene`        | three.js / R3F, content, state    | panel layout             |
-| `ui`           | content, state                    | three.js                 |
-| `app`          | everything (composition root)     |                          |
+| Layer          | Knows about                                                  | Must not know about      |
+| -------------- | ------------------------------------------------------------ | ------------------------ |
+| `tools/assets` | anatomy parameters, glTF                                     | the web app              |
+| `domain`       | plain data                                                   | React, three.js, content |
+| `content`      | structure ids, generated manifest                            | React, three.js          |
+| `scene`        | three.js / R3F, content, state, the `SceneProps` it is given | panels, breakpoints      |
+| `ui`           | content, state                                               | three.js                 |
+| `app`          | everything (composition root)                                |                          |
 
 **Why offline generation?** (ADR-0001) Geometry is produced by a reproducible Python script and
 committed as GLB. The app treats it like any other asset, so a future segmented µCT-derived
@@ -85,9 +85,37 @@ round window):
   the apex, and the basal hook lies at negative angles
 - glTF export maps OCF (x, y, z) → (x, z, −y): a proper rotation, no mirroring
 
-Chirality is not tied to a specific ear yet; mirror across a plane containing the axis for the
-opposite side. Future scenes (temporal bone, middle ear) will need a head-level frame and a
+**Ear side.** The model is a right ear (`science/research/ear-side.md`). The app mirrors it at
+runtime across the plane through the axis and the round window (glTF z → −z) for the left one
+(ADR-0006). Future scenes (temporal bone, middle ear) will need a head-level frame and a
 documented transform into OCF (see roadmap).
+
+## Narrow layout
+
+Below 48rem (768 px, more with a larger default font; `ui/useIsNarrow.ts`, Tailwind's `max-md`)
+`app/layouts.tsx` swaps the side panels
+for a **bottom sheet** (`ui/BottomSheet.tsx`). Its bar has one button per panel, _Structures_ and
+_About_ (the selected structure's name once there is one), and opens one at a time to half the
+height below the header. The view bar and the disclaimer sit right above the sheet, open or
+closed; the view bar scrolls sideways.
+
+- **Which panel is open** is pure logic (`domain/bottomSheet.ts`). Selecting in the scene, or
+  opening a deep link with a selection, opens the details; clearing the selection closes them;
+  the structure list stays open while structures are chosen in it. Selecting the selected
+  structure again reopens its details. It is local UI state, not part
+  of the deep link.
+- **Framing.** `app` decides the layout and tells the scene (`scene/sceneProps.ts`: `layout` and
+  `insets`), so the breakpoint is not repeated there. `scene/framing.ts` holds how far back the
+  camera stands: side panels limit the width beside them, a phone's aspect ratio limits it
+  otherwise. When that changes (a resized or rotated window) `CameraRig` scales the current
+  distance alike, keeping the direction and the target. Focus on a structure also moves back for
+  the height the controls leave, and there looks at the structure's middle. `ui/ClearArea.tsx` measures what
+  the controls cover above and below, and `CameraRig` shifts the picture (a camera view offset,
+  so the orbit target and the canvas size do not change) to centre the model in between.
+  `SceneStage` places the loading text and the error card in the same area.
+- Known limitation: labels keep their size, so on a phone they overlap more than on a desktop
+  (a neighbour can cover one entirely) and some run past the right edge. Zooming in spreads
+  them, and every structure is also in the list.
 
 ## Rendering
 
@@ -112,8 +140,9 @@ documented transform into OCF (see roadmap).
   The outline shows through whatever is in front of the structure. The outline pass can tell
   hidden edges from visible ones, but its depth test takes every mesh for opaque, see-through
   shells and the plane of the ground shadow included, so both get the same colour. The effects
-  wait for the model (`scene/useCochleaScene.ts`), so a structure selected by a link is outlined
-  however late the model loads.
+  wait for the model and take the meshes of the ear shown from it (`scene/useCochleaScene.ts`), so
+  a structure selected by a link is outlined however late the model loads, and stays outlined when
+  the ear is switched.
 - **Software rendering** (SwiftShader, llvmpipe, Microsoft Basic Render Driver: the browser's
   fallback on blocklisted GPUs and in VMs, and CI): no post-processing and no multisampling from
   the start. This plainer look is a decision, not a stopgap: devices that render in software
@@ -145,8 +174,8 @@ documented transform into OCF (see roadmap).
   only in the close-up views (`CLOSE_UP_VIEWS` in `domain/views.ts`, the Section close-up) and
   while they are selected or hovered.
 - **Tonotopy** colours every structure whose content sets `tonotopic` (the basilar membrane and
-  the organ of Corti); the frequency probe reads the same structures. The generator gives the
-  organ the membrane's `uv.x` (`sweep(…, uv_span=…)`), tested within 0.1 %.
+  the organ of Corti); the frequency probe reads the same structures. The generator gives both
+  the fraction of the membrane's length as `uv.x` (`sweep(…, uv_span=…)`), tested within 0.1 %.
 
 ## Accessibility
 
@@ -168,6 +197,10 @@ review, except colour contrast:
   (`content/views.ts`), so choosing a view, Reset or the Section switch is announced. Narrations
   are qualitative, like the model. The canvas itself has no accessible content; every structure
   in it is also reachable as a real button (its label, and the structures panel).
+- **The bottom sheet** (narrow layout) is not modal, so it never traps focus: its bar buttons are
+  disclosures (`aria-expanded`, `aria-controls`) that keep the focus when they open a panel, with
+  the panel next in the tab order. `Esc` or the button closes it; focus that was inside goes back
+  to the panel's button. `e2e/mobile.spec.ts` covers this and audits each open panel.
 - **Reduced motion** (`prefers-reduced-motion: reduce`): the camera jumps to views and to a
   focused structure instead of flying (`scene/motionPolicy.ts`), the post-processing effects are
   off (`effectsPolicy`) and CSS transitions finish at once (`index.css`). An E2E test follows a
@@ -180,7 +213,7 @@ Runtime: React, three.js, `@react-three/fiber`, `@react-three/drei`,
 `@react-three/postprocessing` and its peer `postprocessing` (the effect passes it wraps; it must
 be installed alongside it). The GLB is decoded with three's own `MeshoptDecoder`. Development
 only: `meshoptimizer` (the asset post-step, ADR-0005), Vite, TypeScript, Vitest, Playwright,
-`@axe-core/playwright`,
+`@axe-core/playwright`, `@lhci/cli` (Lighthouse in CI),
 ESLint and Prettier. Ask before adding a runtime dependency (AGENTS.md).
 
 ## Performance budget
@@ -188,16 +221,45 @@ ESLint and Prettier. Ask before adding a runtime dependency (AGENTS.md).
 Spec #17: GLB ≤ 10 MB gzipped, 60 fps on a recent iPad and on a laptop with an integrated GPU,
 first render ≤ 3 s on broadband.
 
-| Measure                     | Value (2026-12-20)                     | How                                    |
+| Measure                     | Value (2026-12-24)                     | How                                    |
 | --------------------------- | -------------------------------------- | -------------------------------------- |
-| `cochlea.glb`               | 5.16 MB raw, 3.31 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
-| Before compression          | 10.33 MB raw, 5.30 MB gzipped          | generator output (manifest `asset`)    |
-| Main JS chunk               | 1.45 MB raw, 0.40 MB gzipped           | `npm run build`                        |
-| Effects chunk (lazy)        | 0.40 MB raw, 0.19 MB gzipped           | `npm run build`                        |
+| `cochlea.glb`               | 6.09 MB raw, 3.94 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
+| Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)    |
+| Initial JS                  | 0.318 MB raw, 0.099 MB gzipped         | `npm run perf:payload`, enforced in CI |
+| Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build       |
+| Scene chunk (lazy)          | 1.144 MB raw, 0.307 MB gzipped         | `npm run build`                        |
+| Effects chunk (lazy)        | 0.400 MB raw, 0.188 MB gzipped         | `npm run build`                        |
+| Shell first paint, slow 4G  | 1.85 s (3.51 s before code-splitting)  | Lighthouse, enforced in CI, see below  |
 | Frame rate, target hardware | **pending**: not measured yet          | manual, see below                      |
 | First render on broadband   | **pending**: not measured yet          | manual, see below                      |
 
-Sizes are decimal megabytes (10⁶ bytes), gzip level 9, measured at generator version 0.11.1.
+Sizes are decimal megabytes (10⁶ bytes), gzip level 9. The GLB was measured at generator version
+0.15.2, the JavaScript and the first paint on 2026-12-24.
+
+**Code splitting.** `App` loads `scene/Viewer` (three.js, R3F, drei and everything in `scene/`
+that uses them) with a dynamic import, so the page and its panels show, and work, before the 3D
+code arrives. `app/SceneStage.tsx` stands in for it: a `status` message until the model is in the
+scene, and an `alert` with a reload button if the code, the model or WebGL fails, while the panels
+keep working. Nothing in `ui/`, `content/`, `domain/` or `app/` may import three.js, directly or
+through a scene module (the tonotopy colours are therefore in `content/tonotopyScale.ts`).
+
+**Gates in CI** (dev dependency: `@lhci/cli`, which runs Lighthouse several times and asserts on
+the median):
+
+- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 99.4 kB measured, 11 %
+  headroom). `tools/perf/initial_payload.mjs` counts the scripts `index.html` loads or preloads
+  and everything they import statically. A static import of three.js anywhere in the shell, or a
+  preload of the scene chunk, breaks it.
+- **First and Largest Contentful Paint ≤ 2.5 s** (`npm run perf:lighthouse`, `lighthouserc.json`),
+  median of 5 runs on Lighthouse's slow 4G profile (1.85 s measured in the agent container, 35 %
+  headroom for slower CI runners; the build before code-splitting takes 3.51 s and fails). Both
+  are paints of the page shell, **not** of the model. The throttling is applied (`devtools`), not
+  simulated: Lighthouse's default simulation gave the same first paint (about 0.78 s) with and
+  without code-splitting, so it could not catch a regression. The CPU is not slowed, which would
+  add the runner's own noise.
+- **Left out:** the performance score, Total Blocking Time, Time to Interactive and Speed Index.
+  They include the scene's first frames, which CI draws in software WebGL, so they measure
+  SwiftShader and the runner (Total Blocking Time varied twofold between five local runs).
 
 **Pending:** the frame-rate and first-render targets of spec #17 (#23, #26) are not verified.
 They can only be measured on real devices; CI and the agent containers
@@ -211,13 +273,15 @@ browser and result in this table.
 
 ## Testing
 
-| What                        | Tool                                                 | Where                    |
-| --------------------------- | ---------------------------------------------------- | ------------------------ |
-| Generator geometry and GLB  | Python `unittest`                                    | `tools/assets/test_*.py` |
-| Domain logic, content links | Vitest                                               | `src/**/*.test.ts`       |
-| Panels (no WebGL)           | Vitest + Testing Library                             | `src/ui/*.test.tsx`      |
-| User flows, real WebGL      | Playwright (desktop + tablet viewports, SwiftShader) | `e2e/`                   |
-| Accessibility (axe)         | Playwright + `@axe-core/playwright`                  | `e2e/a11y.spec.ts`       |
+| What                        | Tool                                                        | Where                    |
+| --------------------------- | ----------------------------------------------------------- | ------------------------ |
+| Generator geometry and GLB  | Python `unittest`                                           | `tools/assets/test_*.py` |
+| Domain logic, content links | Vitest                                                      | `src/**/*.test.ts`       |
+| Panels (no WebGL)           | Vitest + Testing Library                                    | `src/ui/*.test.tsx`      |
+| User flows, real WebGL      | Playwright (desktop, tablet, mobile viewports; SwiftShader) | `e2e/`                   |
+| Accessibility (axe)         | Playwright + `@axe-core/playwright`                         | `e2e/a11y.spec.ts`       |
+| Initial JS budget           | Node script on `dist/`, with Vitest tests                   | `tools/perf/`            |
+| First paint budget          | Lighthouse CI                                               | `lighthouserc.json`      |
 
 Selection highlighting on a textured cut face is checked in two halves: the E2E tests select
 structures by clicking their cut faces (the details panel opens), and the unit tests of
@@ -229,7 +293,8 @@ switch `window.__otoverseForceEffects = true` before the page loads (Playwright
 `page.addInitScript`), which bypasses the software-rasterizer opt-out and the frame budget
 (`scene/effectsPolicy.ts`), and checks that `Effects.tsx` mounts (it marks the canvas
 `data-effects="on"`), renders a non-empty canvas, throws no page error and outlines the selected
-structure, also when a link selects it and the model loads after the effects. Only a script
+structure, also when a link selects it and the model loads after the effects, and after switching
+ears. Only a script
 running in the page can set the flag: it is not read from the URL, so deep links cannot turn it
 on.
 

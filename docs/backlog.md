@@ -52,10 +52,12 @@ convention.
 
 Labels: roadmap, geometry, ready-for-agent
 
-Add a generator option for the ear side (a mirror transform with corrected winding). Show the
-side in the UI. Decide which side is the default and document it.
+Show either ear: the generated model is a right ear (the default), mirrored at runtime with
+corrected winding for the left (ADR-0006). Show the side in the UI and keep it in deep links
+(`side=left`).
 
-**Acceptance:** both GLBs are generated, tested and selectable in the app.
+**Acceptance:** both sides are tested and selectable in the app, from one GLB; the default side
+is documented with its source.
 
 ## Mobile layout with bottom sheet
 

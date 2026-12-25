@@ -8,7 +8,7 @@ export function ViewBar() {
   return (
     <nav
       aria-label="Camera views"
-      className="panel pointer-events-auto flex items-center gap-1 p-1.5"
+      className="panel pointer-events-auto flex items-center gap-1 p-1.5 max-md:max-w-full max-md:overflow-x-auto max-md:*:shrink-0"
     >
       {VIEW_ORDER.map((id) => {
         const v = CAMERA_VIEWS[id]

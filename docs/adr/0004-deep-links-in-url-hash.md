@@ -41,4 +41,5 @@ Encode the shareable state in `location.hash` as URL-search-params-style text:
   make old links misleading.
 - The camera pose is not exact: links restore a named view, so they look the same on every
   screen size.
-- Future scenes and features (e.g. the clipping plane, #7) add their own keys.
+- Future scenes and features (e.g. the clipping plane, #7) add their own keys. The ear side
+  (`side=left`, #5, ADR-0006) was added like this.

@@ -1,3 +1,4 @@
+import { onSide, type EarSide } from '../domain/earSide'
 import raw from './generated/cochlea-manifest.json'
 
 export type Vec3 = [number, number, number]
@@ -59,4 +60,20 @@ export function manifestStructure(id: string): ManifestStructure {
   const s = cochleaManifest.structures.find((x) => x.id === id)
   if (!s) throw new Error(`Structure "${id}" is missing from the generated manifest`)
   return s
+}
+
+/** The same on either ear: its places mirrored with the model for the other side. */
+export function structureOnSide(id: string, side: EarSide): ManifestStructure {
+  const s = manifestStructure(id)
+  const a = onSide(s.bounds.min, side)
+  const b = onSide(s.bounds.max, side)
+  return {
+    ...s,
+    anchor: onSide(s.anchor, side),
+    sectionAnchor: onSide(s.sectionAnchor, side),
+    bounds: {
+      min: [a[0], a[1], Math.min(a[2], b[2])],
+      max: [b[0], b[1], Math.max(a[2], b[2])],
+    },
+  }
 }

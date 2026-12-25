@@ -3,21 +3,27 @@
  * (see SECTION_AZIMUTH_DEG in the generator), defined by the generator. Points on its negative
  * side are clipped away.
  */
-import { cochleaManifest, manifestStructure, type Vec3 } from './manifest'
+import { onSide, type EarSide } from '../domain/earSide'
+import { cochleaManifest, structureOnSide, type Vec3 } from './manifest'
 
-export const SECTION_PLANE = cochleaManifest.section
+/** The plane on the given ear; mirroring keeps its distance from the origin. */
+export function sectionPlane(side: EarSide): { normal: Vec3; constant: number } {
+  const { normal, constant } = cochleaManifest.section
+  return { normal: onSide(normal, side), constant }
+}
 
 /** 1 µm: generated points on the plane are rounded to 0.1 µm and may fall just behind it. */
 const ON_PLANE_MM = 1e-3
 
 /** True for points the section keeps (on the plane or its positive side). */
-export function isKeptBySection(point: Readonly<Vec3>): boolean {
-  const [nx, ny, nz] = SECTION_PLANE.normal
-  return nx * point[0] + ny * point[1] + nz * point[2] + SECTION_PLANE.constant >= -ON_PLANE_MM
+export function isKeptBySection(point: Readonly<Vec3>, side: EarSide): boolean {
+  const { normal, constant } = sectionPlane(side)
+  const [nx, ny, nz] = normal
+  return nx * point[0] + ny * point[1] + nz * point[2] + constant >= -ON_PLANE_MM
 }
 
 /** Where a structure's label goes: on the cut face while the section is shown. */
-export function labelAnchor(id: string, section: boolean): Vec3 {
-  const s = manifestStructure(id)
+export function labelAnchor(id: string, section: boolean, side: EarSide): Vec3 {
+  const s = structureOnSide(id, side)
   return section ? s.sectionAnchor : s.anchor
 }

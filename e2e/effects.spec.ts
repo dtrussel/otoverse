@@ -105,7 +105,8 @@ const countWarmPixels = (page: Page, shot: string, least: number, before?: strin
   )
 
 test.describe('the outline of the selected structure', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the panels cover the nerve on a phone')
     await page.addInitScript(() => {
       window.__otoverseForceEffects = true
     })
@@ -136,6 +137,19 @@ test.describe('the outline of the selected structure', () => {
     // Time for the effects to mount, if they do not wait for the model.
     await page.waitForTimeout(2000)
     release()
+    await expectOutline(page, before)
+  })
+
+  test('moves to the other ear with the selection', async ({ page }) => {
+    await page.goto(`${NERVE}&side=left`)
+    const before = await settledNerve(page)
+    await page.goto('about:blank')
+    await page.goto(`${NERVE}&sel=cochlear-nerve`)
+    const right = await settledNerve(page)
+    await page.getByRole('button', { name: 'Left ear' }).click()
+    // The outline of the right ear must not pass for the left one's.
+    await expect.poll(() => shootNerve(page)).not.toBe(right)
+    await settledNerve(page)
     await expectOutline(page, before)
   })
 })

@@ -19,7 +19,7 @@ function StatusBadge({ status }: { status: StructureContent['geometry']['status'
 }
 
 export function InfoPanel() {
-  const { selected } = useExplorer()
+  const { selected, side } = useExplorer()
   const dispatch = useExplorerDispatch()
 
   if (!selected) {
@@ -27,8 +27,9 @@ export function InfoPanel() {
       <aside aria-label="About this model" className="panel pointer-events-auto w-72 p-5 xl:w-80">
         <h2 className="text-lg font-semibold tracking-tight">Cochlea Explorer</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-300">
-          A procedurally generated model of the human cochlea. Select a structure in the list, its
-          label or the model to learn more.
+          A procedurally generated model of the human cochlea, shown as a {side} ear. The two sides
+          are exact mirror images of each other. Select a structure in the list, its label or the
+          model to learn more.
         </p>
         <ModelFacts />
       </aside>

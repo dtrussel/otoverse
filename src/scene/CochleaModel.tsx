@@ -17,7 +17,8 @@ import {
   isCochleaStructureId,
   type CochleaStructureId,
 } from '../content/cochleaStructures'
-import { isKeptBySection, SECTION_PLANE } from '../content/section'
+import { isKeptBySection, sectionPlane } from '../content/section'
+import { DEFAULT_EAR_SIDE, EAR_SIDES, type EarSide } from '../domain/earSide'
 import { formatFrequency } from '../domain/greenwood'
 import { FrequencyProbe } from './FrequencyProbe'
 import { SectionCaps } from './SectionCaps'
@@ -28,8 +29,12 @@ import { probeFrequency, tonotopicColors } from './tonotopy'
 import { useCochleaScene } from './useCochleaScene'
 
 /** Requires `gl.localClippingEnabled` (set in Viewer). */
-const SECTION = new Plane(new Vector3(...SECTION_PLANE.normal), SECTION_PLANE.constant)
-const SECTION_CLIP = [SECTION]
+const SECTIONS = Object.fromEntries(
+  EAR_SIDES.map((side) => {
+    const { normal, constant } = sectionPlane(side)
+    return [side, [new Plane(new Vector3(...normal), constant)]]
+  }),
+) as Record<EarSide, [Plane]>
 const NO_CLIP: Plane[] = []
 
 interface StructureMesh {
@@ -90,11 +95,14 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
   return out
 }
 
-export function CochleaModel() {
-  const scene = useCochleaScene()
+/** One ear. Mounted anew for the other side (its `key` in Viewer). */
+export function CochleaModel({ side }: { side: EarSide }) {
+  const scene = useCochleaScene(side)
   const structures = useMemo(() => prepareMeshes(scene), [scene])
   const { display, selected, hovered, showTonotopy, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
+  const clip = SECTIONS[side]
+  const [plane] = clip
   const invalidate = useThree((s) => s.invalidate)
   const gl = useThree((s) => s.gl)
   const [probe, setProbe] = useState<{ point: [number, number, number]; text: string } | null>(null)
@@ -122,7 +130,7 @@ export function CochleaModel() {
       material.emissiveIntensity = tonotopic
         ? 0
         : emphasis(id, { selected, hovered }, { selected: 0.22, hovered: 0.1 })
-      const clipping = showSection ? SECTION_CLIP : NO_CLIP
+      const clipping = showSection ? clip : NO_CLIP
       if (material.clippingPlanes !== clipping) material.needsUpdate = true
       material.clippingPlanes = clipping
       material.clipShadows = true
@@ -132,7 +140,18 @@ export function CochleaModel() {
     gl.shadowMap.needsUpdate = true
     // Materials were mutated outside React: request a frame (frameloop="demand").
     invalidate()
-  }, [structures, display, selected, hovered, showTonotopy, showSection, gl, invalidate])
+  }, [structures, display, selected, hovered, showTonotopy, showSection, clip, gl, invalidate])
+
+  // Off the GPU when the other ear takes over; three uploads it again when it returns.
+  useEffect(
+    () => () => {
+      for (const { mesh, material } of structures) {
+        material.dispose()
+        if (side !== DEFAULT_EAR_SIDE) mesh.geometry.dispose()
+      }
+    },
+    [structures, side],
+  )
 
   /**
    * The nearest thing the user can see under the pointer. Faint shells are passed through, and
@@ -146,7 +165,7 @@ export function CochleaModel() {
     for (const hit of e.intersections) {
       const id = hit.object.name
       if (!isCochleaStructureId(id) || display[id].opacity < PICK_MIN_OPACITY) continue
-      if (showSection && !isKeptBySection(hit.point.toArray())) continue
+      if (showSection && !isKeptBySection(hit.point.toArray(), side)) continue
       nearest = { id, hit }
       break
     }
@@ -155,7 +174,7 @@ export function CochleaModel() {
     const capped = structures
       .filter((s) => hasCutFace(display[s.id], COCHLEA_STRUCTURES[s.id]))
       .reverse()
-    const cut = cutFaceAt(e.ray, SECTION, capped)
+    const cut = cutFaceAt(e.ray, plane, capped)
     if (cut && (!nearest || cut.distance < nearest.hit.distance)) {
       return { id: cut.id, hit: { distance: cut.distance, point: cut.point, object: cut.mesh } }
     }
@@ -188,7 +207,7 @@ export function CochleaModel() {
           dispatch({ type: 'select', id: pick(e)?.id ?? null })
         }}
       />
-      {showSection && <SectionCaps structures={structures} plane={SECTION} />}
+      {showSection && <SectionCaps structures={structures} plane={plane} />}
       {showTonotopy && probe && <FrequencyProbe point={probe.point} text={probe.text} />}
     </group>
   )

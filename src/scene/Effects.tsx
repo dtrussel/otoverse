@@ -67,10 +67,10 @@ function backdropTexture(): CanvasTexture {
  * Distances are in scene units (millimetres).
  */
 export default function Effects() {
-  const { selected, showSection, display } = useExplorer()
+  const { selected, showSection, display, side } = useExplorer()
   const scene = useThree((s) => s.scene)
   // Suspends until the model has loaded: a structure selected by a link is then there to outline.
-  const model = useCochleaScene()
+  const model = useCochleaScene(side)
   const canvas = useThree((s) => s.gl.domElement)
   // CameraRig registers its CameraControls as the default controls (`makeDefault`).
   const controls = useThree((s) => s.controls) as CameraControls | null
