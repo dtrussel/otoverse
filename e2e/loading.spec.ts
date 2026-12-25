@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { expectNoViolations } from './axe'
 import { openStructures } from './narrow'
 import { SCENE_CHUNK } from './scene'
@@ -31,7 +31,26 @@ test('shows the panels first, and says the model is loading until it shows', asy
 
 test('shows the view chosen last while the scene was loading, not a focus asked for before', async ({
   page,
+  context,
 }) => {
+  const label = (p: Page) => p.getByRole('button', { name: 'Select Modiolus' })
+  const place = async (p: Page) => {
+    const box = await label(p).boundingBox()
+    return box && [Math.round(box.x), Math.round(box.y)]
+  }
+  // The labels can show before the camera's first frame, where every page starts alike.
+  const drawn = (p: Page) =>
+    p.evaluate(async () => {
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame)
+    })
+  // A link opens the view at once, without a flight: this is where the camera has to end up. It
+  // stays open, at rest, to be compared with: a slow renderer can hold a frame for seconds, so
+  // no single reading tells that a camera has arrived.
+  const linked = await context.newPage()
+  await linked.goto('/#v=1&sel=round-window&view=apical')
+  await expect(label(linked)).toBeVisible()
+  await drawn(linked)
+
   let release = () => {}
   const held = new Promise<void>((resolve) => {
     release = resolve
@@ -40,32 +59,16 @@ test('shows the view chosen last while the scene was loading, not a focus asked 
     await held
     await route.continue()
   })
-  const label = page.getByRole('button', { name: 'Select Modiolus' })
-  const place = async () => {
-    const box = await label.boundingBox()
-    return box && [Math.round(box.x), Math.round(box.y)]
-  }
   await page.goto('/#v=1&sel=round-window')
   await page.getByRole('button', { name: 'Focus', exact: true }).click()
   const views = page.getByRole('navigation', { name: 'Camera views' })
   await views.getByRole('button', { name: 'Apical' }).click()
   release()
-  await expect(label).toBeVisible()
-  // The camera flies there: at rest once two readings, half a second apart, agree.
-  let shown: Awaited<ReturnType<typeof place>> = null
+  await expect(label(page)).toBeVisible()
+  await drawn(page)
   await expect(async () => {
-    shown = await place()
-    await page.waitForTimeout(500)
-    expect(shown).not.toBeNull()
-    expect(await place()).toEqual(shown)
+    expect(await place(page)).toEqual(await place(linked))
   }).toPass({ timeout: 30_000 })
-
-  // A link opens the view at once, without a flight.
-  await page.unroute(SCENE_CHUNK)
-  await page.goto('/#v=1&sel=round-window&view=apical')
-  await page.reload()
-  await expect(label).toBeVisible()
-  await expect.poll(place).toEqual(shown)
 })
 
 for (const [what, url] of [

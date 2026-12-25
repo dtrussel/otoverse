@@ -16,19 +16,24 @@ for (const section of [false, true]) {
     page,
     context,
   }) => {
-    await page.goto(section ? '/#v=1&view=apical&sec=1' : '/#v=1&view=apical')
+    const url = section ? '/#v=1&view=apical&sec=1' : '/#v=1&view=apical'
+    // Stays open on the right ear, to be compared with: a slow renderer can hold a frame for
+    // seconds, so a single reading may not be the final one.
+    const reference = await context.newPage()
+    await reference.goto(url)
+    await expect(label(reference, 'Modiolus')).toBeVisible()
+    await page.goto(url)
     await expect(label(page, 'Modiolus')).toBeVisible()
     const names = ['Round window', 'Basilar membrane', 'Stria vascularis']
-    const right: (readonly [number, number])[] = []
-    for (const n of names) right.push(await place(page, n))
 
     await page.getByRole('button', { name: 'Left ear' }).click()
     await expect(page).toHaveURL(/side=left/)
     const mirrored = async (p: Page) => {
       let worst = 0
-      for (const [i, n] of names.entries()) {
+      for (const n of names) {
+        const [rx, ry] = await place(reference, n)
         const [x, y] = await place(p, n)
-        worst = Math.max(worst, Math.abs(x + right[i]![0]), Math.abs(y - right[i]![1]))
+        worst = Math.max(worst, Math.abs(x + rx), Math.abs(y - ry))
       }
       return worst
     }
@@ -43,7 +48,9 @@ for (const section of [false, true]) {
     await other.close()
     await page.getByRole('button', { name: 'Right ear' }).click()
     await expect(page).not.toHaveURL(/side=/)
-    await expect.poll(async () => (await place(page, 'Round window'))[0]).toBe(right[0]![0])
+    await expect(async () => {
+      expect(await place(page, 'Round window')).toEqual(await place(reference, 'Round window'))
+    }).toPass({ timeout: 30_000 })
   })
 }
 
