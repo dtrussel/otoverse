@@ -1,6 +1,6 @@
+import { onSide, type EarSide } from '../domain/earSide'
 import { VIEW_IDS, type ViewId } from '../domain/views'
 import { cochleaManifest, manifestStructure, type Vec3 } from './manifest'
-import { SECTION_PLANE } from './section'
 
 export interface CameraView {
   id: ViewId
@@ -12,6 +12,7 @@ export interface CameraView {
    * view is chosen and describing the canvas meanwhile. Qualitative only, like the model.
    */
   narration: string
+  /** Where the camera stands and looks, on the generated side: see `cameraPose`. */
   position: Vec3
   target: Vec3
 }
@@ -31,7 +32,7 @@ const rwEye: Vec3 = [
   rw[2] + rwScale * rwDir[2],
 ]
 /** Facing the cut face: on the clipped side of the section plane, looking along its normal. */
-const [snx, sny, snz] = SECTION_PLANE.normal
+const [snx, sny, snz] = cochleaManifest.section.normal
 // Aimed 1 mm towards the 185° cut (normal × +Y, the in-plane horizontal), where the labels
 // point outwards: it leaves them room beside the info panel on narrower screens.
 const sectionTarget: Vec3 = [CENTER[0] - snz, CENTER[1], CENTER[2] + snx]
@@ -121,6 +122,12 @@ export const CAMERA_VIEWS: Record<ViewId, CameraView> = {
     position: detailEye,
     target: detailTarget,
   },
+}
+
+/** A view's camera on the given ear: mirrored with the model, so both sides look alike. */
+export function cameraPose(id: ViewId, side: EarSide): { position: Vec3; target: Vec3 } {
+  const { position, target } = CAMERA_VIEWS[id]
+  return { position: onSide(position, side), target: onSide(target, side) }
 }
 
 /** View bar order. The section view is reached with the Section toggle instead. */

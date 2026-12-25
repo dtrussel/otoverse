@@ -2,6 +2,7 @@ import { BACKDROP_CSS } from '../scene/backdrop'
 import { lazy, useEffect, useState } from 'react'
 import type { Insets } from '../domain/layout'
 import { Toolbar } from '../ui/Toolbar'
+import { EarSideSwitch } from '../ui/EarSideSwitch'
 import { useIsNarrow } from '../ui/useIsNarrow'
 import { VIEW_DESCRIPTION_ID, ViewDescription } from '../ui/ViewDescription'
 import { ExplorerProvider } from './ExplorerContext'
@@ -51,11 +52,18 @@ function Explorer() {
       <div className="pointer-events-none absolute inset-0 z-40 flex flex-col gap-3 p-3 sm:p-4">
         <header className="flex items-start justify-between gap-3 max-md:flex-col max-md:gap-2">
           {/* A faint plate keeps the title and notice legible over bright cut faces. */}
-          <div className="pointer-events-auto rounded-lg bg-ink-950/80 px-2 py-1 backdrop-blur-sm">
-            <h1 className="text-sm font-semibold tracking-[0.3em]">OTOVERSE</h1>
-            <p className="text-xs text-ink-300">Cochlea Explorer · prototype</p>
+          <div className="flex items-start justify-between gap-2 max-md:w-full">
+            <div className="pointer-events-auto rounded-lg bg-ink-950/80 px-2 py-1 backdrop-blur-sm">
+              <h1 className="text-sm font-semibold tracking-[0.3em]">OTOVERSE</h1>
+              <p className="text-xs text-ink-300">Cochlea Explorer · prototype</p>
+            </div>
+            {narrow && (
+              <div className="panel pointer-events-auto p-1">
+                <EarSideSwitch />
+              </div>
+            )}
           </div>
-          <Toolbar />
+          <Toolbar earSide={!narrow} />
         </header>
 
         {narrow ? <NarrowLayout onCovered={setCovered} /> : <WideLayout />}

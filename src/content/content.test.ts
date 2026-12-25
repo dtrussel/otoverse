@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { deserialize, serialize } from '../domain/deepLink'
 import { createViewerState } from '../domain/viewerState'
 import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES, DEFAULT_DISPLAY } from './cochleaStructures'
-import { cochleaManifest, manifestDerived } from './manifest'
+import { cochleaManifest, manifestDerived, structureOnSide } from './manifest'
 import referencesDoc from '../../docs/science/references.md?raw'
 import { REFERENCES } from './references'
 
@@ -122,6 +122,19 @@ describe('cochlea content', () => {
       const state = deserialize(link, createViewerState(DEFAULT_DISPLAY))
       expect(state.display['otic-capsule']).toEqual(DEFAULT_DISPLAY['otic-capsule'])
       expect(serialize(state)).toBe(link)
+    }
+  })
+})
+
+describe('structures on either side', () => {
+  it('mirrors anchors and bounds, with the bounds still in order', () => {
+    for (const { id } of cochleaManifest.structures) {
+      const right = structureOnSide(id, 'right')
+      const left = structureOnSide(id, 'left')
+      expect(right, id).toEqual(cochleaManifest.structures.find((s) => s.id === id))
+      expect(left.anchor[2] + right.anchor[2], id).toBe(0)
+      expect(left.bounds.min[2] + right.bounds.max[2], id).toBe(0)
+      expect(left.bounds.max[2] + right.bounds.min[2], id).toBe(0)
     }
   })
 })

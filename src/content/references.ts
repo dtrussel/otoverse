@@ -271,6 +271,13 @@ export const REFERENCES = {
     url: 'https://doi.org/10.1097/MAO.0000000000002286',
     verified: 'values-from-abstract',
   },
+  khurayzi2021: {
+    id: 'khurayzi2021',
+    citation:
+      'Khurayzi T, Almuhawas F, Alsanosi A, Abdelsamad Y, Doyle Ú, Dhanasingh A. A novel cochlear measurement that predicts inner-ear malformation. Sci Rep. 2021;11(1):7339.',
+    url: 'https://doi.org/10.1038/s41598-021-86741-x',
+    verified: 'values-from-full-text',
+  },
   anschuetz2019: {
     id: 'anschuetz2019',
     citation:

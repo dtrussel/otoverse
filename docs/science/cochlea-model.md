@@ -466,7 +466,9 @@ predictions. The overlay is therefore a teaching aid, not a fitting map.
 
 - **Inter-individual variability** is large (e.g. the ranges for _A_ and angular length above).
   The model shows one parameter set only.
-- **Chirality** is not assigned to a left or right ear.
+- The model is a **right ear**, by our inference from two sources
+  ([research/ear-side.md](./research/ear-side.md)); the left ear is its exact mirror image.
+  Differences between the two ears of a person are not modelled.
 - **The otic capsule** is a smooth shell of illustrative thickness. In reality it is not a
   separate object: it merges into the petrous part of the temporal bone. Its outer shape here
   (the turns grown by an even wall and smoothly joined) is a visual choice. The border between

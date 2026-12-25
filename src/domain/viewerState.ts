@@ -3,6 +3,7 @@
  * Pure and framework-free so it can be unit tested and reused by future scenes.
  */
 import { deserialize } from './deepLink'
+import { DEFAULT_EAR_SIDE, type EarSide } from './earSide'
 import { DEFAULT_VIEW, SECTION_VIEWS, type ViewId } from './views'
 
 export interface StructureDisplay {
@@ -21,6 +22,8 @@ export interface ViewerState<Id extends string = string> {
   showTonotopy: boolean
   /** Clips the model with the mid-modiolar plane (the classic cross-section). */
   showSection: boolean
+  /** The ear shown: the model as generated, or its mirror image. */
+  side: EarSide
   /** Bumped on every view request so re-selecting the same view still animates. */
   viewRequest: { view: ViewId; nonce: number }
   /** Null once a view is asked for: of the two, the camera follows the latest. */
@@ -40,6 +43,7 @@ export type ViewerAction<Id extends string = string> =
   | { type: 'toggleTonotopy'; reveal?: readonly { id: Id; maxOpacity: number }[] }
   /** `view` is requested when the section turns on, to frame the cut face. */
   | { type: 'toggleSection'; view?: ViewId }
+  | { type: 'setSide'; side: EarSide }
   /** A view in SECTION_VIEWS also turns the section on. */
   | { type: 'requestView'; view: ViewId }
   | { type: 'focus'; id: Id }
@@ -58,6 +62,7 @@ export function createViewerState<Id extends string>(
     showLabels: true,
     showTonotopy: false,
     showSection: false,
+    side: DEFAULT_EAR_SIDE,
     viewRequest: { view: DEFAULT_VIEW, nonce: 0 },
     focusRequest: null,
   }
@@ -137,6 +142,8 @@ export function viewerReducer<Id extends string>(
         focusRequest: null,
       }
     }
+    case 'setSide':
+      return { ...state, side: action.side }
     case 'requestView':
       return {
         ...state,

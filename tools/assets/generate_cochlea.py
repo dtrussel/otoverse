@@ -12,7 +12,8 @@ Coordinate frame ("Otoverse Cochlear Frame", OCF), see docs/architecture.md:
   * angle 0 (the +x axis): the centre of the round window; the basal hook lies
     at negative angles, basal to it
   * angles increase counter-clockwise when looking down +z (from apex to base
-    the spiral is seen clockwise). Chirality is illustrative, see docs.
+    the spiral is seen clockwise). This is a right ear, see
+    docs/science/research/ear-side.md; the app mirrors it for the left.
 This follows the conventions of the consensus cochlear coordinate system
 (Verbist et al., 2010: z through the modiolus, angular depth measured from the
 round window) but the origin is our own choice.

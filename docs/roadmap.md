@@ -21,7 +21,8 @@ information panel; tonotopy overlay; tests; CI; Pages deployment.
    (#35, illustrative).
 4. ✅ **Variable cross-sections** (#24). Vary the scala tympani and scala vestibuli sections along the
    spiral, using literature profiles.
-5. **Left and right chirality** with a clear UI indicator (#5).
+5. ✅ **Left and right ear**, with a switch that shows the side (#5): mirrored at runtime
+   (ADR-0006).
 
 ## M2b: Visual detail ✅
 

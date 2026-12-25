@@ -3,6 +3,7 @@ import { addAfterEffect, Canvas, useFrame, useThree } from '@react-three/fiber'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { COCHLEA_STRUCTURE_IDS } from '../content/cochleaStructures'
+import { onSide } from '../domain/earSide'
 import { CameraRig } from './CameraRig'
 import { CochleaModel } from './CochleaModel'
 import { effectsEnabled, effectsForced } from './effectsPolicy'
@@ -13,14 +14,18 @@ import { StructureLabels } from './StructureLabels'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 import { isDrawn } from './structureStyle'
 
-/** Procedural studio lighting: no HDR download, works offline. */
+/**
+ * Procedural studio lighting: no HDR download, works offline. Mirrored with the model and the
+ * camera, so both ears are lit alike.
+ */
 function Studio() {
+  const { side } = useExplorer()
   return (
     <>
       <ambientLight intensity={0.18} />
       {/* Warm key light from above, casting the shadows. */}
       <directionalLight
-        position={[8, 16, 10]}
+        position={onSide([8, 16, 10], side)}
         intensity={1.8}
         color="#fff4e6"
         castShadow
@@ -33,20 +38,26 @@ function Studio() {
         shadow-camera-bottom={-8}
       />
       {/* Cool rim light from behind: separates the spiral from the dark background. */}
-      <directionalLight position={[-10, 6, -12]} intensity={1} color="#e3ecff" />
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={2.2} position={[0, 6, -8]} scale={[12, 6, 1]} />
+      <directionalLight position={onSide([-10, 6, -12], side)} intensity={1} color="#e3ecff" />
+      {/* Drawn once, so anew for the other side. */}
+      <Environment key={side} resolution={256} frames={1}>
+        <Lightformer
+          form="rect"
+          intensity={2.2}
+          position={onSide([0, 6, -8], side)}
+          scale={[12, 6, 1]}
+        />
         <Lightformer
           form="rect"
           intensity={1.2}
-          position={[-8, 2, 4]}
+          position={onSide([-8, 2, 4], side)}
           scale={[6, 8, 1]}
           color="#cfe0ff"
         />
         <Lightformer
           form="rect"
           intensity={0.9}
-          position={[8, -2, 4]}
+          position={onSide([8, -2, 4], side)}
           scale={[6, 8, 1]}
           color="#ffe2cc"
         />
@@ -63,7 +74,7 @@ function Studio() {
  * as the model itself under a software renderer.
  */
 function GroundShadow() {
-  const { display, showSection } = useExplorer()
+  const { display, showSection, side } = useExplorer()
   const drawn = COCHLEA_STRUCTURE_IDS.filter((id) => isDrawn(display[id])).join()
   // The same element while nothing it shows changes: React then skips re-rendering it. A new
   // one, with the same props, re-renders it and so redraws the shadow.
@@ -79,10 +90,10 @@ function GroundShadow() {
         resolution={512}
         color="#05070d"
         // What the shadow was drawn for (handy when inspecting the scene).
-        userData={{ drawn, showSection }}
+        userData={{ drawn, showSection, side }}
       />
     ),
-    [drawn, showSection],
+    [drawn, showSection, side],
   )
 }
 
@@ -162,6 +173,7 @@ function Ready({ onReady }: Pick<SceneProps, 'onReady'>) {
 
 export function Viewer({ onReady, layout, insets }: SceneProps) {
   const dispatch = useExplorerDispatch()
+  const { side } = useExplorer()
   // A software rasterizer spends seconds on a frame: no multisampling and no post-processing
   // there, the costliest parts of a frame after the model itself. A deliberate plainer look on
   // such devices, not a stopgap (docs/architecture.md, Rendering).
@@ -187,7 +199,7 @@ export function Viewer({ onReady, layout, insets }: SceneProps) {
     >
       <Studio />
       <Suspense fallback={null}>
-        <CochleaModel />
+        <CochleaModel key={side} side={side} />
         <StructureLabels />
         {/* Mounted with the model, so that its first frame already holds it. */}
         <GroundShadow />

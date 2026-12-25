@@ -8,14 +8,14 @@ import { CLOSE_UP_VIEWS } from '../domain/views'
 import { isEmphasised, isLabelled } from './structureStyle'
 
 export function StructureLabels() {
-  const { display, selected, hovered, showLabels, showSection, viewRequest } = useExplorer()
+  const { display, selected, hovered, showLabels, showSection, side, viewRequest } = useExplorer()
   const dispatch = useExplorerDispatch()
   const invalidate = useThree((s) => s.invalidate)
   // drei's Html mounts into `events.connected` once it exists; a label mounted before that
   // moves to it with an empty root and stays blank (seen on fast loads), so wait for it.
   const connected = useThree((s) => s.events.connected != null)
   // Html labels are positioned during a frame; render one after they change.
-  useEffect(() => invalidate(), [display, showLabels, showSection, viewRequest, invalidate])
+  useEffect(() => invalidate(), [display, showLabels, showSection, side, viewRequest, invalidate])
   if (!showLabels || !connected) return null
   const closeUp = CLOSE_UP_VIEWS.has(viewRequest.view)
 
@@ -27,7 +27,7 @@ export function StructureLabels() {
         const active = isEmphasised(id, { selected, hovered })
         const dimmed = selected !== null && !active
         return (
-          <Html key={id} position={labelAnchor(id, showSection)} zIndexRange={[20, 0]}>
+          <Html key={id} position={labelAnchor(id, showSection, side)} zIndexRange={[20, 0]}>
             <button
               type="button"
               onClick={(e) => {

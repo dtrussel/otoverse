@@ -7,6 +7,7 @@ import {
 } from '../app/explorerStore'
 import { TONOTOPY_GRADIENT } from '../content/tonotopyScale'
 import { greenwoodFrequency, formatFrequency } from '../domain/greenwood'
+import { EarSideSwitch } from './EarSideSwitch'
 import { LinkIcon } from './icons'
 
 function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
@@ -70,11 +71,13 @@ function CopyLinkButton() {
   )
 }
 
-export function Toolbar() {
+/** `earSide`: whether the ear switch fits in here; on a phone it stands beside the title. */
+export function Toolbar({ earSide = true }: { earSide?: boolean }) {
   const { showLabels, showTonotopy, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
   return (
     <div className="panel pointer-events-auto relative flex items-center gap-1 p-1.5 max-md:w-full max-md:flex-wrap max-md:justify-between max-md:gap-0 max-md:p-1 max-md:*:px-2">
+      {earSide && <EarSideSwitch />}
       <Toggle label="Labels" on={showLabels} onClick={() => dispatch({ type: 'toggleLabels' })} />
       <Toggle label="Tonotopy" on={showTonotopy} onClick={() => dispatch(TONOTOPY_ACTION)} />
       <Toggle label="Section" on={showSection} onClick={() => dispatch(SECTION_ACTION)} />

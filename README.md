@@ -27,6 +27,7 @@ dissect layer by layer and annotate.
 - Mid-modiolar section: clips the model through the modiolar axis to show all three scalae,
   with tissue textures on the cut faces
 - Meshopt-compressed model (about 3.94 MB gzipped), checked against a 10 MB budget in CI
+- Right or left ear: a switch mirrors the model, and links keep the side
 - Phones: below 768 px the panels collapse into a bottom sheet
 - Keyboard: `Esc` deselect · `R` reset view · `L` labels · `T` tonotopy · `S` section
 

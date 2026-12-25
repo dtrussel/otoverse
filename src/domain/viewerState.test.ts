@@ -157,3 +157,15 @@ describe('viewerReducer', () => {
     expect(viewerReducer(two, { type: 'select', id: null }).selections).toBe(two.selections)
   })
 })
+
+describe('ear side', () => {
+  const defaults = { a: { visible: true, opacity: 1 } }
+
+  it('starts on the modelled side and changes without asking for a view', () => {
+    const s = createViewerState(defaults)
+    expect(s.side).toBe('right')
+    const left = viewerReducer(s, { type: 'setSide', side: 'left' })
+    expect(left).toEqual({ ...s, side: 'left' })
+    expect(left.viewRequest).toBe(s.viewRequest)
+  })
+})

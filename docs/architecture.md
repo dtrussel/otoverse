@@ -85,8 +85,9 @@ round window):
   the apex, and the basal hook lies at negative angles
 - glTF export maps OCF (x, y, z) → (x, z, −y): a proper rotation, no mirroring
 
-Chirality is not tied to a specific ear yet; mirror across a plane containing the axis for the
-opposite side. Future scenes (temporal bone, middle ear) will need a head-level frame and a
+**Ear side.** The model is a right ear (`science/research/ear-side.md`). The app mirrors it at
+runtime across the plane through the axis and the round window (glTF z → −z) for the left one
+(ADR-0006). Future scenes (temporal bone, middle ear) will need a head-level frame and a
 documented transform into OCF (see roadmap).
 
 ## Narrow layout
