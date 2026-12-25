@@ -1,4 +1,3 @@
-import { useGLTF } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -18,7 +17,6 @@ import {
   isCochleaStructureId,
   type CochleaStructureId,
 } from '../content/cochleaStructures'
-import { cochleaManifest } from '../content/manifest'
 import { isKeptBySection, SECTION_PLANE } from '../content/section'
 import { formatFrequency } from '../domain/greenwood'
 import { FrequencyProbe } from './FrequencyProbe'
@@ -27,15 +25,7 @@ import { surfaceColor, TISSUE_MATERIAL } from './structureLook'
 import { emphasis, hasCutFace, isDrawn, isEmphasised, PICK_MIN_OPACITY } from './structureStyle'
 import { cutFaceAt } from './sectionPick'
 import { probeFrequency, tonotopicColors } from './tonotopy'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-
-export const MODEL_URL = `${import.meta.env.BASE_URL}${cochleaManifest.asset.path}`
-
-// The GLB is meshopt-compressed (tools/assets/compress_glb.mjs). Use three's own decoder
-// (instead of the three-stdlib one drei would pick), so no extra runtime dependency decodes it.
-const withMeshopt: NonNullable<Parameters<typeof useGLTF>[3]> = (loader) => {
-  loader.setMeshoptDecoder(MeshoptDecoder)
-}
+import { useCochleaScene } from './useCochleaScene'
 
 /** Requires `gl.localClippingEnabled` (set in Viewer). */
 const SECTION = new Plane(new Vector3(...SECTION_PLANE.normal), SECTION_PLANE.constant)
@@ -101,7 +91,7 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
 }
 
 export function CochleaModel() {
-  const { scene } = useGLTF(MODEL_URL, false, false, withMeshopt)
+  const scene = useCochleaScene()
   const structures = useMemo(() => prepareMeshes(scene), [scene])
   const { display, selected, hovered, showTonotopy, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
@@ -203,5 +193,3 @@ export function CochleaModel() {
     </group>
   )
 }
-
-useGLTF.preload(MODEL_URL, false, false, withMeshopt)

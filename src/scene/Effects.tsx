@@ -16,6 +16,7 @@ import { COCHLEA_STRUCTURES } from '../content/cochleaStructures'
 import { BACKDROP } from './backdrop'
 import { isProminent } from './structureStyle'
 import { beforeAcesFilmic } from './toneMapping'
+import { useCochleaScene } from './useCochleaScene'
 
 /** Colour stops of the in-canvas gradient: enough that it follows the CSS gradient closely. */
 const BACKDROP_STOPS = 8
@@ -68,6 +69,8 @@ function backdropTexture(): CanvasTexture {
 export default function Effects() {
   const { selected, showSection, display } = useExplorer()
   const scene = useThree((s) => s.scene)
+  // Suspends until the model has loaded: a structure selected by a link is then there to outline.
+  const model = useCochleaScene()
   const canvas = useThree((s) => s.gl.domElement)
   // CameraRig registers its CameraControls as the default controls (`makeDefault`).
   const controls = useThree((s) => s.controls) as CameraControls | null
@@ -96,9 +99,9 @@ export default function Effects() {
   // Hidden and faint structures get no outline either, as they get no cut face.
   const outlined = selected && !showSection && isProminent(display[selected]) ? selected : null
   const selection = useMemo(() => {
-    const mesh = outlined ? scene.getObjectByName(outlined) : undefined
+    const mesh = outlined ? model.getObjectByName(outlined) : undefined
     return mesh ? [mesh] : []
-  }, [scene, outlined])
+  }, [model, outlined])
 
   // Keep the sharp zone on whatever the camera orbits around.
   useFrame(() => {
@@ -107,14 +110,18 @@ export default function Effects() {
     dof.current.target = focus
   })
 
+  const outlineColor = selected ? COCHLEA_STRUCTURES[selected].color : '#ffffff'
+
   return (
     // The stencil buffer keeps the section caps working inside the composer.
     <EffectComposer stencilBuffer autoClear={false} multisampling={0}>
       <N8AO aoRadius={0.9} distanceFalloff={0.6} intensity={2.2} quality="medium" />
       <Outline
         selection={selection}
-        visibleEdgeColor={selected ? COCHLEA_STRUCTURES[selected].color : '#ffffff'}
-        hiddenEdgeColor="#000000"
+        visibleEdgeColor={outlineColor}
+        // The outline's depth test takes every mesh for opaque, the see-through shells and the
+        // plane of the ground shadow too, so "hidden" edges are often in plain sight.
+        hiddenEdgeColor={outlineColor}
         edgeStrength={3}
         blur
       />
