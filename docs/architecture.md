@@ -130,13 +130,19 @@ closed; the view bar scrolls sideways.
   colour tinted toward the tissue while keeping the key colour's hue. Selected and hovered
   structures show the key colour at full strength, with a faint emissive glow in the same colour.
 - **Post-processing** (`scene/Effects.tsx`, a lazily loaded chunk): ambient occlusion (N8AO),
-  an outline around the selected structure (none while the section is shown: the outline pass
-  ignores clipping planes), depth of field focused on the orbit target, ACES tone mapping and
-  SMAA. The composer's output is opaque, so it draws the page's gradient as the scene
+  an outline in the key colour around the selected structure (none while the section is shown:
+  the outline pass ignores clipping planes), depth of field focused on the orbit target, ACES
+  tone mapping and SMAA. The composer's output is opaque, so it draws the page's gradient as the scene
   background. It is skipped under `prefers-reduced-motion` and dropped for the session when the
   frame budget (`scene/frameBudget.ts`) sees a median below 40 fps during continuous rendering
   (frames the previous frame requested, however far apart; idle gaps of on-demand rendering do
   not count).
+  The outline shows through whatever is in front of the structure. The outline pass can tell
+  hidden edges from visible ones, but its depth test takes every mesh for opaque, see-through
+  shells and the plane of the ground shadow included, so both get the same colour. The effects
+  wait for the model and take the meshes of the ear shown from it (`scene/useCochleaScene.ts`), so
+  a structure selected by a link is outlined however late the model loads, and stays outlined when
+  the ear is switched.
 - **Software rendering** (SwiftShader, llvmpipe, Microsoft Basic Render Driver: the browser's
   fallback on blocklisted GPUs and in VMs, and CI): no post-processing and no multisampling from
   the start. This plainer look is a decision, not a stopgap: devices that render in software
@@ -286,7 +292,9 @@ without post-processing (see Rendering), except `e2e/effects.spec.ts`: it sets t
 switch `window.__otoverseForceEffects = true` before the page loads (Playwright
 `page.addInitScript`), which bypasses the software-rasterizer opt-out and the frame budget
 (`scene/effectsPolicy.ts`), and checks that `Effects.tsx` mounts (it marks the canvas
-`data-effects="on"`), renders a non-empty canvas and throws no page error. Only a script
+`data-effects="on"`), renders a non-empty canvas, throws no page error and outlines the selected
+structure, also when a link selects it and the model loads after the effects, and after switching
+ears. Only a script
 running in the page can set the flag: it is not read from the URL, so deep links cannot turn it
 on.
 

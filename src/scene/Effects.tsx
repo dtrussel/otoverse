@@ -8,14 +8,15 @@ import {
   SMAA,
   ToneMapping,
 } from '@react-three/postprocessing'
-import { ToneMappingMode, type DepthOfFieldEffect, type OutlineEffect } from 'postprocessing'
+import { ToneMappingMode, type DepthOfFieldEffect } from 'postprocessing'
 import { useEffect, useMemo, useRef } from 'react'
-import { CanvasTexture, Color, SRGBColorSpace, Vector3, type Object3D } from 'three'
+import { CanvasTexture, Color, SRGBColorSpace, Vector3 } from 'three'
 import { useExplorer } from '../app/explorerStore'
 import { COCHLEA_STRUCTURES } from '../content/cochleaStructures'
 import { BACKDROP } from './backdrop'
 import { isProminent } from './structureStyle'
 import { beforeAcesFilmic } from './toneMapping'
+import { useCochleaScene } from './useCochleaScene'
 
 /** Colour stops of the in-canvas gradient: enough that it follows the CSS gradient closely. */
 const BACKDROP_STOPS = 8
@@ -57,9 +58,6 @@ function backdropTexture(): CanvasTexture {
   return texture
 }
 
-/** Constant, so that `Outline` never resets the selection made below. */
-const NO_SELECTION: Object3D[] = []
-
 /**
  * Post-processing for the medical-illustration look: ambient occlusion in the folds of the
  * spiral, an outline in the key colour around the selected structure, a shallow depth of field
@@ -71,7 +69,8 @@ const NO_SELECTION: Object3D[] = []
 export default function Effects() {
   const { selected, showSection, display, side } = useExplorer()
   const scene = useThree((s) => s.scene)
-  const invalidate = useThree((s) => s.invalidate)
+  // Suspends until the model has loaded: a structure selected by a link is then there to outline.
+  const model = useCochleaScene(side)
   const canvas = useThree((s) => s.gl.domElement)
   // CameraRig registers its CameraControls as the default controls (`makeDefault`).
   const controls = useThree((s) => s.controls) as CameraControls | null
@@ -99,13 +98,10 @@ export default function Effects() {
   // While the section is shown, the selected structure's cut face carries the emphasis instead.
   // Hidden and faint structures get no outline either, as they get no cut face.
   const outlined = selected && !showSection && isProminent(display[selected]) ? selected : null
-  // Looked up after the commit: only then has the other ear's model taken the place of the last.
-  const outline = useRef<OutlineEffect>(null)
-  useEffect(() => {
-    const mesh = outlined ? scene.getObjectByName(outlined) : undefined
-    outline.current?.selection.set(mesh ? [mesh] : [])
-    invalidate()
-  }, [scene, outlined, side, invalidate])
+  const selection = useMemo(() => {
+    const mesh = outlined ? model.getObjectByName(outlined) : undefined
+    return mesh ? [mesh] : []
+  }, [model, outlined])
 
   // Keep the sharp zone on whatever the camera orbits around.
   useFrame(() => {
@@ -114,15 +110,18 @@ export default function Effects() {
     dof.current.target = focus
   })
 
+  const outlineColor = selected ? COCHLEA_STRUCTURES[selected].color : '#ffffff'
+
   return (
     // The stencil buffer keeps the section caps working inside the composer.
     <EffectComposer stencilBuffer autoClear={false} multisampling={0}>
       <N8AO aoRadius={0.9} distanceFalloff={0.6} intensity={2.2} quality="medium" />
       <Outline
-        ref={outline}
-        selection={NO_SELECTION}
-        visibleEdgeColor={selected ? COCHLEA_STRUCTURES[selected].color : '#ffffff'}
-        hiddenEdgeColor="#000000"
+        selection={selection}
+        visibleEdgeColor={outlineColor}
+        // The outline's depth test takes every mesh for opaque, the see-through shells and the
+        // plane of the ground shadow too, so "hidden" edges are often in plain sight.
+        hiddenEdgeColor={outlineColor}
         edgeStrength={3}
         blur
       />

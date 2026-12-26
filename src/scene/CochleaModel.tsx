@@ -1,4 +1,3 @@
-import { useGLTF } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -18,7 +17,6 @@ import {
   isCochleaStructureId,
   type CochleaStructureId,
 } from '../content/cochleaStructures'
-import { cochleaManifest } from '../content/manifest'
 import { isKeptBySection, sectionPlane } from '../content/section'
 import { DEFAULT_EAR_SIDE, EAR_SIDES, type EarSide } from '../domain/earSide'
 import { formatFrequency } from '../domain/greenwood'
@@ -26,18 +24,9 @@ import { FrequencyProbe } from './FrequencyProbe'
 import { SectionCaps } from './SectionCaps'
 import { surfaceColor, TISSUE_MATERIAL } from './structureLook'
 import { emphasis, hasCutFace, isDrawn, isEmphasised, PICK_MIN_OPACITY } from './structureStyle'
-import { mirrorGeometry } from './mirrorGeometry'
 import { cutFaceAt } from './sectionPick'
 import { probeFrequency, tonotopicColors } from './tonotopy'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-
-export const MODEL_URL = `${import.meta.env.BASE_URL}${cochleaManifest.asset.path}`
-
-// The GLB is meshopt-compressed (tools/assets/compress_glb.mjs). Use three's own decoder
-// (instead of the three-stdlib one drei would pick), so no extra runtime dependency decodes it.
-const withMeshopt: NonNullable<Parameters<typeof useGLTF>[3]> = (loader) => {
-  loader.setMeshoptDecoder(MeshoptDecoder)
-}
+import { useCochleaScene } from './useCochleaScene'
 
 /** Requires `gl.localClippingEnabled` (set in Viewer). */
 const SECTIONS = Object.fromEntries(
@@ -106,20 +95,9 @@ function prepareMeshes(scene: Object3D): StructureMesh[] {
   return out
 }
 
-/** The model as generated, or a copy of it with every mesh mirrored for the other ear. */
-function sceneOnSide(source: Object3D, side: EarSide): Object3D {
-  if (side === DEFAULT_EAR_SIDE) return source
-  const copy = source.clone(true)
-  copy.traverse((obj) => {
-    if (obj instanceof Mesh) obj.geometry = mirrorGeometry(obj.geometry)
-  })
-  return copy
-}
-
 /** One ear. Mounted anew for the other side (its `key` in Viewer). */
 export function CochleaModel({ side }: { side: EarSide }) {
-  const { scene: source } = useGLTF(MODEL_URL, false, false, withMeshopt)
-  const scene = useMemo(() => sceneOnSide(source, side), [source, side])
+  const scene = useCochleaScene(side)
   const structures = useMemo(() => prepareMeshes(scene), [scene])
   const { display, selected, hovered, showTonotopy, showSection } = useExplorer()
   const dispatch = useExplorerDispatch()
@@ -164,7 +142,7 @@ export function CochleaModel({ side }: { side: EarSide }) {
     invalidate()
   }, [structures, display, selected, hovered, showTonotopy, showSection, clip, gl, invalidate])
 
-  // Off the GPU when the other ear takes over; the loaded geometry is cached and stays.
+  // Off the GPU when the other ear takes over; three uploads it again when it returns.
   useEffect(
     () => () => {
       for (const { mesh, material } of structures) {
@@ -234,5 +212,3 @@ export function CochleaModel({ side }: { side: EarSide }) {
     </group>
   )
 }
-
-useGLTF.preload(MODEL_URL, false, false, withMeshopt)
