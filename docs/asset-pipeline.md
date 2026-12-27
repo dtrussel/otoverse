@@ -54,7 +54,7 @@ cycles):
   Changing the encoder version can change the bytes: regenerate and commit the GLB with it.
 - Nodes, meshes and materials are copied unchanged, so the structure names survive.
 - The app decodes with three's own decoder (`three/examples/jsm/libs/meshopt_decoder.module.js`),
-  passed to drei's `useGLTF` in `scene/CochleaModel.tsx`.
+  set on three's `GLTFLoader` in `scene/modelScenes.ts`.
 - The manifest's `asset.sha256` and `asset.bytes` describe the generator's uncompressed output
   (before the post-step), which is also what the CPU-independence test hashes.
 
@@ -102,7 +102,7 @@ cycles):
 3. Add the id to `COCHLEA_STRUCTURE_IDS` and a content entry in
    `src/content/cochleaStructures.ts`: `geometry.status`, `tissue`, `cutPattern`, and any of
    `cutFaceAs`, `solidCutFace`, `micro`, `tonotopic`.
-4. Add its draw order to `RENDER_ORDER` in `src/scene/CochleaModel.tsx`, and the id to
+4. Add its draw order to `RENDER_ORDER` in `src/scene/parts.ts`, and the id to
    `ENCLOSING` there if it encloses other structures.
 5. `npm run assets && npm run check`.
 

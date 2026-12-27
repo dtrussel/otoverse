@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { PerspectiveCamera, Spherical, Vector3 } from 'three'
 import { useExplorer } from '../app/explorerStore'
-import { structureOnSide } from '../content/manifest'
+import { placeOnSide } from '../content/manifest'
 import { labelAnchor } from '../content/section'
 import { cameraPose } from '../content/views'
 import { focusDistance, focusTarget, viewDistanceScale, viewShift } from './framing'
@@ -88,7 +88,7 @@ export function CameraRig({ layout, insets }: Pick<SceneProps, 'layout' | 'inset
   useEffect(() => goToView(viewRequest), [viewRequest])
 
   const focusOn = useEffectEvent((id: string) => {
-    const { bounds } = structureOnSide(id, side)
+    const { bounds } = placeOnSide(id, side)
     const { min, max } = bounds
     const span = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2])
     const target = focusTarget({ bounds, anchor: labelAnchor(id, showSection, side), layout })

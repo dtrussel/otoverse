@@ -1,6 +1,8 @@
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
+import { ARRAYS, isArrayId } from '../content/arrays'
 import { COCHLEA_STRUCTURES, type StructureContent } from '../content/cochleaStructures'
-import { REFERENCES } from '../content/references'
+import { REFERENCES, type ReferenceId } from '../content/references'
+import type { ReactNode } from 'react'
 import { CloseIcon, TargetIcon } from './icons'
 import { ModelFacts } from './ModelFacts'
 
@@ -36,7 +38,47 @@ export function InfoPanel() {
     )
   }
 
+  if (isArrayId(selected)) return <Details {...ARRAYS[selected]} category="Cochlear implant" />
+
   const s = COCHLEA_STRUCTURES[selected]
+  return (
+    <Details {...s} category={s.fluid ? `${s.group} · ${s.fluid}` : s.group}>
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          className="chip bg-white/5"
+          onClick={() => dispatch({ type: 'focus', id: s.id })}
+        >
+          <TargetIcon /> Focus
+        </button>
+        <button
+          type="button"
+          className="chip bg-white/5"
+          onClick={() => dispatch({ type: 'isolate', id: s.id })}
+        >
+          Isolate
+        </button>
+      </div>
+    </Details>
+  )
+}
+
+/** What the panel says of a structure or an array; `children` go between its text and sources. */
+function Details({
+  children,
+  ...s
+}: {
+  name: string
+  category: string
+  color: string
+  summary: string
+  details: string[]
+  clinical?: string
+  geometry: StructureContent['geometry']
+  references: ReferenceId[]
+  children?: ReactNode
+}) {
+  const dispatch = useExplorerDispatch()
   return (
     <aside
       aria-label={`${s.name} details`}
@@ -47,8 +89,7 @@ export function InfoPanel() {
         <span className="mt-1.5 size-3 shrink-0 rounded-full" style={{ background: s.color }} />
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-semibold tracking-[0.16em] text-ink-400 uppercase">
-            {s.group}
-            {s.fluid ? ` · ${s.fluid}` : ''}
+            {s.category}
           </p>
           <h2 className="text-lg leading-snug font-semibold tracking-tight">{s.name}</h2>
         </div>
@@ -82,22 +123,7 @@ export function InfoPanel() {
           </div>
         )}
 
-        <div className="mt-4 flex gap-2">
-          <button
-            type="button"
-            className="chip bg-white/5"
-            onClick={() => dispatch({ type: 'focus', id: s.id })}
-          >
-            <TargetIcon /> Focus
-          </button>
-          <button
-            type="button"
-            className="chip bg-white/5"
-            onClick={() => dispatch({ type: 'isolate', id: s.id })}
-          >
-            Isolate
-          </button>
-        </div>
+        {children}
 
         <section className="mt-5 border-t border-white/10 pt-4">
           <div className="flex items-center justify-between">

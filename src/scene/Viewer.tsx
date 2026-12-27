@@ -9,6 +9,7 @@ import { CochleaModel } from './CochleaModel'
 import { effectsEnabled, effectsForced } from './effectsPolicy'
 import { createFrameBudget, isSoftwareRenderer } from './frameBudget'
 import { createFramePacer } from './framePacer'
+import { useArrayLoader } from './modelScenes'
 import type { SceneProps } from './sceneProps'
 import { StructureLabels } from './StructureLabels'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
@@ -74,8 +75,11 @@ function Studio() {
  * as the model itself under a software renderer.
  */
 function GroundShadow() {
-  const { display, showSection, side } = useExplorer()
-  const drawn = COCHLEA_STRUCTURE_IDS.filter((id) => isDrawn(display[id])).join()
+  const { display, array, arrayLoad, showSection, side } = useExplorer()
+  const drawn = [
+    ...COCHLEA_STRUCTURE_IDS.filter((id) => isDrawn(display[id])),
+    ...(array && arrayLoad === 'ready' ? [array] : []),
+  ].join()
   // The same element while nothing it shows changes: React then skips re-rendering it. A new
   // one, with the same props, re-renders it and so redraws the shadow.
   return useMemo(
@@ -174,6 +178,7 @@ function Ready({ onReady }: Pick<SceneProps, 'onReady'>) {
 export function Viewer({ onReady, layout, insets }: SceneProps) {
   const dispatch = useExplorerDispatch()
   const { side } = useExplorer()
+  useArrayLoader()
   // A software rasterizer spends seconds on a frame: no multisampling and no post-processing
   // there, the costliest parts of a frame after the model itself. A deliberate plainer look on
   // such devices, not a stopgap (docs/architecture.md, Rendering).

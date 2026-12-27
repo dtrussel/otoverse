@@ -1,15 +1,21 @@
 import { onSide, type EarSide } from '../domain/earSide'
+import type { ArrayId } from './arrays'
 import raw from './generated/cochlea-manifest.json'
+import rawLateralWallArray from './generated/lateral-wall-array-manifest.json'
 
 export type Vec3 = [number, number, number]
 
-export interface ManifestStructure {
+/** What the scene needs to know to label or frame something: a structure or an array. */
+export interface ManifestPlace {
   id: string
   meshName: string
   anchor: Vec3
   /** Where the label goes while the mid-modiolar section is shown: on the kept side. */
   sectionAnchor: Vec3
   bounds: { min: Vec3; max: Vec3 }
+}
+
+export interface ManifestStructure extends ManifestPlace {
   triangles: number
 }
 
@@ -42,7 +48,41 @@ export interface CochleaManifest {
   structures: ManifestStructure[]
 }
 
+/** One stimulating surface of an array. */
+export interface ManifestContact {
+  /** From the apex: 1 is the deepest. */
+  number: number
+  meshName: string
+  angle_deg: number
+  /** The middle of the contact, on the array's centre line. */
+  position: Vec3
+  /** Where it lies along the basilar membrane, from the base (`frequencyFromBase`). */
+  basilarMembraneFraction: number
+}
+
+/** A single `value`, or several `values`: at `angles_deg` if given, else one per contact. */
+export interface ArrayParameter extends Omit<ManifestParameter, 'value'> {
+  value?: number
+  values?: number[]
+  angles_deg?: number[]
+}
+
+/** An electrode array: an asset of its own, in the cochlea's frame. */
+export interface ArrayManifest extends ManifestPlace {
+  generator: { script: string; version: string }
+  asset: { path: string; sha256: string; bytes: number }
+  contacts: ManifestContact[]
+  parameters: Record<string, ArrayParameter>
+  derived: Record<string, number>
+}
+
 export const cochleaManifest = raw as unknown as CochleaManifest
+
+const ARRAY_MANIFESTS: Record<ArrayId, ArrayManifest> = {
+  'lateral-wall-array': rawLateralWallArray as unknown as ArrayManifest,
+}
+
+export const arrayManifest = (id: ArrayId): ArrayManifest => ARRAY_MANIFESTS[id]
 
 export function manifestParameter(name: string): ManifestParameter {
   const value = cochleaManifest.parameters[name]
@@ -62,15 +102,15 @@ export function manifestStructure(id: string): ManifestStructure {
   return s
 }
 
-/** The same on either ear: its places mirrored with the model for the other side. */
-export function structureOnSide(id: string, side: EarSide): ManifestStructure {
-  const s = manifestStructure(id)
-  const a = onSide(s.bounds.min, side)
-  const b = onSide(s.bounds.max, side)
+/** A structure or an array on either ear: its places mirrored with the model for the other side. */
+export function placeOnSide(id: string, side: EarSide): ManifestPlace {
+  const place = Object.values(ARRAY_MANIFESTS).find((x) => x.id === id) ?? manifestStructure(id)
+  const a = onSide(place.bounds.min, side)
+  const b = onSide(place.bounds.max, side)
   return {
-    ...s,
-    anchor: onSide(s.anchor, side),
-    sectionAnchor: onSide(s.sectionAnchor, side),
+    ...place,
+    anchor: onSide(place.anchor, side),
+    sectionAnchor: onSide(place.sectionAnchor, side),
     bounds: {
       min: [a[0], a[1], Math.min(a[2], b[2])],
       max: [b[0], b[1], Math.max(a[2], b[2])],

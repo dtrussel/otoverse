@@ -12,11 +12,11 @@ import { ToneMappingMode, type DepthOfFieldEffect } from 'postprocessing'
 import { useEffect, useMemo, useRef } from 'react'
 import { CanvasTexture, Color, SRGBColorSpace, Vector3 } from 'three'
 import { useExplorer } from '../app/explorerStore'
-import { COCHLEA_STRUCTURES } from '../content/cochleaStructures'
+import { isArrayId, partContent } from '../content/arrays'
 import { BACKDROP } from './backdrop'
-import { isProminent } from './structureStyle'
+import { displayOf, isProminent } from './structureStyle'
+import { meshesIn, useArrayScene, useCochleaScene } from './modelScenes'
 import { beforeAcesFilmic } from './toneMapping'
-import { useCochleaScene } from './useCochleaScene'
 
 /** Colour stops of the in-canvas gradient: enough that it follows the CSS gradient closely. */
 const BACKDROP_STOPS = 8
@@ -71,6 +71,7 @@ export default function Effects() {
   const scene = useThree((s) => s.scene)
   // Suspends until the model has loaded: a structure selected by a link is then there to outline.
   const model = useCochleaScene(side)
+  const arrayScene = useArrayScene(side)
   const canvas = useThree((s) => s.gl.domElement)
   // CameraRig registers its CameraControls as the default controls (`makeDefault`).
   const controls = useThree((s) => s.controls) as CameraControls | null
@@ -97,11 +98,15 @@ export default function Effects() {
   // The outline pass ignores clipping planes: it would trace the half the section removes.
   // While the section is shown, the selected structure's cut face carries the emphasis instead.
   // Hidden and faint structures get no outline either, as they get no cut face.
-  const outlined = selected && !showSection && isProminent(display[selected]) ? selected : null
+  const outlined =
+    selected && !showSection && isProminent(displayOf(display, selected)) ? selected : null
   const selection = useMemo(() => {
-    const mesh = outlined ? model.getObjectByName(outlined) : undefined
+    if (!outlined) return []
+    // An array is outlined as a whole, body and contacts.
+    if (isArrayId(outlined)) return arrayScene ? meshesIn(arrayScene) : []
+    const mesh = model.getObjectByName(outlined)
     return mesh ? [mesh] : []
-  }, [model, outlined])
+  }, [model, arrayScene, outlined])
 
   // Keep the sharp zone on whatever the camera orbits around.
   useFrame(() => {
@@ -110,7 +115,7 @@ export default function Effects() {
     dof.current.target = focus
   })
 
-  const outlineColor = selected ? COCHLEA_STRUCTURES[selected].color : '#ffffff'
+  const outlineColor = selected ? partContent(selected).color : '#ffffff'
 
   return (
     // The stencil buffer keeps the section caps working inside the composer.

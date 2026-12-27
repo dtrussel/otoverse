@@ -4,7 +4,7 @@
  * side are clipped away.
  */
 import { onSide, type EarSide } from '../domain/earSide'
-import { cochleaManifest, structureOnSide, type Vec3 } from './manifest'
+import { cochleaManifest, placeOnSide, type Vec3 } from './manifest'
 
 /** The plane on the given ear; mirroring keeps its distance from the origin. */
 export function sectionPlane(side: EarSide): { normal: Vec3; constant: number } {
@@ -22,8 +22,8 @@ export function isKeptBySection(point: Readonly<Vec3>, side: EarSide): boolean {
   return nx * point[0] + ny * point[1] + nz * point[2] + constant >= -ON_PLANE_MM
 }
 
-/** Where a structure's label goes: on the cut face while the section is shown. */
+/** Where the label of a structure or an array goes: on the cut face while the section is shown. */
 export function labelAnchor(id: string, section: boolean, side: EarSide): Vec3 {
-  const s = structureOnSide(id, side)
+  const s = placeOnSide(id, side)
   return section ? s.sectionAnchor : s.anchor
 }
