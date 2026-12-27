@@ -47,7 +47,7 @@ npm run dev           # http://localhost:5173
 | `npm run check`                     | typecheck, lint, format check, unit tests, asset tests                                           |
 | `npm test`                          | Vitest unit/component tests                                                                      |
 | `npm run test:e2e`                  | Playwright end-to-end (desktop, tablet and mobile). First run: `npx playwright install chromium` |
-| `npm run assets`                    | regenerate `public/models/cochlea.glb` and its manifest                                          |
+| `npm run assets`                    | regenerate the models in `public/models` and their manifests                                     |
 | `npm run build` / `npm run preview` | production build and local preview                                                               |
 | `npm run format`                    | Prettier                                                                                         |
 

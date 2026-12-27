@@ -1,0 +1,281 @@
+"""Tests for the electrode array generator. Run: npm run assets:test"""
+
+import functools
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cochlea.canal  # noqa: E402
+import generate_arrays as gen  # noqa: E402
+from glb import read_accessor, read_glb  # noqa: E402
+from test_compress_glb import compress, meshes  # noqa: E402
+from test_generate_cochlea import crossings, model_spiral  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+
+# Mean angular insertion depth (deg) of each contact of a lateral-wall array, from the apex, in 48
+# ears: Canfarotta et al. 2020, Table 3 (Flex28).
+CANFAROTTA_FLEX28 = [558, 478, 409, 355, 308, 261, 208, 160, 118, 81, 49, 21]
+
+
+@functools.lru_cache(maxsize=None)
+def built(array_id):
+    """An array's manifest, glTF document and binary: one generator run, shared by the classes."""
+    with tempfile.TemporaryDirectory() as tmp:
+        manifest = gen.build_array(array_id, Path(tmp) / "a.glb", Path(tmp) / "a.json")
+        return manifest, *read_glb((Path(tmp) / "a.glb").read_bytes())
+
+
+class LateralWallFixture(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.manifest, cls.doc, cls.bin = built("lateral-wall-array")
+
+    def mesh(self, name):
+        """A mesh's vertices in the OCF, and its triangles."""
+        node = next(n for n in self.doc["nodes"] if n["name"] == name)
+        prim = self.doc["meshes"][node["mesh"]]["primitives"][0]
+        pos = read_accessor(self.doc, self.bin, prim["attributes"]["POSITION"]).astype(float)
+        ocf = np.column_stack([pos[:, 0], -pos[:, 2], pos[:, 1]])
+        return ocf, read_accessor(self.doc, self.bin, prim["indices"]).reshape(-1, 3).astype(int)
+
+    def contacts(self):
+        """The centre of each contact's mesh, from the apex."""
+        return np.array([self.mesh(c["meshName"])[0].mean(axis=0) for c in self.manifest["contacts"]])
+
+
+class LateralWallContactsTest(LateralWallFixture):
+    def test_contacts_lie_at_the_published_angles_numbered_from_the_apex(self):
+        self.assertEqual([c["number"] for c in self.manifest["contacts"]], list(range(1, 13)))
+        self.assertEqual([c["angle_deg"] for c in self.manifest["contacts"]], CANFAROTTA_FLEX28)
+        for (x, y, _), angle in zip(self.contacts(), CANFAROTTA_FLEX28):
+            off = (math.degrees(math.atan2(y, x)) - angle + 180) % 360 - 180
+            self.assertAlmostEqual(off, 0.0, delta=0.5, msg=f"{angle} deg")
+
+    def test_place_frequencies_come_out_as_measured_on_the_spiral_ganglion_map(self):
+        # The manifest's fractions, read by the app's Greenwood function (Greenwood 1990), against
+        # the frequencies Canfarotta et al. 2020 (Table 3) derive at the same angles: another map
+        # (of the spiral ganglion), so near, not equal.
+        published = [296, 453, 653, 880, 1160, 1560, 2252, 3255, 4635, 6482, 8821, 11775]
+        for c, hz in zip(self.manifest["contacts"], published):
+            place = 165.4 * (10 ** (2.1 * (1 - c["basilarMembraneFraction"])) - 0.88)
+            self.assertAlmostEqual(place / hz, 1.0, delta=0.08, msg=c["number"])
+
+
+class LateralWallMeshTest(LateralWallFixture):
+    def test_glb_holds_the_body_and_one_named_mesh_per_contact(self):
+        names = [self.manifest["meshName"], *(c["meshName"] for c in self.manifest["contacts"])]
+        self.assertEqual([n["name"] for n in self.doc["nodes"]], names)
+        self.assertEqual(names[0], "lateral-wall-array")
+        self.assertEqual(len(set(names)), 13)
+
+    def test_meshes_are_closed_with_outward_winding(self):
+        # The section's caps and cut-face picking count crossings: every directed edge once, and
+        # its reverse once, compared by position (vertices are split at crisp edges).
+        for node in self.doc["nodes"]:
+            pos, tri = self.mesh(node["name"])
+            _, weld = np.unique(np.round(pos, 4), axis=0, return_inverse=True)
+            t = weld.reshape(-1)[tri]
+            self.assertTrue(np.all((t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])), node["name"])
+            edges = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+            directed = {tuple(e) for e in edges.tolist()}
+            self.assertEqual(len(directed), len(edges), node["name"])
+            self.assertEqual([e for e in directed if (e[1], e[0]) not in directed], [], node["name"])
+            volume = np.einsum("ij,ij->i", pos[tri[:, 0]], np.cross(pos[tri[:, 1]], pos[tri[:, 2]])).sum() / 6
+            self.assertGreater(volume, 0, node["name"])
+
+    def test_normals_are_unit_and_point_the_way_the_triangles_do(self):
+        for mesh in self.doc["meshes"]:
+            prim = mesh["primitives"][0]
+            pos = read_accessor(self.doc, self.bin, prim["attributes"]["POSITION"]).astype(float)
+            nrm = read_accessor(self.doc, self.bin, prim["attributes"]["NORMAL"]).astype(float)
+            tri = read_accessor(self.doc, self.bin, prim["indices"]).reshape(-1, 3)
+            np.testing.assert_allclose(np.linalg.norm(nrm, axis=1), 1.0, atol=1e-3)
+            face = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+            for k in range(3):
+                self.assertTrue(np.all(np.einsum("ij,ij->i", face, nrm[tri[:, k]]) > 0), mesh["name"])
+
+    def test_contacts_do_not_touch_the_body(self):
+        body = self.mesh(self.manifest["meshName"])
+        for c in self.manifest["contacts"]:
+            contact = self.mesh(c["meshName"])
+            near = body[0][np.linalg.norm(body[0] - contact[0].mean(axis=0), axis=1) < 1.0]
+            self.assertTrue(np.all(crossings(contact[0], *body) % 2 == 0), c["number"])
+            self.assertTrue(np.all(crossings(near, *contact) % 2 == 0), c["number"])
+
+
+class LateralWallPlaceTest(LateralWallFixture):
+    """Where the array lies in the cochlea the app shows: the committed asset."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        with tempfile.TemporaryDirectory() as tmp:
+            plain = Path(tmp) / "cochlea.glb"
+            compress(ROOT / "public/models/cochlea.glb", plain, "--decompress")
+            decoded = meshes(plain)
+        cls.cochlea = {}
+        for name, m in decoded.items():
+            pos = m["POSITION"].astype(float)
+            cls.cochlea[name] = (
+                np.column_stack([pos[:, 0], -pos[:, 2], pos[:, 1]]),
+                m["indices"].reshape(-1, 3).astype(int),
+            )
+        cls.window = cochlea.canal.round_window(model_spiral())
+
+    def surface(self):
+        """Points on the body and the contacts, moved 0.02 mm outwards."""
+        points = []
+        for mesh in self.doc["meshes"]:
+            a = mesh["primitives"][0]["attributes"]
+            pos, nrm = (read_accessor(self.doc, self.bin, a[k]).astype(float) for k in ("POSITION", "NORMAL"))
+            # Every seventh vertex: they run round the array in rows of 33, so all sides are met.
+            points.append((pos + 0.02 * nrm)[::7])
+        pos = np.vstack(points)
+        return np.column_stack([pos[:, 0], -pos[:, 2], pos[:, 1]])
+
+    def beyond_window(self, points):
+        """How far each point lies outside the round window's plane, near the window."""
+        d = points - self.window.centre
+        return np.where(np.linalg.norm(d, axis=1) < 2.5, d @ self.window.normal, -np.inf)
+
+    def test_lies_in_the_scala_tympani_from_the_window_on(self):
+        points = self.surface()
+        inside = points[self.beyond_window(points) < -0.02]
+        self.assertGreater(len(inside), 1500)
+        self.assertEqual(int((crossings(inside, *self.cochlea["scala-tympani"]) % 2 == 0).sum()), 0)
+
+    def test_body_and_lead_touch_neither_the_partition_nor_the_modiolus(self):
+        points = self.surface()[::4]
+        for name in ("basilar-membrane", "osseous-spiral-lamina", "modiolus", "spiral-ligament", "scala-vestibuli", "scala-media"):
+            self.assertEqual(int((crossings(points, *self.cochlea[name]) % 2).sum()), 0, name)
+
+    def test_passes_through_the_round_window_with_a_short_lead_outside(self):
+        pos, tri = self.mesh(self.manifest["meshName"])
+        beyond = self.beyond_window(pos)
+        self.assertTrue(0.3 < beyond.max() < 1.5, beyond.max())
+        cut = []
+        for a, b in np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]):
+            if beyond[a] < 0 < beyond[b]:
+                cut.append(pos[a] + (pos[b] - pos[a]) * beyond[a] / (beyond[a] - beyond[b]))
+        d = np.array(cut) - self.window.centre
+        w = self.window
+        self.assertGreater(len(cut), 20)
+        self.assertLess(float(np.max(np.hypot(d @ w.long / w.half_long, d @ w.short / w.half_short))), 1.0)
+
+    def test_distance_to_the_lateral_wall_is_the_published_one(self):
+        # Sola et al. 2026: 0.69 mm at 90 deg, 0.34 mm at 360 deg. Here from the canal's lateral
+        # wall at its widest to the middle of the array's cut at that azimuth.
+        s = model_spiral()
+        pos, _ = self.mesh(self.manifest["meshName"])
+        for deg, mean in ((90, 0.69), (360, 0.34)):
+            t = math.radians(deg)
+            wall = float(s.lateral_radius(t))
+            r = np.hypot(pos[:, 0], pos[:, 1])
+            off = (np.degrees(np.arctan2(pos[:, 1], pos[:, 0])) - deg + 180) % 360 - 180
+            # The body on this turn: between the scala's walls, and at its height.
+            z = float(s.center_z(t))
+            cut = (np.abs(off) < 2) & (np.abs(pos[:, 2] - z) < 1.0) & (r > wall - 2 * float(s.half_width(t))) & (r < wall)
+            if deg == 360:  # not the lead and the window's stretch, a turn below
+                cut &= pos[:, 2] > z - 0.75
+            middle = 0.5 * (r[cut].min() + r[cut].max())
+            self.assertAlmostEqual(wall - middle, mean, delta=0.03, msg=f"{deg} deg")
+
+    def test_length_and_modiolar_distance_are_plausible(self):
+        # Berg et al. 2021: 23.1 mm between the end contacts of the 28 mm array, 2.1 mm apart. The
+        # measured mean angles lie in ears of other sizes: within a millimetre, not equal.
+        contacts = self.contacts()
+        d = self.manifest["derived"]
+        self.assertAlmostEqual(d["endContactsLength_mm"], 23.1, delta=1.0)
+        chords = np.linalg.norm(np.diff(contacts, axis=0), axis=1)
+        self.assertLess(float(chords.sum()), d["endContactsLength_mm"])
+        self.assertGreater(float(chords.sum()), 0.95 * d["endContactsLength_mm"])
+        # Davis et al. 2016: straight arrays' contacts lie 1.15 mm from the modiolus on average.
+        # Here radially to the scala's modiolar wall at its widest.
+        s = model_spiral()
+        radial = []
+        for (x, y, _), deg in zip(contacts, CANFAROTTA_FLEX28):
+            t = math.radians(deg)
+            radial.append(math.hypot(x, y) - float(s.lateral_radius(t) - 2 * s.half_width(t)))
+        self.assertAlmostEqual(float(np.mean(radial)), 1.15, delta=0.1)
+        self.assertAlmostEqual(d["meanContactToModiolarWallRadial_mm"], float(np.mean(radial)), delta=0.02)
+
+
+class LateralWallManifestTest(LateralWallFixture):
+    def test_positions_and_label_points_lie_on_the_array(self):
+        contacts = np.array([c["position"] for c in self.manifest["contacts"]])
+        ocf = np.column_stack([contacts[:, 0], -contacts[:, 2], contacts[:, 1]])
+        self.assertLess(float(np.linalg.norm(ocf - self.contacts(), axis=1).max()), 0.03)
+        body = self.mesh(self.manifest["meshName"])
+        for key in ("anchor", "sectionAnchor"):
+            x, y, z = self.manifest[key]
+            self.assertEqual(int(crossings(np.array([[x, -z, y]]), *body)[0]) % 2, 1, key)
+
+    def test_section_anchor_lies_on_the_cut(self):
+        plane = json.loads((ROOT / "src/content/generated/cochlea-manifest.json").read_text())["section"]
+        off = float(np.dot(plane["normal"], self.manifest["sectionAnchor"]) + plane["constant"])
+        self.assertAlmostEqual(off, 0.0, places=3)
+
+    def test_bounds_hold_every_mesh(self):
+        lo, hi = [], []
+        for mesh in self.doc["meshes"]:
+            acc = self.doc["accessors"][mesh["primitives"][0]["attributes"]["POSITION"]]
+            lo.append(acc["min"])
+            hi.append(acc["max"])
+        np.testing.assert_allclose(self.manifest["bounds"]["min"], np.min(lo, axis=0), atol=1e-4)
+        np.testing.assert_allclose(self.manifest["bounds"]["max"], np.max(hi, axis=0), atol=1e-4)
+
+    def test_every_parameter_is_tagged_and_what_no_source_gives_is_illustrative(self):
+        sourced = set()
+        for name, param in self.manifest["parameters"].items():
+            self.assertIn(param["status"], {"sourced", "qualitative", "illustrative"}, name)
+            self.assertGreater(len(param["note"]), 40, name)
+            if param["status"] == "sourced":
+                sourced.add(name)
+        self.assertEqual(sourced, {"contact_angles", "lateral_wall_distance"})
+
+
+class CommittedArraysTest(unittest.TestCase):
+    def test_committed_assets_match_the_generator(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for array_id in gen.ARRAYS:
+                raw, packed, manifest = (Path(tmp) / f"{array_id}{x}" for x in (".glb", ".min.glb", ".json"))
+                gen.build_array(array_id, raw, manifest)
+                compress(raw, packed)
+                committed = ROOT / f"public/models/{array_id}.glb"
+                self.assertTrue(committed.read_bytes() == packed.read_bytes(), f"{committed} is stale: run `npm run assets`")
+                facts = ROOT / f"src/content/generated/{array_id}-manifest.json"
+                self.assertEqual(facts.read_text(), manifest.read_text(), f"{facts} is stale: run `npm run assets`")
+
+    def test_assets_do_not_depend_on_cpu_simd_features(self):
+        # As CpuIndependenceTest does for the cochlea.
+        script = (
+            "import sys, tempfile, pathlib; sys.path.insert(0, sys.argv[1]);"
+            "import generate_arrays as g; d = pathlib.Path(tempfile.mkdtemp());"
+            "print([g.build_array(a, d / 'a.glb', d / 'a.json')['asset']['sha256'] for a in g.ARRAYS])"
+        )
+        outputs = []
+        for disabled in ("", "X86_V4 AVX512_ICL AVX512_SPR"):
+            run = subprocess.run(
+                [sys.executable, "-I", "-c", script, str(Path(__file__).resolve().parent)],
+                env={**os.environ, "NPY_DISABLE_CPU_FEATURES": disabled},
+                capture_output=True,
+                text=True,
+            )
+            if disabled and run.returncode != 0:
+                self.skipTest("this numpy/CPU cannot disable AVX-512 dispatch")
+            self.assertEqual(run.returncode, 0, run.stderr)
+            outputs.append(run.stdout)
+        self.assertEqual(outputs[0], outputs[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

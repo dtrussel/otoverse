@@ -40,6 +40,9 @@ depending only on those above it:
   core      modiolus, spiral ganglion and cochlear nerve
   capsule   otic capsule
   assemble  all structures, labels and section written to the GLB and manifest
+
+The electrode arrays (``array_params``, ``array``) build on it, with an entry point and files of
+their own: see generate_arrays.py.
 """
 
 from __future__ import annotations

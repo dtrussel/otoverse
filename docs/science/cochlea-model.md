@@ -315,6 +315,51 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
   (the crista fenestrae and the hook's wall, Cornwall et al. 2021). The membrane is drawn
   0.03 mm thick.
 
+## Electrode arrays
+
+A generic electrode array in its final position in the scala tympani, generated in the same frame
+into files of its own (`tools/assets/cochlea/array.py`; [research note](./research/electrode-arrays.md)).
+It is not a drawing of a product, and its place here is no guide to any ear or device.
+
+**Lateral-wall array.** 12 contacts, numbered from the apex.
+
+| Parameter                        | Value                                                      | Status       | Basis                                                                                                                                        |
+| -------------------------------- | ---------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contact angles                   | 558, 478, 409, 355, 308, 261, 208, 160, 118, 81, 49, 21°   | sourced      | Means of 48 ears with a 28 mm array (Canfarotta 2020, Table 3)                                                                               |
+| Lateral wall to centre line      | 0.69 mm at 90°, 0.34 mm at 360°                            | sourced      | Means on flat-panel CT (Sola 2026, abstract). The course between them, from the round window's centre and beyond 360° (held) is illustrative |
+| Height in the scala tympani      | 0.6 of the way from floor to partition from 360° on        | illustrative | No measured height found; clears floor, wall and partition                                                                                   |
+| Diameter                         | 0.7 mm at the window, tapering evenly to 0.3 mm at the tip | illustrative | No verifiable value found. A 0.4 mm array fits the smallest of 35 scalae up to 720° (Micuda 2024, abstract)                                  |
+| Contacts                         | Bands 0.5 mm long, 0.02 mm thick                           | illustrative | No verifiable value found                                                                                                                    |
+| Tip beyond the deepest contact   | 0.8 mm                                                     | illustrative | No verifiable value found                                                                                                                    |
+| Lead outside the window's centre | 1.5 mm                                                     | illustrative | Its real course is not modelled                                                                                                              |
+
+Against the sources (the tests check the distances and the length):
+
+| Quantity                                              | Role                | Drawn                                                        | Published                                                                       |
+| ----------------------------------------------------- | ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Lateral wall at its widest to centre line, 90° / 360° | set from the source | 0.69 / 0.34 mm                                               | 0.69 / 0.34 mm (Sola 2026)                                                      |
+| Length between the end contacts, along the array      | check               | 23.85 mm                                                     | 23.1 mm for the 28 mm array (Berg 2021): 0.75 mm (3 %) longer                   |
+| Spacing of neighbouring contacts                      | check               | 1.84–2.47 mm, mean 2.17 mm                                   | An even 2.1 mm (Berg 2021)                                                      |
+| Contact to modiolar wall, mean                        | check               | 1.11 mm, radially to the scala's modiolar wall at its widest | 1.15 mm to the closest point of the modiolar wall, straight arrays (Davis 2016) |
+
+- The published distances fit the model's scala tympani, so the array is not moved from them. How
+  Sola et al. chose the wall's height is not in the abstract. At the array's own height the drawn
+  wall is nearer: 0.62 and 0.29 mm.
+- The angles are means over ears of different sizes, so no single ear has them all. In one model
+  cochlea they give uneven spacing and a slightly long array; a real array's contacts are evenly
+  spaced. The published angles were kept, not the spacing.
+- The modiolar distances are not quite like for like: to the closest point of the model's modiolus,
+  which also reaches under the turns, the mean is 0.86 mm.
+- The studies mark 0° on images of patients, close to but not identical with the model's window
+  centre.
+- The array passes through the round window's membrane, which is drawn whole, without an opening.
+  Neither the round window niche nor the course of the lead is modelled, so the lead runs straight on
+  into the drawn bone of the capsule.
+- Contacts are drawn as bands all the way round, so they are seen from every side. Real contacts face
+  one way: on average 59° (basal) to 28° (apical) from the modiolus towards the partition (Sola
+  2026). That is not modelled.
+- One fixed insertion: no other depths, no trauma, no scalar translocation, no tip fold-over.
+
 ## Derived metrics (model outputs, not measurements)
 
 | Metric                                                                     | Scope                                        | Value          |

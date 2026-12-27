@@ -341,6 +341,41 @@ export const REFERENCES = {
     url: 'https://doi.org/10.1002/lary.20723',
     verified: 'values-from-full-text',
   },
+  canfarotta2020: {
+    id: 'canfarotta2020',
+    citation:
+      'Canfarotta MW, Dillon MT, Buss E, Pillsbury HC, Brown KD, O’Connell BP. Frequency-to-place mismatch: characterizing variability and the influence on speech perception outcomes in cochlear implant recipients. Ear Hear. 2020;41(5):1349–1361.',
+    url: 'https://doi.org/10.1097/AUD.0000000000000864',
+    verified: 'values-from-full-text',
+  },
+  sola2026: {
+    id: 'sola2026',
+    citation:
+      'Sola AM, Jiam NT, Gilbert M, Helpard L, Limb CJ. High-resolution flat-panel computed tomography analysis of intrascalar position and electrode contact orientation: a feasibility study. Otol Neurotol. 2026;47(3):441–446.',
+    url: 'https://doi.org/10.1097/MAO.0000000000004781',
+    verified: 'values-from-abstract',
+  },
+  berg2021: {
+    id: 'berg2021',
+    citation:
+      'Berg KA, Noble JH, Dawant BM, Dwyer RT, Labadie RF, Gifford RH. Speech recognition as a function of the number of channels for an array with large inter-electrode distances. J Acoust Soc Am. 2021;149(4):2752–2763.',
+    url: 'https://doi.org/10.1121/10.0004244',
+    verified: 'values-from-full-text',
+  },
+  davis2016: {
+    id: 'davis2016',
+    citation:
+      'Davis TJ, Zhang D, Gifford RH, Dawant BM, Labadie RF, Noble JH. Relationship between electrode-to-modiolus distance and current levels for adults with cochlear implants. Otol Neurotol. 2016;37(1):31–37.',
+    url: 'https://doi.org/10.1097/MAO.0000000000000896',
+    verified: 'values-from-full-text',
+  },
+  micuda2024: {
+    id: 'micuda2024',
+    citation:
+      'Micuda A, Li H, Rask-Andersen H, Ladak HM, Agrawal SK. Morphologic analysis of the scala tympani using synchrotron: implications for cochlear implantation. Laryngoscope. 2024;134(6):2889–2897.',
+    url: 'https://doi.org/10.1002/lary.31263',
+    verified: 'values-from-abstract',
+  },
 } satisfies Record<string, Reference>
 
 export type ReferenceId = keyof typeof REFERENCES
