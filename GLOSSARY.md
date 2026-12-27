@@ -25,3 +25,13 @@ project-specific meanings.
 - **Mid-modiolar section** (or _section_): the model clipped by a plane that contains the
   modiolar axis, showing the three scalae in cross-section on every turn. The cut faces are
   drawn solid (_caps_). The plane comes from the generator's manifest.
+- **Electrode array** (or _array_): the part of a cochlear implant that lies in the scala tympani
+  and carries the contacts. Shown as a generic device in its final position, never as a product.
+- **Lateral-wall array**: a straight array that follows the outer wall of the scala tympani.
+- **Perimodiolar array**: a precurved array that lies close to the modiolus.
+- **Contact**: one stimulating surface of an array. Avoid _electrode_, which can mean either the
+  contact or the whole array.
+- **Angular insertion depth**: the angle of a contact in the OCF, from the round window (0°). An
+  array's own depth is that of its most apical contact.
+- **Place frequency**: the Greenwood frequency at a contact's angle: what that place responds to in
+  a hearing ear. Not the frequency an implant's processor assigns to the contact, nor the pitch heard.
