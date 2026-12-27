@@ -13,7 +13,9 @@ import { useEffect, useMemo, useRef } from 'react'
 import { CanvasTexture, Color, SRGBColorSpace, Vector3 } from 'three'
 import { useExplorer } from '../app/explorerStore'
 import { isArrayId, partContent } from '../content/arrays'
+import { arrayContact } from '../content/manifest'
 import { BACKDROP } from './backdrop'
+import { SINGLED_OUT_COLOR } from './structureLook'
 import { displayOf, isProminent } from './structureStyle'
 import { meshesIn, useArrayScene, useCochleaScene } from './modelScenes'
 import { beforeAcesFilmic } from './toneMapping'
@@ -67,7 +69,7 @@ function backdropTexture(): CanvasTexture {
  * Distances are in scene units (millimetres).
  */
 export default function Effects() {
-  const { selected, showSection, display, side } = useExplorer()
+  const { selected, contact, showSection, display, side } = useExplorer()
   const scene = useThree((s) => s.scene)
   // Suspends until the model has loaded: a structure selected by a link is then there to outline.
   const model = useCochleaScene(side)
@@ -102,11 +104,15 @@ export default function Effects() {
     selected && !showSection && isProminent(displayOf(display, selected)) ? selected : null
   const selection = useMemo(() => {
     if (!outlined) return []
-    // An array is outlined as a whole, body and contacts.
-    if (isArrayId(outlined)) return arrayScene ? meshesIn(arrayScene) : []
+    if (isArrayId(outlined)) {
+      // An array is outlined as a whole, body and contacts, unless one contact is selected.
+      const only = contact === null ? null : arrayContact(outlined, contact)?.meshName
+      const meshes = arrayScene ? meshesIn(arrayScene) : []
+      return only ? meshes.filter((mesh) => mesh.name === only) : meshes
+    }
     const mesh = model.getObjectByName(outlined)
     return mesh ? [mesh] : []
-  }, [model, arrayScene, outlined])
+  }, [model, arrayScene, outlined, contact])
 
   // Keep the sharp zone on whatever the camera orbits around.
   useFrame(() => {
@@ -115,7 +121,8 @@ export default function Effects() {
     dof.current.target = focus
   })
 
-  const outlineColor = selected ? partContent(selected).color : '#ffffff'
+  const outlineColor =
+    contact !== null ? SINGLED_OUT_COLOR : selected ? partContent(selected).color : '#ffffff'
 
   return (
     // The stencil buffer keeps the section caps working inside the composer.

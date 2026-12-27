@@ -207,7 +207,7 @@ describe('electrode array in a link', () => {
   const state = () =>
     createViewerState<Id, 'straight' | 'curved'>(
       { a: { visible: true, opacity: 1 }, b: { visible: true, opacity: 0.4 } },
-      ['straight', 'curved'],
+      { straight: 3, curved: 5 },
     )
   const shown = () => viewerReducer(state(), { type: 'chooseArray', array: 'straight' })
 
@@ -246,5 +246,41 @@ describe('electrode array in a link', () => {
     const ready = viewerReducer(shown(), { type: 'arrayLoad', array: 'straight', status: 'ready' })
     expect(deserialize('v=1&array=straight', ready).arrayLoad).toBe('ready')
     expect(deserialize('v=1&array=curved', ready).arrayLoad).toBe('loading')
+  })
+
+  it('carries the selected contact, there and back', () => {
+    const s = viewerReducer(shown(), { type: 'select', id: 'straight', contact: 3 })
+    const link = 'v=1&sel=straight&array=straight&contact=3'
+    expect(serialize(s)).toBe(link)
+    const back = deserialize(link, state())
+    expect([back.selected, back.contact]).toEqual(['straight', 3])
+  })
+
+  it('ignores a contact the selected array does not have, or that is malformed', () => {
+    const links = [
+      ...['0', '4', '-1', '1.5', '01', '1e0', ' 2', '%32%', 'two', '', '0x1'].map(
+        (n) => `v=1&sel=straight&array=straight&contact=${n}`,
+      ),
+      'v=1&sel=straight&array=straight',
+    ]
+    for (const link of links) {
+      const back = deserialize(link, shown())
+      expect([back.array, back.selected, back.contact], link).toEqual([
+        'straight',
+        'straight',
+        null,
+      ])
+    }
+    expect(deserialize('v=1&sel=curved&array=curved&contact=4', state()).contact).toBe(4)
+  })
+
+  it('has a contact only while the details of its array are open', () => {
+    for (const link of [
+      'v=1&contact=2',
+      'v=1&array=straight&contact=2',
+      'v=1&sel=a&array=straight&contact=2',
+      'v=1&sel=straight&contact=2',
+    ])
+      expect(deserialize(link, state()).contact, link).toBeNull()
   })
 })

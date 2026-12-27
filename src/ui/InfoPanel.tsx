@@ -1,8 +1,11 @@
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
 import { ARRAYS, isArrayId } from '../content/arrays'
 import { COCHLEA_STRUCTURES, type StructureContent } from '../content/cochleaStructures'
+import { CONTACT_REFERENCES } from '../content/contacts'
+import { arrayManifest } from '../content/manifest'
 import { REFERENCES, type ReferenceId } from '../content/references'
 import type { ReactNode } from 'react'
+import { ContactTable } from './ContactTable'
 import { CloseIcon, TargetIcon } from './icons'
 import { ModelFacts } from './ModelFacts'
 
@@ -38,7 +41,18 @@ export function InfoPanel() {
     )
   }
 
-  if (isArrayId(selected)) return <Details {...ARRAYS[selected]} category="Cochlear implant" />
+  if (isArrayId(selected)) {
+    const { references, ...array } = ARRAYS[selected]
+    return (
+      <Details
+        {...array}
+        category="Cochlear implant"
+        references={[...new Set([...references, ...CONTACT_REFERENCES])]}
+      >
+        <ContactTable id={selected} contacts={arrayManifest(selected).contacts} />
+      </Details>
+    )
+  }
 
   const s = COCHLEA_STRUCTURES[selected]
   return (
@@ -103,7 +117,7 @@ function Details({
         </button>
       </header>
 
-      <div className="min-h-0 overflow-y-auto px-5 pt-3 pb-5">
+      <div data-details-scroller className="min-h-0 overflow-y-auto px-5 pt-3 pb-5">
         <p className="text-sm leading-relaxed text-white/90">{s.summary}</p>
         <ul className="mt-3 space-y-2 text-sm leading-relaxed text-ink-300">
           {s.details.map((d) => (

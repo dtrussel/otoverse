@@ -80,6 +80,14 @@ Display.
 - **Registry.** `content/arrays.ts` lists the arrays there are (`ARRAY_IDS`) and what is said of
   them (`ARRAYS`); `arrayManifest(id)` gives anchors, contacts and parameters. The Implant choice,
   the scene and the deep links follow it, so the interface offers exactly what is listed.
+- **Contacts.** The array's details list every contact (`ui/ContactTable.tsx`) with its angle and
+  its place frequency (`content/contacts.ts`: the app's one Greenwood function, at the contact's
+  fraction of the basilar membrane). What holds for every array is said there; which angles are
+  measured is said by each array itself (`angles` in its content). `contact` and `hoveredContact`
+  in the state are numbers, 1 being the deepest, and mean something only beside the array in
+  `selected` and `hovered`: selecting anything else clears the contact. The scene draws a contact
+  singled out in white, with its values beside it (`scene/ContactTags.tsx`); one that the section
+  cut away keeps its tag, marked as such.
 - **State.** `array` is the one shown, `arrayLoad` how its file is doing (`loading`, `ready`,
   `failed`). `selected` and `hovered` hold a structure's id or the array's (`PartId`), so details,
   emphasis, outline and bottom sheet treat both alike. `chooseArray` also caps the opacity of
@@ -92,13 +100,18 @@ Display.
   failure and tries again by setting `loading`; on a phone the sheet turns to it.
 - **Parts.** The scene draws `Part`s (`scene/parts.ts`): one mesh per structure, and for an array
   its body and each contact, all with the array's id. Clipping, caps, cut-face picking, shadows
-  and mirroring run over the parts, so they need no code of their own for arrays. A contact is
-  told apart by its mesh's name (`meshName` in the manifest).
+  and mirroring run over the parts, so they need no code of their own for arrays. A contact's part
+  has its number, found by its mesh's name (`meshName` in the manifest).
+- **Drawing.** Up to eight layers of faint shells lie over an array seen from the apex and would
+  veil it almost entirely. It is therefore drawn after them (`ARRAY_RENDER_ORDER`), as if they were
+  clear, while opaque structures still hide it. So do the dense translucent ones (above 50 %, the
+  stria vascularis): `scene/ArrayMask.tsx` draws their depth once more right before the array.
+  The structures themselves look the same with and without an array.
 - **Picking.** An array is thin and lies inside shells, so it is picked through those up to 50 %
   opacity (`scene/visibleHit.ts`), which can otherwise be picked themselves.
 
 Adding an array: the generator (`tools/assets/cochlea/array.py`) and its compress step in the
-`assets` script, its manifest in `content/manifest.ts`, its id and an entry in
+`assets` script, its manifest in `content/manifests/` and `content/manifest.ts`, its id and an entry in
 `content/arrays.ts`, and `npm run assets && npm run check`.
 
 ## Coordinates
@@ -257,9 +270,9 @@ first render ≤ 3 s on broadband.
 | `cochlea.glb`               | 6.09 MB raw, 3.94 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI  |
 | `lateral-wall-array.glb`    | 0.41 MB raw, 0.24 MB gzipped (meshopt) | fetched when chosen (`implant.spec.ts`) |
 | Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)     |
-| Initial JS                  | 0.331 MB raw, 0.104 MB gzipped         | `npm run perf:payload`, enforced in CI  |
+| Initial JS                  | 0.301 MB raw, 0.095 MB gzipped         | `npm run perf:payload`, enforced in CI  |
 | Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build        |
-| Scene chunk (lazy)          | 1.124 MB raw, 0.300 MB gzipped         | `npm run build`                         |
+| Scene chunk (lazy)          | 1.126 MB raw, 0.300 MB gzipped         | `npm run build`                         |
 | Effects chunk (lazy)        | 0.400 MB raw, 0.188 MB gzipped         | `npm run build`                         |
 | Shell first paint, slow 4G  | 1.85 s (3.51 s before code-splitting)  | Lighthouse, enforced in CI, see below   |
 | Frame rate, target hardware | **pending**: not measured yet          | manual, see below                       |
@@ -276,10 +289,14 @@ scene, and an `alert` with a reload button if the code, the model or WebGL fails
 keep working. Nothing in `ui/`, `content/`, `domain/` or `app/` may import three.js, directly or
 through a scene module (the tonotopy colours are therefore in `content/tonotopyScale.ts`).
 
+**Manifests.** The generated manifests hold a note on the provenance of every parameter, which the
+app never shows. `content/manifests/` re-exports only the keys it uses, so the bundler drops the
+rest (about 9.7 kB gzipped); the tests read the full files (`src/test/manifests.ts`).
+
 **Gates in CI** (dev dependency: `@lhci/cli`, which runs Lighthouse several times and asserts on
 the median):
 
-- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 103.7 kB measured, 6 %
+- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 95.2 kB measured, 13 %
   headroom). `tools/perf/initial_payload.mjs` counts the scripts `index.html` loads or preloads
   and everything they import statically. A static import of three.js anywhere in the shell, or a
   preload of the scene chunk, breaks it.

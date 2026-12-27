@@ -22,13 +22,16 @@ export type ArrayLoad = 'loading' | 'ready' | 'failed'
 export interface ViewerState<Id extends string = string, ArrayId extends string = never> {
   /** A structure, or the array shown. */
   selected: NoInfer<Id | ArrayId> | null
+  /** The contact selected on the array, by its number (1 is the deepest); only with its array. */
+  contact: number | null
   /** Bumped each time a structure is chosen, also the selected one again. */
   selections: number
   hovered: NoInfer<Id | ArrayId> | null
+  hoveredContact: number | null
   display: Record<Id, StructureDisplay>
   defaults: Record<Id, StructureDisplay>
-  /** The arrays there are to choose from. */
-  arrays: readonly ArrayId[]
+  /** The arrays there are to choose from, each with its number of contacts. */
+  arrays: Readonly<Record<ArrayId, number>>
   /** The electrode array shown, if any. */
   array: ArrayId | null
   /** Says nothing while no array is shown. */
@@ -49,8 +52,9 @@ export interface ViewerState<Id extends string = string, ArrayId extends string 
 type Reveal<Id> = readonly { id: Id; maxOpacity: number }[]
 
 export type ViewerAction<Id extends string = string, ArrayId extends string = never> =
-  | { type: 'select'; id: NoInfer<Id | ArrayId> | null }
-  | { type: 'hover'; id: NoInfer<Id | ArrayId> | null }
+  /** Without a `contact`, an array is selected (or hovered) as a whole. */
+  | { type: 'select'; id: NoInfer<Id | ArrayId> | null; contact?: number | null }
+  | { type: 'hover'; id: NoInfer<Id | ArrayId> | null; contact?: number | null }
   | { type: 'toggleVisible'; id: Id }
   | { type: 'setOpacity'; id: Id; opacity: number }
   | { type: 'isolate'; id: Id }
@@ -78,12 +82,14 @@ export type ViewerAction<Id extends string = string, ArrayId extends string = ne
 
 export function createViewerState<Id extends string, ArrayId extends string = never>(
   defaults: Record<Id, StructureDisplay>,
-  arrays: readonly ArrayId[] = [],
+  arrays: Readonly<Record<ArrayId, number>> = {} as Record<ArrayId, number>,
 ): ViewerState<Id, ArrayId> {
   return {
     selected: null,
+    contact: null,
     selections: 0,
     hovered: null,
+    hoveredContact: null,
     display: structuredClone(defaults),
     defaults,
     arrays,
@@ -97,6 +103,10 @@ export function createViewerState<Id extends string, ArrayId extends string = ne
     focusRequest: null,
   }
 }
+
+/** Whether an array of `count` contacts has one of this number. */
+export const isContact = (contact: number, count: number) =>
+  Number.isInteger(contact) && contact >= 1 && contact <= count
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -130,20 +140,31 @@ export function viewerReducer<Id extends string, ArrayId extends string = never>
   switch (action.type) {
     case 'select': {
       const id = action.id
-      if (id === null) return { ...state, selected: null }
+      if (id === null) return { ...state, selected: null, contact: null }
       if (!isStructure(id)) {
         // An array has nothing to select while it is not shown.
         if (id !== state.array) return state
-        return { ...state, selected: id, selections: state.selections + 1 }
+        const n = action.contact ?? null
+        const contact = n !== null && isContact(n, state.arrays[id]) ? n : null
+        return { ...state, selected: id, contact, selections: state.selections + 1 }
       }
       // Selecting a hidden structure reveals it: selection must be visible.
       const display = state.display[id].visible
         ? state.display
         : { ...state.display, [id]: { ...state.display[id], visible: true } }
-      return { ...state, selected: id, selections: state.selections + 1, display }
+      return {
+        ...state,
+        selected: id,
+        contact: null,
+        selections: state.selections + 1,
+        display,
+      }
     }
-    case 'hover':
-      return state.hovered === action.id ? state : { ...state, hovered: action.id }
+    case 'hover': {
+      const { id, contact = null } = action
+      if (state.hovered === id && state.hoveredContact === contact) return state
+      return { ...state, hovered: id, hoveredContact: contact }
+    }
     case 'toggleVisible': {
       const current = state.display[action.id]
       const visible = !current.visible
@@ -165,6 +186,7 @@ export function viewerReducer<Id extends string, ArrayId extends string = never>
       return {
         ...state,
         selected: action.id,
+        contact: null,
         display: mapDisplay(state.display, (id, d) => ({ ...d, visible: id === action.id })),
       }
     case 'showAll':
@@ -186,10 +208,19 @@ export function viewerReducer<Id extends string, ArrayId extends string = never>
           ...state,
           array,
           selected: without(state.selected),
+          contact: null,
           hovered: without(state.hovered),
+          hoveredContact: null,
         }
       }
-      const chosen = { ...state, array, selected: array, selections: state.selections + 1 }
+      const chosen = {
+        ...state,
+        array,
+        selected: array,
+        contact: null,
+        hoveredContact: null,
+        selections: state.selections + 1,
+      }
       if (array !== state.array) {
         return {
           ...chosen,
