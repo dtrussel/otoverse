@@ -54,6 +54,8 @@ test('works the sheet from the keyboard', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Lateral wall array' })).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Perimodiolar array' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Fluid spaces' })).toBeFocused()
 
   await page.keyboard.press('Escape')
