@@ -88,6 +88,17 @@ describe('the Implant choice', () => {
     expect(opacity()).toBeLessThan(before)
   })
 
+  it('makes the lamina see-through only for the array that lies under it', () => {
+    renderPanels()
+    const lamina = () =>
+      Number(screen.getByLabelText<HTMLInputElement>('Opacity of Osseous spiral lamina').value)
+    const before = lamina()
+    fireEvent.click(choice('Lateral wall array'))
+    expect(lamina()).toBe(before)
+    fireEvent.click(choice('Perimodiolar array'))
+    expect(lamina()).toBeLessThan(before)
+  })
+
   it('keeps the array while a structure is selected, and brings its details back', () => {
     renderPanels()
     fireEvent.click(choice('Lateral wall array'))

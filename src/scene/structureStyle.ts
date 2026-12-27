@@ -30,10 +30,47 @@ export const isProminent = (d: StructureDisplay) => isDrawn(d) && d.opacity >= P
 export const hasCutFace = (d: StructureDisplay, { solidCutFace }: { solidCutFace?: boolean }) =>
   isDrawn(d) && (solidCutFace === true || isProminent(d))
 
+/** Up to this opacity, a shell shows an array behind it. */
+const SEE_THROUGH_OPACITY = 0.5
+
+/**
+ * Whether a structure hides an array that lies behind it. Several faint shells in front of each
+ * other would veil it almost entirely, so an array is drawn over those, and picked through them
+ * (`visibleHit`).
+ */
+export const hidesArray = (d: StructureDisplay) => d.opacity > SEE_THROUGH_OPACITY
+
 /** Which structures stand out: the selected one and the hovered one. */
 export interface Emphasis<Id> {
   selected: Id | null
   hovered: Id | null
+}
+
+type PartEmphasis = Emphasis<PartId> & { contact: number | null; hoveredContact: number | null }
+
+/** Whether a part is the one contact selected or pointed at: it then stands out from its array. */
+export const isSingledOut = (
+  part: { id: PartId; contact: number | null },
+  { selected, contact, hovered, hoveredContact }: PartEmphasis,
+): boolean =>
+  part.contact !== null &&
+  ((part.id === selected && part.contact === contact) ||
+    (part.id === hovered && part.contact === hoveredContact))
+
+/**
+ * What of the selection and the hover falls on one part of the model: with one contact of an array
+ * selected or pointed at, on that contact only.
+ */
+export function emphasisOnPart(
+  part: { id: PartId; contact: number | null },
+  state: PartEmphasis,
+): Emphasis<PartId> {
+  const meant = (id: PartId | null, contact: number | null) =>
+    id === part.id && (contact === null || contact === part.contact) ? id : null
+  return {
+    selected: meant(state.selected, state.contact),
+    hovered: meant(state.hovered, state.hoveredContact),
+  }
 }
 
 /** Whether a structure is the selected or the hovered one. */

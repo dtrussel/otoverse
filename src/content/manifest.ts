@@ -1,8 +1,8 @@
 import { onSide, type EarSide } from '../domain/earSide'
 import type { ArrayId } from './arrays'
-import raw from './generated/cochlea-manifest.json'
-import rawLateralWallArray from './generated/lateral-wall-array-manifest.json'
-import rawPerimodiolarArray from './generated/perimodiolar-array-manifest.json'
+import * as cochlea from './manifests/cochlea'
+import * as lateralWallArray from './manifests/lateral-wall-array'
+import * as perimodiolarArray from './manifests/perimodiolar-array'
 
 export type Vec3 = [number, number, number]
 
@@ -20,27 +20,12 @@ export interface ManifestStructure extends ManifestPlace {
   triangles: number
 }
 
-export interface ManifestParameter {
-  value: number
-  unit: string
-  status: 'sourced' | 'qualitative' | 'illustrative'
-  note: string
-}
-
-/** A quantity that varies along the spiral: values at `keyframes.angles_deg`. */
-export interface ManifestKeyframes {
-  values: number[]
-  unit: string
-  status: 'sourced' | 'qualitative' | 'illustrative'
-  note: string
-}
-
+/**
+ * What the app uses of the generated manifest. The parameters with their provenance notes stay out
+ * of the build (`manifests/`); the tests read them from the generated file.
+ */
 export interface CochleaManifest {
-  generator: { script: string; version: string }
   asset: { path: string; sha256: string; bytes: number }
-  frame: Record<string, string>
-  parameters: Record<string, ManifestParameter>
-  keyframes: { angles_deg: number[]; parameters: Record<string, ManifestKeyframes> }
   derived: Record<string, number>
   /** The mid-modiolar section plane: points with normal · p + constant < 0 are clipped. */
   section: { normal: Vec3; constant: number }
@@ -61,36 +46,29 @@ export interface ManifestContact {
   basilarMembraneFraction: number
 }
 
-/** A single `value`, or several `values`: at `angles_deg` if given, else one per contact. */
-export interface ArrayParameter extends Omit<ManifestParameter, 'value'> {
-  value?: number
-  values?: number[]
-  angles_deg?: number[]
-}
-
 /** An electrode array: an asset of its own, in the cochlea's frame. */
 export interface ArrayManifest extends ManifestPlace {
-  generator: { script: string; version: string }
   asset: { path: string; sha256: string; bytes: number }
   contacts: ManifestContact[]
-  parameters: Record<string, ArrayParameter>
-  derived: Record<string, number>
 }
 
-export const cochleaManifest = raw as unknown as CochleaManifest
+export const cochleaManifest = cochlea as unknown as CochleaManifest
 
 const ARRAY_MANIFESTS: Record<ArrayId, ArrayManifest> = {
-  'lateral-wall-array': rawLateralWallArray as unknown as ArrayManifest,
-  'perimodiolar-array': rawPerimodiolarArray as unknown as ArrayManifest,
+  'lateral-wall-array': lateralWallArray as unknown as ArrayManifest,
+  'perimodiolar-array': perimodiolarArray as unknown as ArrayManifest,
 }
 
 export const arrayManifest = (id: ArrayId): ArrayManifest => ARRAY_MANIFESTS[id]
 
-export function manifestParameter(name: string): ManifestParameter {
-  const value = cochleaManifest.parameters[name]
-  if (!value) throw new Error(`Parameter "${name}" is missing from the generated manifest`)
-  return value
-}
+/** How many contacts each array has. */
+export const CONTACT_COUNTS = Object.fromEntries(
+  Object.values(ARRAY_MANIFESTS).map((m) => [m.id, m.contacts.length]),
+) as Record<ArrayId, number>
+
+/** The contact of this number (1 is the deepest). */
+export const arrayContact = (id: ArrayId, number: number): ManifestContact | undefined =>
+  arrayManifest(id).contacts.find((c) => c.number === number)
 
 export function manifestDerived(name: string): number {
   const value = cochleaManifest.derived[name]

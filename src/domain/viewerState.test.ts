@@ -175,7 +175,7 @@ describe('electrode array', () => {
   const start = () =>
     createViewerState<Id, Array>(
       { a: { visible: true, opacity: 1 }, b: { visible: true, opacity: 0.4 } },
-      ['straight', 'curved'],
+      { straight: 3, curved: 5 },
     )
   const reveal = [
     { id: 'a' as const, maxOpacity: 0.2 },
@@ -264,5 +264,61 @@ describe('electrode array', () => {
     })
     const again = viewerReducer(failed, { type: 'chooseArray', array: 'straight' })
     expect(again.arrayLoad).toBe('loading')
+  })
+
+  describe('contact', () => {
+    const contact = (id: Array, n: number) => ({ type: 'select', id, contact: n }) as const
+    const third = () => viewerReducer(chosen(), contact('straight', 3))
+
+    it('is selected with its array, whose details open', () => {
+      const s = viewerReducer(
+        viewerReducer(chosen(), { type: 'select', id: 'a' }),
+        contact('straight', 2),
+      )
+      expect([s.selected, s.contact]).toEqual(['straight', 2])
+      expect(s.selections).toBe(3)
+    })
+
+    it('is one the array has', () => {
+      for (const n of [0, 4, 1.5])
+        expect(viewerReducer(third(), contact('straight', n)).contact, String(n)).toBeNull()
+      const curved = viewerReducer(chosen(), { type: 'chooseArray', array: 'curved' })
+      expect(viewerReducer(curved, contact('curved', 5)).contact).toBe(5)
+      expect(viewerReducer(third(), contact('curved', 1)).contact).toBe(3)
+    })
+
+    it('is cleared by selecting anything else, and by changing or removing the array', () => {
+      for (const action of [
+        { type: 'select', id: 'straight' },
+        { type: 'select', id: 'a' },
+        { type: 'select', id: null },
+        { type: 'isolate', id: 'a' },
+        { type: 'chooseArray', array: 'curved' },
+        { type: 'chooseArray', array: null },
+      ] as const)
+        expect(viewerReducer(third(), action).contact, JSON.stringify(action)).toBeNull()
+    })
+
+    it('stays while the display, the section, the view or the ear changes', () => {
+      for (const action of [
+        { type: 'toggleSection', view: 'section' },
+        { type: 'setSide', side: 'left' },
+        { type: 'requestView', view: 'apical' },
+        { type: 'toggleVisible', id: 'a' },
+        { type: 'resetDisplay' },
+        { type: 'hover', id: 'a' },
+      ] as const)
+        expect(viewerReducer(third(), action).contact, action.type).toBe(3)
+    })
+
+    it('is hovered apart from the rest of the array', () => {
+      const over = viewerReducer(third(), { type: 'hover', id: 'straight', contact: 1 })
+      expect([over.hovered, over.hoveredContact, over.contact]).toEqual(['straight', 1, 3])
+      const body = viewerReducer(over, { type: 'hover', id: 'straight' })
+      expect([body.hovered, body.hoveredContact]).toEqual(['straight', null])
+      expect(viewerReducer(over, { type: 'hover', id: null }).hoveredContact).toBeNull()
+      for (const array of ['curved', null] as const)
+        expect(viewerReducer(over, { type: 'chooseArray', array }).hoveredContact).toBeNull()
+    })
   })
 })

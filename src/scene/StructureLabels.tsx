@@ -11,8 +11,9 @@ import { displayOf, isEmphasised, isLabelled } from './structureStyle'
 /** A label on every structure shown, and on the electrode array. */
 export function StructureLabels() {
   const { display, selected, hovered, showLabels, showSection, side, viewRequest } = useExplorer()
-  const { array, arrayLoad } = useExplorer()
-  const shownArray = arrayLoad === 'ready' ? array : null
+  const { array, arrayLoad, contact } = useExplorer()
+  // The selected contact's tag stands in for the label of its array, which it would run into.
+  const shownArray = arrayLoad === 'ready' && contact === null ? array : null
   const dispatch = useExplorerDispatch()
   const invalidate = useThree((s) => s.invalidate)
   // drei's Html mounts into `events.connected` once it exists; a label mounted before that
@@ -40,7 +41,13 @@ export function StructureLabels() {
           const active = isEmphasised(id, { selected, hovered })
           const dimmed = selected !== null && !active
           return (
-            <Html key={id} position={labelAnchor(id, showSection, side)} zIndexRange={[20, 0]}>
+            <Html
+              key={id}
+              position={labelAnchor(id, showSection, side)}
+              zIndexRange={[20, 0]}
+              // Its box lies a few pixels beside the button and would catch clicks on the model.
+              style={{ pointerEvents: 'none' }}
+            >
               <button
                 type="button"
                 onClick={(e) => {
@@ -51,7 +58,7 @@ export function StructureLabels() {
                 onPointerEnter={() => dispatch({ type: 'hover', id })}
                 onPointerLeave={() => dispatch({ type: 'hover', id: null })}
                 aria-label={`Select ${name}`}
-                className="group flex -translate-x-[5px] -translate-y-[5px] items-center gap-1.5 text-left whitespace-nowrap"
+                className="group pointer-events-auto flex -translate-x-[5px] -translate-y-[5px] items-center gap-1.5 text-left whitespace-nowrap"
               >
                 {/* Labels other than the selected one recede by their dot and a dimmer text, never
                   by fading the plate: its text keeps 4.5:1 over any scene (docs/architecture.md). */}

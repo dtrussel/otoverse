@@ -1,9 +1,9 @@
-import { manifestDerived as derived, manifestParameter as param } from '../content/manifest'
+import { manifestDerived as derived } from '../content/manifest'
 
 const FACTS: { label: string; value: string; kind: 'sourced' | 'model' }[] = [
   {
     label: 'Angular length',
-    value: `${param('angular_length').value}° (${derived('turns').toFixed(2)} turns)`,
+    value: `${Math.round(derived('turns') * 360)}° (${derived('turns').toFixed(2)} turns)`,
     kind: 'sourced',
   },
   {

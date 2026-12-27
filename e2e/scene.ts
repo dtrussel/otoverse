@@ -1,17 +1,15 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { isNarrow } from './narrow'
 
 /** The scene's own chunk (three.js and src/scene), split from the initial bundle. */
 export const SCENE_CHUNK = /\/assets\/Viewer-[^/]+\.js$/
 
 /**
- * Clicks the scene just left of a structure's label, on the structure itself. Labels follow
- * the camera, so it first waits until the label has stopped moving. A slow renderer can hold
- * animation frames back for seconds; a label that did not move because no frame ran has not
- * stopped, so a few frames must have run between the two looks.
+ * Waits until something placed in the scene (a label) has stopped moving with the camera, and says
+ * where it is. A slow renderer can hold animation frames back for seconds; a label that did not
+ * move because no frame ran has not stopped, so a few frames must have run between the two looks.
  */
-export async function clickBesideLabel(page: Page, name: string) {
-  const label = page.getByRole('button', { name: `Select ${name}` })
+export async function settledBox(page: Page, label: Locator) {
   const frames = (n: number) =>
     page.evaluate(
       (n) =>
@@ -31,9 +29,15 @@ export async function clickBesideLabel(page: Page, name: string) {
       return Math.abs(a!.x - b!.x) + Math.abs(a!.y - b!.y)
     })
     .toBeLessThan(0.5)
-  const box = await label.boundingBox()
+  return (await label.boundingBox())!
+}
+
+/** Clicks the scene just left of a structure's label, on the structure itself. */
+export async function clickBesideLabel(page: Page, name: string) {
+  const label = page.getByRole('button', { name: `Select ${name}` })
+  const box = await settledBox(page, label)
   if (!isNarrow(page)) {
-    await page.mouse.click(box!.x - 4, box!.y + box!.height / 2)
+    await page.mouse.click(box.x - 4, box.y + box.height / 2)
     return
   }
   // On a phone the labels cover one another's surroundings: click the point the label marks (the
@@ -41,6 +45,6 @@ export async function clickBesideLabel(page: Page, name: string) {
   const labels = page.getByRole('switch', { name: 'Labels' })
   await labels.click()
   await expect(label).toBeHidden()
-  await page.mouse.click(box!.x + 5, box!.y + box!.height / 2)
+  await page.mouse.click(box.x + 5, box.y + box.height / 2)
   await labels.click()
 }

@@ -321,6 +321,12 @@ Two generic electrode arrays, each in its final position in the scala tympani, g
 into files of their own (`tools/assets/cochlea/array.py`; [research note](./research/electrode-arrays.md)).
 They are not drawings of a product, and their place here is no guide to any ear or device.
 
+The app shows a **place frequency** for each contact: the Greenwood function at the contact's angle on
+the modelled basilar membrane, by its share of the membrane's length. It is not the frequency a
+processor assigns to the contact, nor the pitch heard. The spiral ganglion follows a map of its own
+(Stakhovskaya 2007); the frequencies Canfarotta et al. (2020) derive from that map for the
+lateral-wall angles lie within about 7 % of the model's.
+
 **Lateral-wall array.** 12 contacts, numbered from the apex.
 
 | Parameter                        | Value                                                      | Status       | Basis                                                                                                                                        |

@@ -96,6 +96,12 @@ test('text stays readable over the brightest scene', async ({ page }) => {
   await expectReadableOnAnyScene(page)
 })
 
+test('the contacts of an array stay readable over the brightest scene', async ({ page }) => {
+  await openExplorer(page, '/#v=1&sel=lateral-wall-array&array=lateral-wall-array&contact=5')
+  await expect(page.getByTestId('contact-tag-5')).toBeVisible()
+  await expectReadableOnAnyScene(page)
+})
+
 test('text on an array that failed to load stays readable over the brightest scene', async ({
   page,
 }) => {

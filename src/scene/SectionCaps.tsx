@@ -21,8 +21,15 @@ import { useExplorer } from '../app/explorerStore'
 import { capGeometry, capOrientation } from './capGeometry'
 import { applyCutPattern } from './cutPatternShader'
 import type { Part } from './parts'
-import { cutFaceColor } from './structureLook'
-import { displayOf, emphasis, hasCutFace, isEmphasised } from './structureStyle'
+import { cutFaceColor, SINGLED_OUT_COLOR } from './structureLook'
+import {
+  displayOf,
+  emphasis,
+  emphasisOnPart,
+  hasCutFace,
+  isEmphasised,
+  isSingledOut,
+} from './structureStyle'
 
 /** Drawn after every part, two passes per part: stencil, then cap. */
 const BASE_ORDER = 100
@@ -62,7 +69,7 @@ function stencilPass(geometry: BufferGeometry, plane: Plane, back: boolean, orde
  * which the generator tests.
  */
 export function SectionCaps({ parts, plane }: { parts: readonly Part[]; plane: Plane }) {
-  const { display, selected, hovered } = useExplorer()
+  const { display, selected, contact, hovered, hoveredContact } = useExplorer()
   const invalidate = useThree((s) => s.invalidate)
 
   const caps = useMemo<Cap[]>(
@@ -121,17 +128,18 @@ export function SectionCaps({ parts, plane }: { parts: readonly Part[]; plane: P
       const visible = hasCutFace(displayOf(display, id), look)
       for (const m of stencil) m.visible = visible
       cap.visible = visible
-      cap.material.color.set(cutFaceColor(look, isEmphasised(id, { selected, hovered })))
-      cap.material.emissive.set(look.color)
-      // Gentler than on the shells: an opaque, matte face saturates quickly.
-      cap.material.emissiveIntensity = emphasis(
-        id,
-        { selected, hovered },
-        { selected: 0.12, hovered: 0.05 },
+      const state = { selected, contact, hovered, hoveredContact }
+      const emphasised = emphasisOnPart(part, state)
+      const singledOut = isSingledOut(part, state)
+      cap.material.color.set(
+        singledOut ? SINGLED_OUT_COLOR : cutFaceColor(look, isEmphasised(id, emphasised)),
       )
+      cap.material.emissive.set(singledOut ? SINGLED_OUT_COLOR : look.color)
+      // Gentler than on the shells: an opaque, matte face saturates quickly.
+      cap.material.emissiveIntensity = emphasis(id, emphasised, { selected: 0.12, hovered: 0.05 })
     }
     invalidate()
-  }, [caps, display, selected, hovered, invalidate])
+  }, [caps, display, selected, contact, hovered, hoveredContact, invalidate])
 
   return (
     <group>

@@ -6,12 +6,22 @@ import { isArrayId, type PartId } from '../content/arrays'
 import { isKeptBySection, sectionPlane } from '../content/section'
 import { DEFAULT_EAR_SIDE, EAR_SIDES, type EarSide } from '../domain/earSide'
 import { formatFrequency } from '../domain/greenwood'
+import { ArrayMask } from './ArrayMask'
+import { ContactTags } from './ContactTags'
 import { FrequencyProbe } from './FrequencyProbe'
 import { useArrayScene, useCochleaScene } from './modelScenes'
 import { arrayParts, cochleaParts, type Part } from './parts'
 import { SectionCaps } from './SectionCaps'
-import { surfaceColor } from './structureLook'
-import { displayOf, emphasis, hasCutFace, isDrawn, isEmphasised } from './structureStyle'
+import { SINGLED_OUT_COLOR, surfaceColor } from './structureLook'
+import {
+  displayOf,
+  emphasis,
+  emphasisOnPart,
+  hasCutFace,
+  isDrawn,
+  isEmphasised,
+  isSingledOut,
+} from './structureStyle'
 import { cutFaceAt } from './sectionPick'
 import { probeFrequency } from './tonotopy'
 import { visibleHit } from './visibleHit'
@@ -41,7 +51,8 @@ function useDisposal(parts: readonly Part[], geometries: boolean) {
 /** One ear, with the electrode array shown in it. Mounted anew for the other side (its `key` in Viewer). */
 export function CochleaModel({ side }: { side: EarSide }) {
   const scene = useCochleaScene(side)
-  const { display, array, selected, hovered, showTonotopy, showSection } = useExplorer()
+  const { display, array, selected, contact, hovered, hoveredContact, showTonotopy, showSection } =
+    useExplorer()
   const arrayScene = useArrayScene(side)
   const structures = useMemo(() => cochleaParts(scene), [scene])
   const implant = useMemo(
@@ -58,27 +69,39 @@ export function CochleaModel({ side }: { side: EarSide }) {
   const [probe, setProbe] = useState<{ point: [number, number, number]; text: string } | null>(null)
 
   useEffect(() => {
-    for (const { id, mesh, material, look } of parts) {
+    for (const part of parts) {
+      const { id, mesh, material, look } = part
       const d = displayOf(display, id)
       mesh.visible = isDrawn(d)
-      const transparent = d.opacity < 0.999
+      const translucent = d.opacity < 0.999
+      // Not see-through itself, but drawn with the transparent parts: after the shells.
+      const transparent = translucent || isArrayId(id)
       if (material.transparent !== transparent) material.needsUpdate = true
       material.transparent = transparent
       material.opacity = d.opacity
-      material.depthWrite = !transparent
+      material.depthWrite = !translucent
       // Self-shadowing on translucent shells causes acne; only opaque parts receive.
-      mesh.receiveShadow = !transparent
+      mesh.receiveShadow = !translucent
       mesh.castShadow = d.opacity > 0.5
       const tonotopic = showTonotopy && look.tonotopic === true
       if (material.vertexColors !== tonotopic) material.needsUpdate = true
       material.vertexColors = tonotopic
-      const emphasised = isEmphasised(id, { selected, hovered })
-      material.color.set(tonotopic ? '#ffffff' : surfaceColor(look, emphasised))
+      const state = { selected, contact, hovered, hoveredContact }
+      const on = emphasisOnPart(part, state)
+      const singledOut = isSingledOut(part, state)
+      const emphasised = isEmphasised(id, on)
+      material.color.set(
+        tonotopic ? '#ffffff' : singledOut ? SINGLED_OUT_COLOR : surfaceColor(look, emphasised),
+      )
       // A glow would wash out the frequency map, so the tonotopic structures get none.
-      material.emissive.set(look.color)
+      material.emissive.set(singledOut ? SINGLED_OUT_COLOR : look.color)
       material.emissiveIntensity = tonotopic
         ? 0
-        : emphasis(id, { selected, hovered }, { selected: 0.22, hovered: 0.1 })
+        : emphasis(
+            id,
+            on,
+            singledOut ? { selected: 0.5, hovered: 0.25 } : { selected: 0.22, hovered: 0.1 },
+          )
       const clipping = showSection ? clip : NO_CLIP
       if (material.clippingPlanes !== clipping) material.needsUpdate = true
       material.clippingPlanes = clipping
@@ -89,24 +112,37 @@ export function CochleaModel({ side }: { side: EarSide }) {
     gl.shadowMap.needsUpdate = true
     // Materials were mutated outside React: request a frame (frameloop="demand").
     invalidate()
-  }, [parts, display, selected, hovered, showTonotopy, showSection, clip, gl, invalidate])
+  }, [
+    parts,
+    display,
+    selected,
+    contact,
+    hovered,
+    hoveredContact,
+    showTonotopy,
+    showSection,
+    clip,
+    gl,
+    invalidate,
+  ])
 
   useDisposal(structures, side !== DEFAULT_EAR_SIDE)
   useDisposal(implant, true)
 
   /**
-   * What the user can see under the pointer (`visibleHit`; its mesh tells an array's contacts
-   * apart). While the section is shown, geometry on the clipped side is passed through too
-   * (raycasting ignores clipping planes), and a solid cut face in front of the rest wins.
+   * What the user can see under the pointer (`visibleHit`). While the section is shown, geometry
+   * on the clipped side is passed through too (raycasting ignores clipping planes), and a solid
+   * cut face in front of the rest wins.
    */
   const pick = (
     e: ThreeEvent<PointerEvent | MouseEvent>,
-  ): { id: PartId; hit: Intersection } | null => {
+  ): { id: PartId; contact: number | null; hit: Intersection } | null => {
     const nearest = visibleHit(
       e.intersections.flatMap((hit) => {
-        const id = parts.find((p) => p.mesh === hit.object)?.id
-        if (!id || (showSection && !isKeptBySection(hit.point.toArray(), side))) return []
-        return { id, hit, display: displayOf(display, id), array: isArrayId(id) }
+        const part = parts.find((p) => p.mesh === hit.object)
+        if (!part || (showSection && !isKeptBySection(hit.point.toArray(), side))) return []
+        const { id, contact } = part
+        return { id, contact, hit, display: displayOf(display, id), array: isArrayId(id) }
       }),
     )
     if (!showSection) return nearest
@@ -114,7 +150,12 @@ export function CochleaModel({ side }: { side: EarSide }) {
     const capped = parts.filter((p) => hasCutFace(displayOf(display, p.id), p.look)).reverse()
     const cut = cutFaceAt(e.ray, plane, capped)
     if (cut && (!nearest || cut.distance < nearest.hit.distance)) {
-      return { id: cut.id, hit: { distance: cut.distance, point: cut.point, object: cut.mesh } }
+      const contact = capped.find((p) => p.mesh === cut.mesh)?.contact ?? null
+      return {
+        id: cut.id,
+        contact,
+        hit: { distance: cut.distance, point: cut.point, object: cut.mesh },
+      }
     }
     return nearest
   }
@@ -126,7 +167,7 @@ export function CochleaModel({ side }: { side: EarSide }) {
           // Intersections are sorted by distance; handle them once, at the nearest object.
           if (e.object !== e.intersections[0]?.object) return
           const picked = pick(e)
-          dispatch({ type: 'hover', id: picked?.id ?? null })
+          dispatch({ type: 'hover', id: picked?.id ?? null, contact: picked?.contact ?? null })
           document.body.style.cursor = picked ? 'pointer' : ''
           const uv = picked?.hit.uv
           const hz = showTonotopy && picked && uv ? probeFrequency(picked.id, uv.x) : null
@@ -141,13 +182,16 @@ export function CochleaModel({ side }: { side: EarSide }) {
         }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           if (e.object !== e.intersections[0]?.object) return
-          dispatch({ type: 'select', id: pick(e)?.id ?? null })
+          const picked = pick(e)
+          dispatch({ type: 'select', id: picked?.id ?? null, contact: picked?.contact ?? null })
         }}
       >
         <primitive object={scene} />
         {arrayScene && <primitive key={arrayScene.uuid} object={arrayScene} />}
       </group>
+      {arrayScene && <ArrayMask structures={structures} clip={showSection ? clip : NO_CLIP} />}
       {showSection && <SectionCaps parts={parts} plane={plane} />}
+      <ContactTags />
       {showTonotopy && probe && <FrequencyProbe point={probe.point} text={probe.text} />}
     </group>
   )

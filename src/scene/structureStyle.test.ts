@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   emphasis,
+  emphasisOnPart,
   hasCutFace,
+  hidesArray,
   isDrawn,
   isEmphasised,
   isLabelled,
   isProminent,
+  isSingledOut,
 } from './structureStyle'
 
 describe('structure style', () => {
@@ -37,6 +40,51 @@ describe('structure style', () => {
     expect(emphasis('a', { selected: 'a', hovered: 'a' }, strength)).toBe(0.3)
     expect(emphasis('a', { selected: 'b', hovered: 'a' }, strength)).toBe(0.1)
     expect(emphasis('a', { selected: null, hovered: null }, strength)).toBe(0)
+  })
+})
+
+describe('emphasis on the parts of an array', () => {
+  const none = { selected: null, contact: null, hovered: null, hoveredContact: null }
+  const id = 'lateral-wall-array' as const
+  const body = { id, contact: null }
+  const second = { id, contact: 2 }
+  const third = { id, contact: 3 }
+
+  it('is on all of them while the array is selected as a whole', () => {
+    const state = { ...none, selected: id }
+    for (const part of [body, second, third])
+      expect(emphasisOnPart(part, state)).toEqual({ selected: id, hovered: null })
+  })
+
+  it('is on the selected contact and the one pointed at only', () => {
+    const state = { selected: id, contact: 2, hovered: id, hoveredContact: 3 }
+    expect(emphasisOnPart(body, state)).toEqual({ selected: null, hovered: null })
+    expect(emphasisOnPart(second, state)).toEqual({ selected: id, hovered: null })
+    expect(emphasisOnPart(third, state)).toEqual({ selected: null, hovered: id })
+  })
+
+  it('singles out a contact, not the whole array', () => {
+    const state = { selected: id, contact: 2, hovered: id, hoveredContact: 3 }
+    expect([body, second, third].map((p) => isSingledOut(p, state))).toEqual([false, true, true])
+    const whole = { ...none, selected: id }
+    expect([body, second].map((p) => isSingledOut(p, whole))).toEqual([false, false])
+  })
+
+  it('leaves structures alone', () => {
+    const state = { ...none, selected: id, contact: 2, hovered: 'modiolus' as const }
+    expect(emphasisOnPart({ id: 'modiolus', contact: null }, state).hovered).toBe('modiolus')
+  })
+})
+
+describe('what hides an array behind it', () => {
+  it('is not a see-through shell: the array is drawn over it, and picked through it', () => {
+    expect(hidesArray({ visible: true, opacity: 0.2 })).toBe(false)
+    expect(hidesArray({ visible: true, opacity: 0.5 })).toBe(false)
+  })
+
+  it('is a denser structure, though not opaque', () => {
+    expect(hidesArray({ visible: true, opacity: 0.6 })).toBe(true)
+    expect(hidesArray({ visible: true, opacity: 0.9 })).toBe(true)
   })
 })
 

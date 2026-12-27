@@ -51,9 +51,6 @@ class Array:
     # The centre line in the section at an angle (radians, from 0): u radial, v axial. It starts at
     # the round window's centre.
     course: Callable[[Spiral, float], tuple[float, float]]
-    # How far its label point lies from the centre line, down and away from the axis, as a share of
-    # its radius: for an array that the partition covers but for that flank, seen from the default camera.
-    label_offset: float = 0.0
 
     def value(self, name: str) -> float:
         param = self.parameters[name]
@@ -129,7 +126,7 @@ ARRAYS = {
     a.id: a
     for a in (
         Array("lateral-wall-array", LATERAL_WALL_ARRAY, _lateral_wall_course),
-        Array("perimodiolar-array", PERIMODIOLAR_ARRAY, _perimodiolar_course, label_offset=0.5),
+        Array("perimodiolar-array", PERIMODIOLAR_ARRAY, _perimodiolar_course),
     )
 }
 
@@ -265,13 +262,6 @@ def _contact(array: Array, path: Path3D, s: float) -> Geometry:
 # --------------------------------------------------------------------------
 
 
-def _label_point(array: Array, path: Path3D) -> np.ndarray:
-    t = math.radians(LABEL_ANGLE_DEG)
-    s = path.at_angle(t)
-    flank = np.array([math.cos(t), math.sin(t), -1.0]) / math.sqrt(2.0)
-    return path.point(s) + array.label_offset * _radius(array, path, s) * flank
-
-
 def _bounds(pos: np.ndarray) -> dict:
     return {
         "min": [round(float(v), 4) for v in pos.min(axis=0)],
@@ -338,9 +328,9 @@ def build_array(array_id: str, out_glb: Path, out_manifest: Path) -> dict:
         "generator": {"script": "tools/assets/generate_arrays.py", "version": ARRAY_GENERATOR_VERSION},
         "asset": {"path": f"models/{array_id}.glb", "sha256": hashlib.sha256(glb).hexdigest(), "bytes": len(glb)},
         "id": array_id,
-        # The body with its lead. The label points lie inside it; the section's, on the cut.
+        # The body with its lead. The label points lie on its centre line; the section's, on the cut.
         "meshName": body.name,
-        "anchor": [float(x) for x in snap(ocf_to_gltf(_label_point(array, path))[0], 4)],
+        "anchor": place(path.at_angle(math.radians(LABEL_ANGLE_DEG))),
         "sectionAnchor": place(path.at_angle(math.radians(BASAL_SECTION_DEG))),
         # Of the body and the contacts together.
         "bounds": _bounds(np.vstack([m.positions for m in (body, *contacts)])),
