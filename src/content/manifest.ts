@@ -2,6 +2,7 @@ import { onSide, type EarSide } from '../domain/earSide'
 import type { ArrayId } from './arrays'
 import * as cochlea from './manifests/cochlea'
 import * as lateralWallArray from './manifests/lateral-wall-array'
+import * as perimodiolarArray from './manifests/perimodiolar-array'
 
 export type Vec3 = [number, number, number]
 
@@ -55,6 +56,7 @@ export const cochleaManifest = cochlea as unknown as CochleaManifest
 
 const ARRAY_MANIFESTS: Record<ArrayId, ArrayManifest> = {
   'lateral-wall-array': lateralWallArray as unknown as ArrayManifest,
+  'perimodiolar-array': perimodiolarArray as unknown as ArrayManifest,
 }
 
 export const arrayManifest = (id: ArrayId): ArrayManifest => ARRAY_MANIFESTS[id]

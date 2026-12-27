@@ -1,5 +1,5 @@
 import { createContext, use, type Dispatch } from 'react'
-import type { ArrayId } from '../content/arrays'
+import { ARRAYS, type ArrayId } from '../content/arrays'
 import type { CochleaStructureId } from '../content/cochleaStructures'
 import type { ViewerAction, ViewerState } from '../domain/viewerState'
 
@@ -35,6 +35,8 @@ export const arrayAction = (array: ArrayId | null): ExplorerAction => ({
     { id: 'spiral-ligament', maxOpacity: 0.15 },
     { id: 'scala-vestibuli', maxOpacity: 0.2 },
     { id: 'scala-media', maxOpacity: 0.2 },
+    // Just faint enough for an array to be drawn over them, and picked through them.
+    ...((array && ARRAYS[array].coveredBy) ?? []).map((id) => ({ id, maxOpacity: 0.5 })),
   ],
 })
 

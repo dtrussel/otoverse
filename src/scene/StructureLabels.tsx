@@ -41,7 +41,13 @@ export function StructureLabels() {
           const active = isEmphasised(id, { selected, hovered })
           const dimmed = selected !== null && !active
           return (
-            <Html key={id} position={labelAnchor(id, showSection, side)} zIndexRange={[20, 0]}>
+            <Html
+              key={id}
+              position={labelAnchor(id, showSection, side)}
+              zIndexRange={[20, 0]}
+              // Its box lies a few pixels beside the button and would catch clicks on the model.
+              style={{ pointerEvents: 'none' }}
+            >
               <button
                 type="button"
                 onClick={(e) => {
@@ -52,7 +58,7 @@ export function StructureLabels() {
                 onPointerEnter={() => dispatch({ type: 'hover', id })}
                 onPointerLeave={() => dispatch({ type: 'hover', id: null })}
                 aria-label={`Select ${name}`}
-                className="group flex -translate-x-[5px] -translate-y-[5px] items-center gap-1.5 text-left whitespace-nowrap"
+                className="group pointer-events-auto flex -translate-x-[5px] -translate-y-[5px] items-center gap-1.5 text-left whitespace-nowrap"
               >
                 {/* Labels other than the selected one recede by their dot and a dimmer text, never
                   by fading the plate: its text keeps 4.5:1 over any scene (docs/architecture.md). */}

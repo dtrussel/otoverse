@@ -54,7 +54,7 @@ describe('the Implant choice', () => {
       implant()
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['None', 'Lateral wall'])
+    ).toEqual(['None', 'Lateral wall', 'Perimodiolar'])
     expect(pressed()).toEqual(['None'])
   })
 
@@ -68,6 +68,17 @@ describe('the Implant choice', () => {
     expect(panel.queryByRole('button', { name: 'Isolate' })).toBeNull()
   })
 
+  it('shows one array at a time', () => {
+    renderPanels()
+    fireEvent.click(choice('Lateral wall array'))
+    fireEvent.click(choice('Perimodiolar array'))
+    expect(pressed()).toEqual(['Perimodiolar'])
+    expect(details()).toBeNull()
+    const panel = screen.getByRole('complementary', { name: 'Perimodiolar array details' })
+    expect(within(panel).getByText('Illustrative')).toBeTruthy()
+    expect(within(panel).getByRole('link', { name: /Landsberger/ })).toBeTruthy()
+  })
+
   it('makes what covers the array more see-through', () => {
     renderPanels()
     const opacity = () =>
@@ -75,6 +86,17 @@ describe('the Implant choice', () => {
     const before = opacity()
     fireEvent.click(choice('Lateral wall array'))
     expect(opacity()).toBeLessThan(before)
+  })
+
+  it('makes the lamina see-through only for the array that lies under it', () => {
+    renderPanels()
+    const lamina = () =>
+      Number(screen.getByLabelText<HTMLInputElement>('Opacity of Osseous spiral lamina').value)
+    const before = lamina()
+    fireEvent.click(choice('Lateral wall array'))
+    expect(lamina()).toBe(before)
+    fireEvent.click(choice('Perimodiolar array'))
+    expect(lamina()).toBeLessThan(before)
   })
 
   it('keeps the array while a structure is selected, and brings its details back', () => {

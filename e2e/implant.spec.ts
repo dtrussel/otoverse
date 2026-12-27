@@ -55,7 +55,7 @@ test('shows an array on request, without moving the camera, and removes it', asy
   const before = await place()
   await openStructures(page)
   await expect(choice(page, 'None')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('group', { name: 'Implant' }).getByRole('button')).toHaveCount(2)
+  await expect(page.getByRole('group', { name: 'Implant' }).getByRole('button')).toHaveCount(3)
   await expectNoViolations(page)
   expect(fetched).toEqual(['/models/cochlea.glb'])
 
@@ -73,6 +73,38 @@ test('shows an array on request, without moving the camera, and removes it', asy
   await expect(label(page)).toBeHidden()
   await expect(details(page)).toBeHidden()
   await expect(page).not.toHaveURL(/array/)
+})
+
+test('switches between the two arrays, showing one at a time', async ({ page }) => {
+  const name = 'Perimodiolar array'
+  await openExplorer(page)
+  await choose(page, 'Lateral wall array')
+  await expect(label(page)).toBeVisible()
+
+  await choose(page, name)
+  await expect(label(page, name)).toBeVisible()
+  await expect(label(page)).toBeHidden()
+  await expect(page).toHaveURL(/sel=perimodiolar-array.*&array=perimodiolar-array/)
+  if (isNarrow(page)) await page.getByRole('button', { name: /^Details: / }).click()
+  await expect(details(page, name)).toBeVisible()
+  await expect(details(page)).toBeHidden()
+  await expectNoViolations(page)
+  await closeSheet(page)
+  await clickLabel(page, 'Cochlear nerve')
+  await closeSheet(page)
+  await clickBesideLabel(page, name)
+  await expect(details(page, name)).toBeVisible()
+  await contact(page, 5).focus()
+  await expect(tag(page, 5)).toContainText('275° · 1.37 kHz')
+  await contact(page, 22).press('Enter')
+  await expect(tag(page, 22)).toContainText('20°')
+  await expect(page).toHaveURL(/&contact=22$/)
+
+  await choose(page, 'Lateral wall array')
+  await expect(label(page)).toBeVisible()
+  await expect(label(page, name)).toBeHidden()
+  // Contact 22 is not one of this array's.
+  await expect(page).toHaveURL(/array=lateral-wall-array$/)
 })
 
 test('keeps the array while a structure is selected; clicking it brings its details back', async ({

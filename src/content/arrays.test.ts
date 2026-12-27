@@ -46,11 +46,24 @@ describe('electrode array content', () => {
     }
   })
 
-  it('states the number and depth of the lateral-wall contacts as generated', () => {
-    const { contacts } = arrayManifest('lateral-wall-array')
-    const text = ARRAYS['lateral-wall-array'].details.join(' ')
-    expect(text).toContain(`${contacts.length} contacts`)
-    expect(text).toContain(`${contacts[0]!.angle_deg}°`)
+  it('states the number and depth of the contacts as generated', () => {
+    for (const { content, manifest } of arrays) {
+      const text = content.details.join(' ')
+      expect(text).toContain(`${manifest.contacts.length} contacts`)
+      expect(text).toContain(`${manifest.contacts[0]!.angle_deg}°`)
+    }
+  })
+
+  it('says of the perimodiolar array which one angle is measured, and that it is a composite', () => {
+    const { note } = ARRAYS['perimodiolar-array'].geometry
+    expect(note).toMatch(/only the angle of its deepest contact is measured/i)
+    expect(note).toMatch(/other 21 .*spaced evenly by us/i)
+    expect(note).toMatch(/two different devices/i)
+  })
+
+  it('does not rank the arrays', () => {
+    for (const { content } of arrays)
+      expect(JSON.stringify(content)).not.toMatch(/better|best|superior|advantage|prefer/i)
   })
 
   it('gives the angle and place frequency of a contact in words', () => {
@@ -76,6 +89,17 @@ describe('electrode array content', () => {
       values: arrayManifest('lateral-wall-array').contacts.map((c) => c.angle_deg),
     })
     expect(ARRAYS['lateral-wall-array'].angles).toMatch(/^All 12 angles are measured/)
+  })
+
+  it('says that only the deepest angle of the perimodiolar array is measured', () => {
+    const { deepest_contact_angle, most_basal_contact_angle } =
+      arrayParameters('perimodiolar-array')
+    expect(deepest_contact_angle).toMatchObject({ status: 'sourced', value: 381 })
+    expect(most_basal_contact_angle).toMatchObject({ status: 'illustrative' })
+    expect(arrayManifest('perimodiolar-array').contacts[0]!.angle_deg).toBe(381)
+    expect(ARRAYS['perimodiolar-array'].angles).toMatch(
+      /^Only the deepest angle, 381°, is measured.* other 21 .*spaced evenly by us/,
+    )
   })
 
   it('names no product', () => {
