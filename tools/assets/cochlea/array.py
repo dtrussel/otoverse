@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 from glb import Mesh, write_glb
 
-from .array_params import LATERAL_WALL_ARRAY, ArrayParameters, Series
+from .array_params import LATERAL_WALL_ARRAY, PERIMODIOLAR_ARRAY, ArrayParameters, Series
 from .assemble import BASAL_SECTION_DEG, ocf_to_gltf, snap
 from .canal import hook_start, round_window, scala_tympani_floor, section
 from .meshing import Geometry, _membrane_fraction, _merge
@@ -64,6 +64,23 @@ class Array:
             raise TypeError(f"{name} is a single value")
         return param
 
+    @property
+    def deepest(self) -> float:
+        """The angle of the most apical contact, in degrees."""
+        if "contact_angles" in self.parameters:
+            return max(self.series("contact_angles").values)
+        return self.value("deepest_contact_angle")
+
+    def contacts(self, path: Path3D) -> list[tuple[float, float]]:
+        """Each contact's angle (degrees) and place along the centre line, from the most apical one:
+        at the angles given, or evenly spaced along the array between its two end contacts."""
+        if "contact_angles" in self.parameters:
+            return [(a, path.at_angle(math.radians(a))) for a in self.series("contact_angles").values]
+        ends = self.deepest, self.value("most_basal_contact_angle")
+        s0, s1 = (path.at_angle(math.radians(a)) for a in ends)
+        places = np.linspace(s0, s1, int(self.value("contact_count")))
+        return [(round(math.degrees(path.angle_at(float(s))), 1), float(s)) for s in places]
+
 
 def _window_offsets(spiral: Spiral) -> tuple[float, float]:
     """The round window's centre in the section at 0 deg."""
@@ -94,7 +111,24 @@ def _lateral_wall_course(spiral: Spiral, t: float) -> tuple[float, float]:
     return u, _height(spiral, t, u, LATERAL_WALL_ARRAY["height_share"].value)
 
 
-ARRAYS = {a.id: a for a in (Array("lateral-wall-array", LATERAL_WALL_ARRAY, _lateral_wall_course),)}
+def _perimodiolar_course(spiral: Spiral, t: float) -> tuple[float, float]:
+    distance = PERIMODIOLAR_ARRAY["modiolar_wall_distance"].value
+    reached = PERIMODIOLAR_ARRAY["modiolar_wall_reached"].value
+    w = float(spiral.half_width(t))
+    # The way across, 0 at the round window's centre and 1 at that distance, which it joins smoothly.
+    k = _pchip((0.0, reached, 360.0), (0.0, 1.0, 1.0), math.degrees(t))
+    at_window = _window_offsets(spiral)[0]
+    u = at_window + k * (distance - w - at_window)
+    return u, _height(spiral, t, u, PERIMODIOLAR_ARRAY["height_share"].value)
+
+
+ARRAYS = {
+    a.id: a
+    for a in (
+        Array("lateral-wall-array", LATERAL_WALL_ARRAY, _lateral_wall_course),
+        Array("perimodiolar-array", PERIMODIOLAR_ARRAY, _perimodiolar_course),
+    )
+}
 
 
 @dataclass(frozen=True)
@@ -117,17 +151,19 @@ class Path3D:
         inside = self.s >= 0
         return float(np.interp(t, self.angles[inside], self.s[inside]))
 
+    def angle_at(self, s: float) -> float:
+        return float(np.interp(s, self.s, self.angles))
+
 
 @functools.lru_cache(maxsize=None)
 def _path(spiral: Spiral, array_id: str) -> Path3D:
     """An array's centre line, from the end of its lead to its tip."""
     array = ARRAYS[array_id]
-    deepest = max(array.series("contact_angles").values)
     # Far enough past the deepest contact for the tip, then cut to its length.
-    ts = np.radians(np.arange(0.0, deepest + 60.0, PATH_STEP_DEG))
+    ts = np.radians(np.arange(0.0, array.deepest + 60.0, PATH_STEP_DEG))
     points = np.array([spiral.point(t, *array.course(spiral, float(t))) for t in ts])
     s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))])
-    end = float(np.interp(math.radians(deepest), ts, s)) + array.value("tip_length")
+    end = float(np.interp(math.radians(array.deepest), ts, s)) + array.value("tip_length")
     if not (end < s[-1]):
         raise ValueError("the array's tip reaches past its centre line")
     tip = np.array([np.interp(end, s, points[:, k]) for k in range(3)])
@@ -233,7 +269,7 @@ def _bounds(pos: np.ndarray) -> dict:
     }
 
 
-def _derived(array: Array, spiral: Spiral, path: Path3D, at: list[float]) -> dict:
+def _derived(spiral: Spiral, path: Path3D, contacts: list[tuple[float, float]]) -> dict:
     """Metrics of the drawn array (model outputs, not measurements)."""
 
     def to_walls(deg: float) -> tuple[float, float]:
@@ -242,7 +278,7 @@ def _derived(array: Array, spiral: Spiral, path: Path3D, at: list[float]) -> dic
         lateral = float(spiral.lateral_radius(math.radians(deg))) - math.hypot(x, y)
         return lateral, 2 * float(spiral.half_width(math.radians(deg))) - lateral
 
-    angles = array.series("contact_angles").values
+    angles, at = zip(*contacts)
     spacing = -np.diff(at)
     return {
         "insertedLength_mm": round(float(path.s[-1]), 2),
@@ -260,8 +296,8 @@ def build_array(array_id: str, out_glb: Path, out_manifest: Path) -> dict:
     array = ARRAYS[array_id]
     spiral = Spiral.from_parameters()
     path = _path(spiral, array_id)
-    angles = array.series("contact_angles").values
-    at = [path.at_angle(math.radians(a)) for a in angles]
+    places = array.contacts(path)
+    angles, at = zip(*places)
     t_part = math.radians(p("angular_length") - p("helicotrema_extent"))
     fractions = _membrane_fraction(spiral, np.radians(angles), (hook_start(spiral), t_part))
 
@@ -315,7 +351,7 @@ def build_array(array_id: str, out_glb: Path, out_manifest: Path) -> dict:
         "parameters": {
             k: {f: v for f, v in asdict(param).items() if v is not None} for k, param in array.parameters.items()
         },
-        "derived": _derived(array, spiral, path, at),
+        "derived": _derived(spiral, path, places),
     }
     out_manifest.parent.mkdir(parents=True, exist_ok=True)
     out_manifest.write_text(json.dumps(manifest, indent=2) + "\n")

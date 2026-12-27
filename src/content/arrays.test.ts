@@ -44,11 +44,24 @@ describe('electrode array content', () => {
     }
   })
 
-  it('states the number and depth of the lateral-wall contacts as generated', () => {
-    const { contacts } = arrayManifest('lateral-wall-array')
-    const text = ARRAYS['lateral-wall-array'].details.join(' ')
-    expect(text).toContain(`${contacts.length} contacts`)
-    expect(text).toContain(`${contacts[0]!.angle_deg}°`)
+  it('states the number and depth of the contacts as generated', () => {
+    for (const { content, manifest } of arrays) {
+      const text = content.details.join(' ')
+      expect(text).toContain(`${manifest.contacts.length} contacts`)
+      expect(text).toContain(`${manifest.contacts[0]!.angle_deg}°`)
+    }
+  })
+
+  it('says of the perimodiolar array which one angle is measured, and that it is a composite', () => {
+    const { note } = ARRAYS['perimodiolar-array'].geometry
+    expect(note).toMatch(/only the angle of its deepest contact is measured/i)
+    expect(note).toMatch(/other 21 .*spaced evenly by us/i)
+    expect(note).toMatch(/two different devices/i)
+  })
+
+  it('does not rank the arrays', () => {
+    for (const { content } of arrays)
+      expect(JSON.stringify(content)).not.toMatch(/better|best|superior|advantage|prefer/i)
   })
 
   it('names no product', () => {

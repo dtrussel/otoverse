@@ -317,9 +317,9 @@ The values marked _sourced_ were checked against the papers' abstracts or biblio
 
 ## Electrode arrays
 
-A generic electrode array in its final position in the scala tympani, generated in the same frame
-into files of its own (`tools/assets/cochlea/array.py`; [research note](./research/electrode-arrays.md)).
-It is not a drawing of a product, and its place here is no guide to any ear or device.
+Two generic electrode arrays, each in its final position in the scala tympani, generated in the same frame
+into files of their own (`tools/assets/cochlea/array.py`; [research note](./research/electrode-arrays.md)).
+They are not drawings of a product, and their place here is no guide to any ear or device.
 
 **Lateral-wall array.** 12 contacts, numbered from the apex.
 
@@ -359,6 +359,44 @@ Against the sources (the tests check the distances and the length):
   one way: on average 59° (basal) to 28° (apical) from the modiolus towards the partition (Sola
   2026). That is not modelled.
 - One fixed insertion: no other depths, no trauma, no scalar translocation, no tip fold-over.
+
+**Perimodiolar array.** 22 contacts, numbered from the apex. A **composite of two devices**: the number
+of contacts is a slim perimodiolar array's, the depth another precurved array's. Only the deepest
+contact's angle is measured; the other 21 are spaced by us.
+
+| Parameter                                            | Value                                                      | Status       | Basis                                                                                                              |
+| ---------------------------------------------------- | ---------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Angle of the deepest contact                         | 381°                                                       | sourced      | Mean of 44 ears, SD 51, range 267–494 (Landsberger 2015, Table 1); other studies of that device: means of 348–469° |
+| Number of contacts                                   | 22                                                         | sourced      | Walia 2024, another device                                                                                         |
+| Angle of the most basal contact                      | 20°                                                        | illustrative | A round value just inside the window; mean 22.9° (3–49°) with the 22-contact device (Walia 2024)                   |
+| Angles of the 20 between them                        | evenly spaced along the array, 0.69 mm apart               | illustrative | No values found                                                                                                    |
+| Scala's modiolar wall, at its widest, to centre line | 0.46 mm, radially, from 90° on                             | illustrative | Chosen to meet the published mean distance to the modiolus, below                                                  |
+| Way there                                            | smoothly from the round window's centre, up to 90°         | illustrative | No verifiable value found                                                                                          |
+| Height in the scala tympani                          | 0.5 of the way from floor to lamina from 360° on           | illustrative | No measured height found; clears floor, wall and lamina                                                            |
+| Diameter                                             | 0.6 mm at the window, tapering evenly to 0.4 mm at the tip | illustrative | No verifiable value found. A 0.4 mm array fits the smallest of 35 scalae up to 720° (Micuda 2024, abstract)        |
+| Contacts                                             | Bands 0.3 mm long, 0.02 mm thick                           | illustrative | No verifiable value found                                                                                          |
+| Tip beyond the deepest contact                       | 0.6 mm                                                     | illustrative | No verifiable value found                                                                                          |
+| Lead outside the window's centre                     | 1.5 mm                                                     | illustrative | Its real course is not modelled                                                                                    |
+
+Against the source, and the model:
+
+| Quantity                                                                                | Drawn                 | Published                                                                                        |
+| --------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------ |
+| Middle of a contact to the closest point of the drawn modiolus, mean of 22              | 0.47 mm (0.38–0.64)   | 0.471 mm from a contact to the closest point of the modiolar wall, precurved arrays (Davis 2016) |
+| The same contacts, radially to the scala's modiolar wall at its widest, mean            | 0.50 mm               | not measured this way                                                                            |
+| Array's surface to the drawn modiolus / osseous spiral lamina / basilar membrane, least | 0.16 / 0.11 / 0.21 mm | –                                                                                                |
+| Length between the end contacts, along the array                                        | 14.52 mm              | none found                                                                                       |
+
+- The published mean fits inside the model's scala tympani, but only the mean is matched, by choice of the
+  course: it does not confirm the distance of any one contact. The contacts nearest the window lie
+  furthest out, as the array starts at the window's centre.
+- The distance is taken from the middle of a contact on the array's centre line, as the bands go all the way
+  round. A real contact on the side facing the modiolus would lie up to the array's radius (0.2–0.3 mm)
+  nearer in the same array. Davis et al. do not say which point of a contact they locate.
+- Their mean is over several precurved devices, some meant to lie in the middle of the scala.
+- The 0° of the 381° comes from a plain X-ray, not from the window itself (see the research note).
+- What is said above of the round window's membrane, the lead, the bands and the one fixed insertion holds
+  for this array too.
 
 ## Derived metrics (model outputs, not measurements)
 

@@ -2,17 +2,17 @@
 
 Date: 2026-12-27. Purpose: the geometry of the two generic cochlear implant electrode arrays
 ([spec](../../specs/electrode-arrays.md), #11). Conventions follow [references.md](../references.md).
-The lateral-wall array uses the sources below since #41; the rows on the perimodiolar one wait for
-#44, which enters their references in the bibliography.
+The lateral-wall array uses the sources below since #41, the perimodiolar one since #44.
 
 ## Summary
 
 - **Lateral-wall array.** The mean angle of each of 12 contacts is published for 48 ears, and the
   array's distance from the lateral wall at 90° and 360°. Both are `sourced`.
 - **Perimodiolar array.** Published: the angle of its deepest contact, the number of contacts and
-  the mean distance from contact to modiolus, but from different devices.
+  the mean distance from contact to modiolus. We take the first two from different devices, so the
+  array is a composite. (One study does give both ends of one 22-contact device, see below.)
 - **Not found**, so `illustrative`: thickness and taper of either array, the size of the contacts,
-  the angles of the other perimodiolar contacts, the arrays' height in the scala tympani, and the
+  the angles of the perimodiolar contacts between the end ones, the arrays' height in the scala tympani, and the
   lead.
 - **Access.** PubMed, PMC and Crossref only; publishers' and manufacturers' sites were not reachable.
 
@@ -69,12 +69,26 @@ The devices are named as in the table.
 | Landsberger et al. 2015  | Flex28          | 5   | 471  | 42  | 486    | 417 | 514 |
 | Radeloff et al. 2008     | Standard        | 28  | 454  | 171 |        | 160 | 720 |
 
-- Contour Advance is a precurved array: 381° (44 ears) is to be the perimodiolar array's deepest
+- Contour Advance is a precurved array: 381° (44 ears) is the perimodiolar array's deepest
   contact, 348–469° the spread between studies.
 - For the 28 mm lateral-wall array, their 5 ears give 471°, against 558° in Canfarotta's 48. We use the
   larger study, which also has every contact.
 - Their 0° comes from a plain X-ray: a vertical line through the superior semicircular canal and the
   vestibule, where it crosses the lead, not the window itself.
+
+### A 22-contact perimodiolar array, both ends
+
+Found in #44 in the full text of Walia et al. 2024: 50 ears with one slim perimodiolar array, on CT,
+0° at the round window.
+
+| Contact     | Mean   | SD    | Range    |
+| ----------- | ------ | ----- | -------- |
+| Most apical | 404.3° | 35.3° | 345–475° |
+| Most basal  | 22.9°  | 14.4° | 3–49°    |
+
+The spec was agreed on the abstract, which has only the 22 contacts, and settles on 381° for the deepest one.
+The model keeps that. With these values both ends could be `sourced` from one device, and the array
+would no longer be a composite: a decision for the owner.
 
 ## Place in the scala tympani
 
@@ -91,18 +105,23 @@ centers" on mid-modiolar slices. We read the distance as the radial one from the
 widest to the array's centre line. If it were to the array's surface, the array would lie its radius
 (0.2–0.3 mm as drawn) further in.
 
+Davis et al. locate each contact on CT and take "the distance from each electrode to the closest point
+on the modiolar wall". Their 1472 precurved contacts are of several devices, some meant to lie mid-scala.
+The paper's own means per manufacturer, 0.511 mm (1349 contacts) and 0.601 mm, do not average to its 0.471 mm; we compare with the
+0.471 mm it states for all precurved arrays, in text and abstract.
+
 ## Size
 
 | Fact                      | Value                                                                        | Source             | Read as   |
 | ------------------------- | ---------------------------------------------------------------------------- | ------------------ | --------- |
 | 28 mm array               | 23.1 mm between the end contacts, neighbours 2.1 mm apart (centre to centre) | Berg et al. 2021   | full text |
 | 31.5 mm array             | 26.4 mm, 2.4 mm apart                                                        | Berg et al. 2021   | full text |
-| A slim perimodiolar array | 22 contacts                                                                  | Walia et al. 2024  | abstract  |
+| A slim perimodiolar array | 22 contacts                                                                  | Walia et al. 2024  | full text |
 | Room                      | A 0.4 mm array fits the smallest of 35 scalae tympani up to 720°             | Micuda et al. 2024 | abstract  |
 
 ## What the model makes of it
 
-The comparison of the drawn lateral-wall array with these values is in
+The comparison of the drawn arrays with these values is in
 [cochlea-model.md](../cochlea-model.md#electrode-arrays).
 
 The place frequencies at the published angles, from the model's basilar membrane and the Greenwood
@@ -111,14 +130,14 @@ Canfarotta's table, which follow another map (that of the spiral ganglion).
 
 ## Sources
 
-| Id                                | Citation                                                                                                                                                                        |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| canfarotta2020                    | Canfarotta MW, Dillon MT, Buss E, Pillsbury HC, Brown KD, O’Connell BP. Ear Hear 2020;41(5):1349–1361. doi:10.1097/AUD.0000000000000864. PMID 32205726, PMC8407755              |
-| sola2026                          | Sola AM, Jiam NT, Gilbert M, Helpard L, Limb CJ. Otol Neurotol 2026;47(3):441–446. doi:10.1097/MAO.0000000000004781. PMID 41592188                                              |
-| berg2021                          | Berg KA, Noble JH, Dawant BM, Dwyer RT, Labadie RF, Gifford RH. J Acoust Soc Am 2021;149(4):2752–2763. doi:10.1121/10.0004244. PMID 33940865, PMC8062138                        |
-| davis2016                         | Davis TJ, Zhang D, Gifford RH, Dawant BM, Labadie RF, Noble JH. Otol Neurotol 2016;37(1):31–37. doi:10.1097/MAO.0000000000000896. PMID 26649603, PMC4675044                     |
-| micuda2024                        | Micuda A, Li H, Rask-Andersen H, Ladak HM, Agrawal SK. Laryngoscope 2024;134(6):2889–2897. doi:10.1002/lary.31263. PMID 38189807                                                |
-| Not in the bibliography yet (#44) | Landsberger DM, Svrakic M, Roland JT Jr, Svirsky M. Ear Hear 2015;36(5):e207–e213. doi:10.1097/AUD.0000000000000163. PMID 25860624, PMC4549170                                  |
-| Not in the bibliography yet (#44) | Walia A, Shew MA, Varghese J, Lefler SM, Bhat A, Ortmann AJ, Herzog JA, Buchman CA. Ear Hear 2024;45(6):1406–1417. doi:10.1097/AUD.0000000000001528. PMID 38880958, PMC11493529 |
+| Id              | Citation                                                                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| canfarotta2020  | Canfarotta MW, Dillon MT, Buss E, Pillsbury HC, Brown KD, O’Connell BP. Ear Hear 2020;41(5):1349–1361. doi:10.1097/AUD.0000000000000864. PMID 32205726, PMC8407755              |
+| sola2026        | Sola AM, Jiam NT, Gilbert M, Helpard L, Limb CJ. Otol Neurotol 2026;47(3):441–446. doi:10.1097/MAO.0000000000004781. PMID 41592188                                              |
+| berg2021        | Berg KA, Noble JH, Dawant BM, Dwyer RT, Labadie RF, Gifford RH. J Acoust Soc Am 2021;149(4):2752–2763. doi:10.1121/10.0004244. PMID 33940865, PMC8062138                        |
+| davis2016       | Davis TJ, Zhang D, Gifford RH, Dawant BM, Labadie RF, Noble JH. Otol Neurotol 2016;37(1):31–37. doi:10.1097/MAO.0000000000000896. PMID 26649603, PMC4675044                     |
+| micuda2024      | Micuda A, Li H, Rask-Andersen H, Ladak HM, Agrawal SK. Laryngoscope 2024;134(6):2889–2897. doi:10.1002/lary.31263. PMID 38189807                                                |
+| landsberger2015 | Landsberger DM, Svrakic M, Roland JT Jr, Svirsky M. Ear Hear 2015;36(5):e207–e213. doi:10.1097/AUD.0000000000000163. PMID 25860624, PMC4549170                                  |
+| walia2024       | Walia A, Shew MA, Varghese J, Lefler SM, Bhat A, Ortmann AJ, Herzog JA, Buchman CA. Ear Hear 2024;45(6):1406–1417. doi:10.1097/AUD.0000000000001528. PMID 38880958, PMC11493529 |
 
 The other studies in Landsberger's table were read there only, not in their own papers.

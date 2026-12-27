@@ -54,7 +54,7 @@ describe('the Implant choice', () => {
       implant()
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['None', 'Lateral wall'])
+    ).toEqual(['None', 'Lateral wall', 'Perimodiolar'])
     expect(pressed()).toEqual(['None'])
   })
 
@@ -66,6 +66,17 @@ describe('the Implant choice', () => {
     expect(panel.getByText('Illustrative')).toBeTruthy()
     expect(panel.getByRole('link', { name: /Canfarotta/ })).toBeTruthy()
     expect(panel.queryByRole('button', { name: 'Isolate' })).toBeNull()
+  })
+
+  it('shows one array at a time', () => {
+    renderPanels()
+    fireEvent.click(choice('Lateral wall array'))
+    fireEvent.click(choice('Perimodiolar array'))
+    expect(pressed()).toEqual(['Perimodiolar'])
+    expect(details()).toBeNull()
+    const panel = screen.getByRole('complementary', { name: 'Perimodiolar array details' })
+    expect(within(panel).getByText('Illustrative')).toBeTruthy()
+    expect(within(panel).getByRole('link', { name: /Landsberger/ })).toBeTruthy()
   })
 
   it('makes what covers the array more see-through', () => {

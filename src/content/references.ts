@@ -376,6 +376,20 @@ export const REFERENCES = {
     url: 'https://doi.org/10.1002/lary.31263',
     verified: 'values-from-abstract',
   },
+  landsberger2015: {
+    id: 'landsberger2015',
+    citation:
+      'Landsberger DM, Svrakic M, Roland JT Jr, Svirsky M. The relationship between insertion angles, default frequency allocations, and spiral ganglion place pitch in cochlear implants. Ear Hear. 2015;36(5):e207–e213.',
+    url: 'https://doi.org/10.1097/AUD.0000000000000163',
+    verified: 'values-from-full-text',
+  },
+  walia2024: {
+    id: 'walia2024',
+    citation:
+      'Walia A, Shew MA, Varghese J, Lefler SM, Bhat A, Ortmann AJ, Herzog JA, Buchman CA. Electrocochleography-based tonotopic map: II. Frequency-to-place mismatch impacts speech-perception outcomes in cochlear implant recipients. Ear Hear. 2024;45(6):1406–1417.',
+    url: 'https://doi.org/10.1097/AUD.0000000000001528',
+    verified: 'values-from-full-text',
+  },
 } satisfies Record<string, Reference>
 
 export type ReferenceId = keyof typeof REFERENCES

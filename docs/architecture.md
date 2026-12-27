@@ -256,8 +256,9 @@ first render ≤ 3 s on broadband.
 | --------------------------- | -------------------------------------- | --------------------------------------- |
 | `cochlea.glb`               | 6.09 MB raw, 3.94 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI  |
 | `lateral-wall-array.glb`    | 0.41 MB raw, 0.24 MB gzipped (meshopt) | fetched when chosen (`implant.spec.ts`) |
+| `perimodiolar-array.glb`    | 0.42 MB raw, 0.23 MB gzipped (meshopt) | fetched when chosen                     |
 | Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)     |
-| Initial JS                  | 0.331 MB raw, 0.104 MB gzipped         | `npm run perf:payload`, enforced in CI  |
+| Initial JS                  | 0.340 MB raw, 0.106 MB gzipped         | `npm run perf:payload`, enforced in CI  |
 | Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build        |
 | Scene chunk (lazy)          | 1.124 MB raw, 0.300 MB gzipped         | `npm run build`                         |
 | Effects chunk (lazy)        | 0.400 MB raw, 0.188 MB gzipped         | `npm run build`                         |

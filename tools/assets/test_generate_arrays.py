@@ -34,10 +34,31 @@ def built(array_id):
         return manifest, *read_glb((Path(tmp) / "a.glb").read_bytes())
 
 
-class LateralWallFixture(unittest.TestCase):
+def distance_to_surface(point, triangles):
+    """From a point to the closest point of a triangle mesh (n x 3 x 3)."""
+    a, b, c = triangles[:, 0], triangles[:, 1], triangles[:, 2]
+
+    def to_edge(p, q):
+        e = q - p
+        k = np.clip(((point - p) * e).sum(axis=1) / np.maximum((e * e).sum(axis=1), 1e-18), 0.0, 1.0)
+        return np.linalg.norm(point - (p + k[:, None] * e), axis=1)
+
+    normal = np.cross(b - a, c - a)
+    size = np.maximum((normal * normal).sum(axis=1), 1e-18)
+    v = (np.cross(point - a, c - a) * normal).sum(axis=1) / size
+    w = (np.cross(b - a, point - a) * normal).sum(axis=1) / size
+    over = (v >= 0) & (w >= 0) & (v + w <= 1)
+    to_plane = np.abs(((point - a) * normal).sum(axis=1)) / np.sqrt(size)
+    edges = np.minimum(np.minimum(to_edge(a, b), to_edge(b, c)), to_edge(c, a))
+    return float(np.where(over, np.minimum(to_plane, edges), edges).min())
+
+
+class ArrayFixture(unittest.TestCase):
+    array_id: str
+
     @classmethod
     def setUpClass(cls):
-        cls.manifest, cls.doc, cls.bin = built("lateral-wall-array")
+        cls.manifest, cls.doc, cls.bin = built(cls.array_id)
 
     def mesh(self, name):
         """A mesh's vertices in the OCF, and its triangles."""
@@ -51,31 +72,27 @@ class LateralWallFixture(unittest.TestCase):
         """The centre of each contact's mesh, from the apex."""
         return np.array([self.mesh(c["meshName"])[0].mean(axis=0) for c in self.manifest["contacts"]])
 
-
-class LateralWallContactsTest(LateralWallFixture):
-    def test_contacts_lie_at_the_published_angles_numbered_from_the_apex(self):
-        self.assertEqual([c["number"] for c in self.manifest["contacts"]], list(range(1, 13)))
-        self.assertEqual([c["angle_deg"] for c in self.manifest["contacts"]], CANFAROTTA_FLEX28)
-        for (x, y, _), angle in zip(self.contacts(), CANFAROTTA_FLEX28):
-            off = (math.degrees(math.atan2(y, x)) - angle + 180) % 360 - 180
-            self.assertAlmostEqual(off, 0.0, delta=0.5, msg=f"{angle} deg")
-
-    def test_place_frequencies_come_out_as_measured_on_the_spiral_ganglion_map(self):
-        # The manifest's fractions, read by the app's Greenwood function (Greenwood 1990), against
-        # the frequencies Canfarotta et al. 2020 (Table 3) derive at the same angles: another map
-        # (of the spiral ganglion), so near, not equal.
-        published = [296, 453, 653, 880, 1160, 1560, 2252, 3255, 4635, 6482, 8821, 11775]
-        for c, hz in zip(self.manifest["contacts"], published):
-            place = 165.4 * (10 ** (2.1 * (1 - c["basilarMembraneFraction"])) - 0.88)
-            self.assertAlmostEqual(place / hz, 1.0, delta=0.08, msg=c["number"])
+    def sourced(self):
+        return {name for name, param in self.manifest["parameters"].items() if param["status"] == "sourced"}
 
 
-class LateralWallMeshTest(LateralWallFixture):
+class LateralWallFixture(ArrayFixture):
+    array_id = "lateral-wall-array"
+
+
+class PerimodiolarFixture(ArrayFixture):
+    array_id = "perimodiolar-array"
+
+
+# What holds for every array: mixed into a class of each.
+
+
+class MeshChecks:
     def test_glb_holds_the_body_and_one_named_mesh_per_contact(self):
         names = [self.manifest["meshName"], *(c["meshName"] for c in self.manifest["contacts"])]
         self.assertEqual([n["name"] for n in self.doc["nodes"]], names)
-        self.assertEqual(names[0], "lateral-wall-array")
-        self.assertEqual(len(set(names)), 13)
+        self.assertEqual(names[0], self.array_id)
+        self.assertEqual(len(set(names)), 1 + len(self.manifest["contacts"]))
 
     def test_meshes_are_closed_with_outward_winding(self):
         # The section's caps and cut-face picking count crossings: every directed edge once, and
@@ -112,7 +129,7 @@ class LateralWallMeshTest(LateralWallFixture):
             self.assertTrue(np.all(crossings(near, *contact) % 2 == 0), c["number"])
 
 
-class LateralWallPlaceTest(LateralWallFixture):
+class PlaceChecks:
     """Where the array lies in the cochlea the app shows: the committed asset."""
 
     @classmethod
@@ -171,6 +188,60 @@ class LateralWallPlaceTest(LateralWallFixture):
         self.assertGreater(len(cut), 20)
         self.assertLess(float(np.max(np.hypot(d @ w.long / w.half_long, d @ w.short / w.half_short))), 1.0)
 
+
+class ManifestChecks:
+    def test_positions_and_label_points_lie_on_the_array(self):
+        contacts = np.array([c["position"] for c in self.manifest["contacts"]])
+        ocf = np.column_stack([contacts[:, 0], -contacts[:, 2], contacts[:, 1]])
+        self.assertLess(float(np.linalg.norm(ocf - self.contacts(), axis=1).max()), 0.03)
+        body = self.mesh(self.manifest["meshName"])
+        for key in ("anchor", "sectionAnchor"):
+            x, y, z = self.manifest[key]
+            self.assertEqual(int(crossings(np.array([[x, -z, y]]), *body)[0]) % 2, 1, key)
+
+    def test_section_anchor_lies_on_the_cut(self):
+        plane = json.loads((ROOT / "src/content/generated/cochlea-manifest.json").read_text())["section"]
+        off = float(np.dot(plane["normal"], self.manifest["sectionAnchor"]) + plane["constant"])
+        self.assertAlmostEqual(off, 0.0, places=3)
+
+    def test_bounds_hold_every_mesh(self):
+        lo, hi = [], []
+        for mesh in self.doc["meshes"]:
+            acc = self.doc["accessors"][mesh["primitives"][0]["attributes"]["POSITION"]]
+            lo.append(acc["min"])
+            hi.append(acc["max"])
+        np.testing.assert_allclose(self.manifest["bounds"]["min"], np.min(lo, axis=0), atol=1e-4)
+        np.testing.assert_allclose(self.manifest["bounds"]["max"], np.max(hi, axis=0), atol=1e-4)
+
+    def test_every_parameter_is_tagged_with_a_note(self):
+        for name, param in self.manifest["parameters"].items():
+            self.assertIn(param["status"], {"sourced", "qualitative", "illustrative"}, name)
+            self.assertGreater(len(param["note"]), 40, name)
+
+
+class LateralWallContactsTest(LateralWallFixture):
+    def test_contacts_lie_at_the_published_angles_numbered_from_the_apex(self):
+        self.assertEqual([c["number"] for c in self.manifest["contacts"]], list(range(1, 13)))
+        self.assertEqual([c["angle_deg"] for c in self.manifest["contacts"]], CANFAROTTA_FLEX28)
+        for (x, y, _), angle in zip(self.contacts(), CANFAROTTA_FLEX28):
+            off = (math.degrees(math.atan2(y, x)) - angle + 180) % 360 - 180
+            self.assertAlmostEqual(off, 0.0, delta=0.5, msg=f"{angle} deg")
+
+    def test_place_frequencies_come_out_as_measured_on_the_spiral_ganglion_map(self):
+        # The manifest's fractions, read by the app's Greenwood function (Greenwood 1990), against
+        # the frequencies Canfarotta et al. 2020 (Table 3) derive at the same angles: another map
+        # (of the spiral ganglion), so near, not equal.
+        published = [296, 453, 653, 880, 1160, 1560, 2252, 3255, 4635, 6482, 8821, 11775]
+        for c, hz in zip(self.manifest["contacts"], published):
+            place = 165.4 * (10 ** (2.1 * (1 - c["basilarMembraneFraction"])) - 0.88)
+            self.assertAlmostEqual(place / hz, 1.0, delta=0.08, msg=c["number"])
+
+
+class LateralWallMeshTest(MeshChecks, LateralWallFixture):
+    pass
+
+
+class LateralWallPlaceTest(PlaceChecks, LateralWallFixture):
     def test_distance_to_the_lateral_wall_is_the_published_one(self):
         # Sola et al. 2026: 0.69 mm at 90 deg, 0.34 mm at 360 deg. Here from the canal's lateral
         # wall at its widest to the middle of the array's cut at that azimuth.
@@ -209,38 +280,59 @@ class LateralWallPlaceTest(LateralWallFixture):
         self.assertAlmostEqual(d["meanContactToModiolarWallRadial_mm"], float(np.mean(radial)), delta=0.02)
 
 
-class LateralWallManifestTest(LateralWallFixture):
-    def test_positions_and_label_points_lie_on_the_array(self):
-        contacts = np.array([c["position"] for c in self.manifest["contacts"]])
-        ocf = np.column_stack([contacts[:, 0], -contacts[:, 2], contacts[:, 1]])
-        self.assertLess(float(np.linalg.norm(ocf - self.contacts(), axis=1).max()), 0.03)
-        body = self.mesh(self.manifest["meshName"])
-        for key in ("anchor", "sectionAnchor"):
-            x, y, z = self.manifest[key]
-            self.assertEqual(int(crossings(np.array([[x, -z, y]]), *body)[0]) % 2, 1, key)
+class LateralWallManifestTest(ManifestChecks, LateralWallFixture):
+    def test_what_no_source_gives_is_illustrative(self):
+        self.assertEqual(self.sourced(), {"contact_angles", "lateral_wall_distance"})
 
-    def test_section_anchor_lies_on_the_cut(self):
-        plane = json.loads((ROOT / "src/content/generated/cochlea-manifest.json").read_text())["section"]
-        off = float(np.dot(plane["normal"], self.manifest["sectionAnchor"]) + plane["constant"])
-        self.assertAlmostEqual(off, 0.0, places=3)
 
-    def test_bounds_hold_every_mesh(self):
-        lo, hi = [], []
-        for mesh in self.doc["meshes"]:
-            acc = self.doc["accessors"][mesh["primitives"][0]["attributes"]["POSITION"]]
-            lo.append(acc["min"])
-            hi.append(acc["max"])
-        np.testing.assert_allclose(self.manifest["bounds"]["min"], np.min(lo, axis=0), atol=1e-4)
-        np.testing.assert_allclose(self.manifest["bounds"]["max"], np.max(hi, axis=0), atol=1e-4)
+class PerimodiolarContactsTest(PerimodiolarFixture):
+    def test_has_the_published_number_of_contacts_the_deepest_at_the_published_angle(self):
+        # 22 contacts on a slim perimodiolar array (Walia et al. 2024); the most apical contact at
+        # 381 deg on average with another device (Landsberger et al. 2015, Table 1, Contour Advance).
+        contacts = self.manifest["contacts"]
+        self.assertEqual([c["number"] for c in contacts], list(range(1, 23)))
+        self.assertEqual(contacts[0]["angle_deg"], 381)
+        for (x, y, _), c in zip(self.contacts(), contacts):
+            off = (math.degrees(math.atan2(y, x)) - c["angle_deg"] + 180) % 360 - 180
+            self.assertAlmostEqual(off, 0.0, delta=0.6, msg=c["number"])
 
-    def test_every_parameter_is_tagged_and_what_no_source_gives_is_illustrative(self):
-        sourced = set()
-        for name, param in self.manifest["parameters"].items():
-            self.assertIn(param["status"], {"sourced", "qualitative", "illustrative"}, name)
-            self.assertGreater(len(param["note"]), 40, name)
-            if param["status"] == "sourced":
-                sourced.add(name)
-        self.assertEqual(sourced, {"contact_angles", "lateral_wall_distance"})
+    def test_the_other_contacts_are_spaced_evenly_along_the_array(self):
+        # Chords fall a little short of the length along the array, most where it bends most.
+        chords = np.linalg.norm(np.diff(self.contacts(), axis=0), axis=1)
+        self.assertLess(float(np.ptp(chords)), 0.02)
+        d = self.manifest["derived"]
+        self.assertEqual(d["contactSpacingMin_mm"], d["contactSpacingMax_mm"])
+        self.assertAlmostEqual(float(chords.mean()), d["contactSpacingMean_mm"], delta=0.02)
+        # Bands of neighbours stay apart, so each can be told and picked.
+        self.assertGreater(float(chords.min()), self.manifest["parameters"]["contact_length"]["value"] + 0.2)
+
+
+class PerimodiolarMeshTest(MeshChecks, PerimodiolarFixture):
+    pass
+
+
+class PerimodiolarPlaceTest(PlaceChecks, PerimodiolarFixture):
+    def test_lies_as_far_from_the_modiolus_as_published(self):
+        # Davis et al. 2016: 0.471 mm on average from a precurved array's contact to the closest
+        # point of the modiolar wall. Here from the middle of each contact to the closest point of
+        # the drawn modiolus.
+        pos, tri = self.cochlea["modiolus"]
+        away = [distance_to_surface(c, pos[tri]) for c in self.contacts()]
+        self.assertAlmostEqual(float(np.mean(away)), 0.471, delta=0.03)
+
+    def test_hugs_the_modiolus_from_the_basal_turn_on(self):
+        s = model_spiral()
+        for (x, y, _), c in zip(self.contacts(), self.manifest["contacts"]):
+            t = math.radians(c["angle_deg"])
+            across = (float(s.lateral_radius(t)) - math.hypot(x, y)) / (2 * float(s.half_width(t)))
+            # 0 at the scala's lateral wall, 1 at its modiolar one.
+            if c["angle_deg"] >= 90:
+                self.assertGreater(across, 0.65, c["number"])
+
+
+class PerimodiolarManifestTest(ManifestChecks, PerimodiolarFixture):
+    def test_what_no_source_gives_is_illustrative(self):
+        self.assertEqual(self.sourced(), {"deepest_contact_angle", "contact_count"})
 
 
 class CommittedArraysTest(unittest.TestCase):
