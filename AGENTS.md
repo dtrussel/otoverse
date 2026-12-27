@@ -59,14 +59,16 @@ docs/           architecture, science, ADRs, roadmap, agent config
 
 ## When to use which skill
 
-See `docs/agents/skills.md` for the full table. In short:
+See `docs/agents/skills.md` for the full table. Skills marked (user) can only be started by the
+user, so suggest them by name; call the others yourself. In short:
 
-- New feature, unclear scope → `/grill-with-docs`, then `/to-spec` and `/to-tickets`.
-- Implementing a ticket → `/implement` (with `/tdd` for logic).
+- New feature, unclear scope → `/grill-with-docs` (user), then `/to-spec` (user) and
+  `/to-tickets` (user).
+- Implementing a ticket → `/implement` (user), with `/tdd` for logic.
 - Something broken or slow → `/diagnosing-bugs`.
 - Before opening a PR → `/code-review`, then `/pr`.
 - Anatomical or technical facts needed → `/research` (primary sources only).
-- Module shape feels wrong → `/codebase-design` or `/improve-codebase-architecture`.
+- Module shape feels wrong → `/codebase-design` or `/improve-codebase-architecture` (user).
 
 Keep the process proportionate: small fixes don't need specs or tickets.
 
