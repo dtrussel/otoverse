@@ -96,6 +96,15 @@ test('text stays readable over the brightest scene', async ({ page }) => {
   await expectReadableOnAnyScene(page)
 })
 
+test('text on an array that failed to load stays readable over the brightest scene', async ({
+  page,
+}) => {
+  await page.route(/lateral-wall-array\.glb$/, (route) => route.abort())
+  await openExplorer(page, '/#v=1&sel=lateral-wall-array&sec=1&array=lateral-wall-array')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expectReadableOnAnyScene(page)
+})
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
 

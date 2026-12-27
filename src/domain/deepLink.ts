@@ -2,7 +2,7 @@
  * Deep links: the shareable part of the explorer state, encoded in the URL hash.
  * Pure and generic over structure ids. Format and rationale: ADR-0004.
  *
- *   v=1&view=apical&sel=basilar-membrane&hide=a,b&show=c&op=a:0.15&labels=0&tono=1&sec=1&side=left
+ *   v=1&view=apical&sel=basilar-membrane&hide=a,b&show=c&op=a:0.15&labels=0&tono=1&sec=1&side=left&array=x
  *
  * Only differences from the defaults are written; the default state is the empty string.
  * Ids and views are percent-encoded, so `&`, `,`, `:` and `=` stay separators.
@@ -16,7 +16,9 @@ const VERSION = '1'
 const round2 = (v: number) => Math.round(v * 100) / 100
 const enc = encodeURIComponent
 
-export function serialize<Id extends string>(state: ViewerState<Id>): string {
+export function serialize<Id extends string, ArrayId extends string = never>(
+  state: ViewerState<Id, ArrayId>,
+): string {
   const ids = Object.keys(state.defaults) as Id[]
   const hide = ids.filter((id) => state.defaults[id].visible && !state.display[id].visible)
   const show = ids.filter((id) => !state.defaults[id].visible && state.display[id].visible)
@@ -34,22 +36,24 @@ export function serialize<Id extends string>(state: ViewerState<Id>): string {
   if (state.showTonotopy) parts.push('tono=1')
   if (state.showSection) parts.push('sec=1')
   if (state.side !== DEFAULT_EAR_SIDE) parts.push(`side=${state.side}`)
+  if (state.array !== null) parts.push(`array=${enc(state.array)}`)
   return parts.length ? [`v=${VERSION}`, ...parts].join('&') : ''
 }
 
 /**
- * Returns `base` with its shareable fields (view, selection, display, overlays) replaced by
+ * Returns `base` with its shareable fields (view, selection, display, overlays, array) replaced by
  * the ones `hash` describes; whatever the link does not mention takes its default value.
  * Transient fields (hover, request nonces) are kept from `base`.
  *
  * Never throws: unknown keys, ids and views and malformed values are ignored, and an unknown
- * version reads as an empty link. A selected structure is always visible, and a View in
+ * version reads as an empty link. A selected structure is always visible, an array is selected
+ * only if it is the one shown, and a View in
  * SECTION_VIEWS opens with the section on unless the link sets `sec` itself.
  */
-export function deserialize<Id extends string>(
+export function deserialize<Id extends string, ArrayId extends string = never>(
   hash: string,
-  base: ViewerState<Id>,
-): ViewerState<Id> {
+  base: ViewerState<Id, ArrayId>,
+): ViewerState<Id, ArrayId> {
   const params = parse(hash)
   const known = params.get('v') === VERSION
   const raw = (key: string) => (known ? (params.get(key) ?? '') : '')
@@ -70,8 +74,10 @@ export function deserialize<Id extends string>(
   }
 
   const sel = decode(raw('sel'))
-  const selected = isId(sel) ? sel : null
-  if (selected) display[selected].visible = true
+  if (isId(sel)) display[sel].visible = true
+  const arrayId = decode(raw('array'))
+  const array = base.arrays.find((id) => id === arrayId) ?? null
+  const selected = isId(sel) ? sel : sel === array ? array : null
 
   const side = raw('side')
   const decoded = decode(raw('view')) ?? ''
@@ -84,6 +90,8 @@ export function deserialize<Id extends string>(
     ...base,
     selected,
     display,
+    array,
+    arrayLoad: array === base.array ? base.arrayLoad : 'loading',
     showLabels: raw('labels') !== '0',
     showTonotopy: raw('tono') === '1',
     showSection: raw('sec') === '1' || sectionImplied,

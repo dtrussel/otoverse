@@ -169,3 +169,100 @@ describe('ear side', () => {
     expect(left.viewRequest).toBe(s.viewRequest)
   })
 })
+
+describe('electrode array', () => {
+  type Array = 'straight' | 'curved'
+  const start = () =>
+    createViewerState<Id, Array>(
+      { a: { visible: true, opacity: 1 }, b: { visible: true, opacity: 0.4 } },
+      ['straight', 'curved'],
+    )
+  const reveal = [
+    { id: 'a' as const, maxOpacity: 0.2 },
+    { id: 'b' as const, maxOpacity: 0.5 },
+  ]
+  const chosen = () => viewerReducer(start(), { type: 'chooseArray', array: 'straight', reveal })
+
+  it('is not shown until one is chosen', () => {
+    expect(start().array).toBeNull()
+  })
+
+  it('opens the details of the chosen array and uncovers it, without moving the camera', () => {
+    const s = chosen()
+    expect(s.array).toBe('straight')
+    expect(s.arrayLoad).toBe('loading')
+    expect(s.selected).toBe('straight')
+    expect(s.selections).toBe(1)
+    expect(s.display.a.opacity).toBe(0.2)
+    expect(s.display.b.opacity).toBe(0.4)
+    expect(s.viewRequest).toEqual(start().viewRequest)
+    expect(s.focusRequest).toBeNull()
+  })
+
+  it('stays while structures are selected, isolated, shown or reset', () => {
+    let s = viewerReducer(chosen(), { type: 'select', id: 'a' })
+    expect([s.array, s.selected]).toEqual(['straight', 'a'])
+    s = viewerReducer(s, { type: 'isolate', id: 'b' })
+    expect([s.array, s.selected, s.display.a.visible]).toEqual(['straight', 'b', false])
+    s = viewerReducer(s, { type: 'showAll' })
+    s = viewerReducer(s, { type: 'resetDisplay' })
+    s = viewerReducer(s, { type: 'select', id: null })
+    expect([s.array, s.selected]).toEqual(['straight', null])
+  })
+
+  it('brings its details back when it is selected or chosen again, leaving the display alone', () => {
+    let s = viewerReducer(chosen(), { type: 'arrayLoad', array: 'straight', status: 'ready' })
+    s = viewerReducer(s, { type: 'setOpacity', id: 'a', opacity: 0.9 })
+    s = viewerReducer(s, { type: 'select', id: 'a' })
+    for (const again of [
+      { type: 'select', id: 'straight' },
+      { type: 'chooseArray', array: 'straight', reveal },
+    ] as const) {
+      const back = viewerReducer(s, again)
+      expect(back.selected).toBe('straight')
+      expect(back.selections).toBeGreaterThan(s.selections)
+      expect(back.display).toEqual(s.display)
+      expect(back.arrayLoad).toBe('ready')
+    }
+  })
+
+  it('cannot be selected while it is not shown', () => {
+    expect(viewerReducer(chosen(), { type: 'select', id: 'curved' }).selected).toBe('straight')
+  })
+
+  it('goes with its selection and hover when None is chosen; opacities stay until Reset', () => {
+    const hovered = viewerReducer(chosen(), { type: 'hover', id: 'straight' })
+    const none = viewerReducer(hovered, { type: 'chooseArray', array: null })
+    expect([none.array, none.selected, none.hovered]).toEqual([null, null, null])
+    expect(none.display.a.opacity).toBe(0.2)
+    expect(viewerReducer(none, { type: 'resetDisplay' }).display).toEqual(start().display)
+  })
+
+  it('leaves a selected structure selected when None is chosen', () => {
+    const s = viewerReducer(chosen(), { type: 'select', id: 'a' })
+    expect(viewerReducer(s, { type: 'chooseArray', array: null }).selected).toBe('a')
+  })
+
+  it('reports how loading went, for the array shown only', () => {
+    const failed = viewerReducer(chosen(), {
+      type: 'arrayLoad',
+      array: 'straight',
+      status: 'failed',
+    })
+    expect(failed.arrayLoad).toBe('failed')
+    const other = viewerReducer(failed, { type: 'chooseArray', array: 'curved' })
+    expect([other.arrayLoad, other.selected]).toEqual(['loading', 'curved'])
+    const late = viewerReducer(other, { type: 'arrayLoad', array: 'straight', status: 'ready' })
+    expect(late.arrayLoad).toBe('loading')
+  })
+
+  it('tries again when an array that failed to load is chosen again', () => {
+    const failed = viewerReducer(chosen(), {
+      type: 'arrayLoad',
+      array: 'straight',
+      status: 'failed',
+    })
+    const again = viewerReducer(failed, { type: 'chooseArray', array: 'straight' })
+    expect(again.arrayLoad).toBe('loading')
+  })
+})

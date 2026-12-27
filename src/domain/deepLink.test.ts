@@ -202,3 +202,49 @@ describe('ear side in a link', () => {
       expect(deserialize(hash, left).side, hash).toBe('right')
   })
 })
+
+describe('electrode array in a link', () => {
+  const state = () =>
+    createViewerState<Id, 'straight' | 'curved'>(
+      { a: { visible: true, opacity: 1 }, b: { visible: true, opacity: 0.4 } },
+      ['straight', 'curved'],
+    )
+  const shown = () => viewerReducer(state(), { type: 'chooseArray', array: 'straight' })
+
+  it('is written when one is shown, with its details, a structure or nothing selected', () => {
+    const cases = [
+      [shown(), 'v=1&sel=straight&array=straight'],
+      [viewerReducer(shown(), { type: 'select', id: 'a' }), 'v=1&sel=a&array=straight'],
+      [viewerReducer(shown(), { type: 'select', id: null }), 'v=1&array=straight'],
+      [state(), ''],
+    ] as const
+    for (const [s, link] of cases) {
+      expect(serialize(s)).toBe(link)
+      const back = deserialize(link, state())
+      expect([back.array, back.selected], link).toEqual([s.array, s.selected])
+    }
+  })
+
+  it('is absent in links without it or with one it does not know', () => {
+    for (const link of [
+      'v=1&sel=a',
+      'v=1&sel=a&array=zz',
+      'v=1&sel=a&array=%E0%A4%A',
+      'v=1&sel=a&array=',
+    ]) {
+      const back = deserialize(link, shown())
+      expect([back.array, back.selected], link).toEqual([null, 'a'])
+    }
+  })
+
+  it('selects an array only when the link shows it', () => {
+    for (const link of ['v=1&sel=straight', 'v=1&sel=straight&array=curved'])
+      expect(deserialize(link, state()).selected, link).toBeNull()
+  })
+
+  it('is not loaded again by a link to the same array', () => {
+    const ready = viewerReducer(shown(), { type: 'arrayLoad', array: 'straight', status: 'ready' })
+    expect(deserialize('v=1&array=straight', ready).arrayLoad).toBe('ready')
+    expect(deserialize('v=1&array=curved', ready).arrayLoad).toBe('loading')
+  })
+})

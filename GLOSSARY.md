@@ -31,6 +31,8 @@ project-specific meanings.
 - **Perimodiolar array**: a precurved array that lies close to the modiolus.
 - **Contact**: one stimulating surface of an array. Avoid _electrode_, which can mean either the
   contact or the whole array.
+- **Implant choice**: the control at the top of the structures panel that shows one array, or none.
+- **Part**: anything in the scene that can be selected: a structure or the array shown.
 - **Angular insertion depth**: the angle of a contact in the OCF, from the round window (0°). An
   array's own depth is that of its most apical contact.
 - **Place frequency**: the Greenwood frequency at a contact's angle: what that place responds to in

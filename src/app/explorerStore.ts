@@ -1,9 +1,10 @@
 import { createContext, use, type Dispatch } from 'react'
+import type { ArrayId } from '../content/arrays'
 import type { CochleaStructureId } from '../content/cochleaStructures'
 import type { ViewerAction, ViewerState } from '../domain/viewerState'
 
-export type ExplorerState = ViewerState<CochleaStructureId>
-export type ExplorerAction = ViewerAction<CochleaStructureId>
+export type ExplorerState = ViewerState<CochleaStructureId, ArrayId>
+export type ExplorerAction = ViewerAction<CochleaStructureId, ArrayId>
 
 export const StateContext = createContext<ExplorerState | null>(null)
 export const DispatchContext = createContext<Dispatch<ExplorerAction> | null>(null)
@@ -19,6 +20,23 @@ export const TONOTOPY_ACTION: ExplorerAction = {
     { id: 'tectorial-membrane', maxOpacity: 0.2 },
   ],
 }
+
+/**
+ * Shows an electrode array (or none) and makes what covers the scala tympani, where every array
+ * lies, more see-through. The scala itself and the ligament around it become faint enough to get
+ * no cut face, so that the section shows the array running on inside; the two chambers above
+ * just keep theirs (`PICK_MIN_OPACITY`), and with them the picture of the three scalae.
+ */
+export const arrayAction = (array: ArrayId | null): ExplorerAction => ({
+  type: 'chooseArray',
+  array,
+  reveal: [
+    { id: 'scala-tympani', maxOpacity: 0.15 },
+    { id: 'spiral-ligament', maxOpacity: 0.15 },
+    { id: 'scala-vestibuli', maxOpacity: 0.2 },
+    { id: 'scala-media', maxOpacity: 0.2 },
+  ],
+})
 
 /** Turning the section on frames its cut face. */
 export const SECTION_ACTION: ExplorerAction = { type: 'toggleSection', view: 'section' }

@@ -6,6 +6,7 @@ import {
   STRUCTURE_GROUPS,
   type StructureGroup,
 } from '../content/cochleaStructures'
+import { ImplantChoice } from './ImplantChoice'
 import { ChevronIcon, EyeIcon, EyeOffIcon, LayersIcon } from './icons'
 
 /** `collapsible` gives the panel its own Hide/Show button; the bottom sheet has one already. */
@@ -52,6 +53,7 @@ export function StructurePanel({ collapsible = true }: { collapsible?: boolean }
 
       {open && (
         <div id="structure-list" className="min-h-0 overflow-y-auto px-2 pb-2">
+          <ImplantChoice />
           {STRUCTURE_GROUPS.map((group) => {
             const listId = `structure-group-${group.replace(/\W+/g, '-').toLowerCase()}`
             const expanded = !collapsed.has(group)
