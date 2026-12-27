@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { deserialize, serialize } from '../domain/deepLink'
 import { createViewerState } from '../domain/viewerState'
 import { COCHLEA_STRUCTURE_IDS, COCHLEA_STRUCTURES, DEFAULT_DISPLAY } from './cochleaStructures'
+import { COCHLEA_MANIFEST } from '../test/manifests'
 import { cochleaManifest, manifestDerived, placeOnSide } from './manifest'
 import referencesDoc from '../../docs/science/references.md?raw'
 import { REFERENCES } from './references'
@@ -86,14 +87,21 @@ describe('cochlea content', () => {
   })
 
   it('uses millimetres and records provenance for every model parameter', () => {
-    expect(cochleaManifest.frame.units).toBe('mm')
-    for (const param of Object.values(cochleaManifest.parameters)) {
+    expect(COCHLEA_MANIFEST.frame.units).toBe('mm')
+    for (const param of Object.values(COCHLEA_MANIFEST.parameters)) {
       expect(['sourced', 'qualitative', 'illustrative']).toContain(param.status)
     }
-    for (const frames of Object.values(cochleaManifest.keyframes.parameters)) {
+    for (const frames of Object.values(COCHLEA_MANIFEST.keyframes.parameters)) {
       expect(['sourced', 'qualitative', 'illustrative']).toContain(frames.status)
-      expect(frames.values).toHaveLength(cochleaManifest.keyframes.angles_deg.length)
+      expect(frames.values).toHaveLength(COCHLEA_MANIFEST.keyframes.angles_deg.length)
     }
+  })
+
+  it('shows the angular length the model was generated with', () => {
+    // The app derives it from the turns, as the parameters stay out of its build.
+    expect(Math.round(manifestDerived('turns') * 360)).toBe(
+      COCHLEA_MANIFEST.parameters.angular_length.value,
+    )
   })
 
   it("quotes the basilar membrane's modelled length as the generated model has it", () => {

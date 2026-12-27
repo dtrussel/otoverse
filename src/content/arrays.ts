@@ -27,6 +27,8 @@ export interface ArrayContent {
   details: string[]
   /** Added to the description of the 3D view for screen readers. */
   narration: string
+  /** Which angles of its contacts are measured, and which are spaced by us. */
+  angles: string
   geometry: { status: GeometryStatus; note: string }
   references: ReferenceId[]
 }
@@ -46,6 +48,8 @@ export const ARRAYS: Record<ArrayId, ArrayContent> = {
     ],
     narration:
       'A lateral-wall electrode array lies in the scala tympani: it enters through the round window and follows the outer wall for a little over one and a half turns.',
+    angles:
+      'All 12 angles are measured: means of 48 ears with a 28 mm array (Canfarotta 2020). None is spaced by us, so the gaps between the contacts are not quite even.',
     geometry: {
       status: 'illustrative',
       note: 'A generic array in one fixed position, not a drawing of a product. Taken from measurements: the angles of its contacts, means of 48 ears with a 28 mm array (Canfarotta 2020), and its distance from the lateral wall at 90° and 360° (Sola 2026). The angles are means over cochleae of different sizes, so no single ear has them all. Drawn by choice, as no verifiable values were found: its thickness and taper, the size of the contacts, its height in the scala tympani and the lead. Real contacts face one way, not all round. The round window membrane is drawn whole, without the opening the array passes through.',

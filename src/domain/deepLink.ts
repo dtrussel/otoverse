@@ -2,13 +2,13 @@
  * Deep links: the shareable part of the explorer state, encoded in the URL hash.
  * Pure and generic over structure ids. Format and rationale: ADR-0004.
  *
- *   v=1&view=apical&sel=basilar-membrane&hide=a,b&show=c&op=a:0.15&labels=0&tono=1&sec=1&side=left&array=x
+ *   v=1&view=apical&sel=basilar-membrane&hide=a,b&show=c&op=a:0.15&labels=0&tono=1&sec=1&side=left&array=x&contact=5
  *
  * Only differences from the defaults are written; the default state is the empty string.
  * Ids and views are percent-encoded, so `&`, `,`, `:` and `=` stay separators.
  */
 import { DEFAULT_EAR_SIDE, isEarSide } from './earSide'
-import type { ViewerState } from './viewerState'
+import { isContact, type ViewerState } from './viewerState'
 import { DEFAULT_VIEW, isViewId, SECTION_VIEWS } from './views'
 
 const VERSION = '1'
@@ -37,6 +37,7 @@ export function serialize<Id extends string, ArrayId extends string = never>(
   if (state.showSection) parts.push('sec=1')
   if (state.side !== DEFAULT_EAR_SIDE) parts.push(`side=${state.side}`)
   if (state.array !== null) parts.push(`array=${enc(state.array)}`)
+  if (state.contact !== null) parts.push(`contact=${state.contact}`)
   return parts.length ? [`v=${VERSION}`, ...parts].join('&') : ''
 }
 
@@ -47,8 +48,8 @@ export function serialize<Id extends string, ArrayId extends string = never>(
  *
  * Never throws: unknown keys, ids and views and malformed values are ignored, and an unknown
  * version reads as an empty link. A selected structure is always visible, an array is selected
- * only if it is the one shown, and a View in
- * SECTION_VIEWS opens with the section on unless the link sets `sec` itself.
+ * only if it is the one shown, a contact only with its array, and a View in SECTION_VIEWS opens
+ * with the section on unless the link sets `sec` itself.
  */
 export function deserialize<Id extends string, ArrayId extends string = never>(
   hash: string,
@@ -76,8 +77,14 @@ export function deserialize<Id extends string, ArrayId extends string = never>(
   const sel = decode(raw('sel'))
   if (isId(sel)) display[sel].visible = true
   const arrayId = decode(raw('array'))
-  const array = base.arrays.find((id) => id === arrayId) ?? null
+  const array = (Object.keys(base.arrays) as ArrayId[]).find((id) => id === arrayId) ?? null
   const selected = isId(sel) ? sel : sel === array ? array : null
+
+  const number = /^[1-9]\d*$/.test(raw('contact')) ? Number(raw('contact')) : null
+  const contact =
+    number !== null && array !== null && selected === array && isContact(number, base.arrays[array])
+      ? number
+      : null
 
   const side = raw('side')
   const decoded = decode(raw('view')) ?? ''
@@ -89,6 +96,7 @@ export function deserialize<Id extends string, ArrayId extends string = never>(
   return {
     ...base,
     selected,
+    contact,
     display,
     array,
     arrayLoad: array === base.array ? base.arrayLoad : 'loading',

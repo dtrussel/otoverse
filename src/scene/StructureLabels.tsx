@@ -11,8 +11,9 @@ import { displayOf, isEmphasised, isLabelled } from './structureStyle'
 /** A label on every structure shown, and on the electrode array. */
 export function StructureLabels() {
   const { display, selected, hovered, showLabels, showSection, side, viewRequest } = useExplorer()
-  const { array, arrayLoad } = useExplorer()
-  const shownArray = arrayLoad === 'ready' ? array : null
+  const { array, arrayLoad, contact } = useExplorer()
+  // The selected contact's tag stands in for the label of its array, which it would run into.
+  const shownArray = arrayLoad === 'ready' && contact === null ? array : null
   const dispatch = useExplorerDispatch()
   const invalidate = useThree((s) => s.invalidate)
   // drei's Html mounts into `events.connected` once it exists; a label mounted before that
