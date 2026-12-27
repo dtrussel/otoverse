@@ -47,6 +47,8 @@ More anatomical detail and a more impressive render for the cochlea scene. Spec:
 
 ## M4: Cochlear implants
 
+Spec for the arrays: [electrode-arrays](./specs/electrode-arrays.md).
+
 11. Parametric electrode arrays (#11) (lateral wall and perimodiolar, illustrative), angular insertion
     depth readout in OCF.
 12. Insertion animation along the scala tympani, with the electrode-to-frequency (Greenwood) map.

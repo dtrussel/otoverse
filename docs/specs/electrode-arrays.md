@@ -1,7 +1,7 @@
 # Spec: Cochlear implant electrode arrays (#11)
 
-Status: **draft**, awaiting the owner's approval. The decisions come from `/grill-with-docs` on
-2026-12-27. Items marked _(proposed)_ were not asked one by one.
+Agreed through `/grill-with-docs` on 2026-12-27. Parent issue: #11, tickets #41–#44. This file is
+the reference copy of the parent spec issue.
 
 ## Problem Statement
 
@@ -81,10 +81,10 @@ from the spiral ganglion map (280 against 296 Hz at 558°).
 - 12 contacts on the lateral-wall array, 22 on the perimodiolar one, evenly spaced along the array
   between its deepest contact and its most basal one, whose angle is illustrative.
 - The array passes through the round window, with a short lead ending just outside. The window is
-  shown as it is, without an opening _(proposed)_.
+  shown as it is, without an opening.
 - Both arrays lie wholly inside the scala tympani from the window on, and touch neither the
   partition nor the modiolus. If a sourced distance does not fit the model's scala, the array stays
-  inside and the deviation is documented _(proposed)_.
+  inside and the deviation is documented.
 - Each array has its own asset file and manifest data, loaded when it is first chosen. The
   cochlea's GLB stays byte-identical. The place frequency is computed in the app from each contact's
   position along the basilar membrane, which the manifest holds, so there is one Greenwood function.
@@ -93,21 +93,21 @@ from the spiral ganglion map (280 against 296 Hz at 558°).
 
 - The state gains the chosen array (none by default) and the selected contact. One array at a time.
 - Choosing an array opens its details and makes the structures that cover it more see-through, as
-  Tonotopy does. The camera stays where it is _(proposed)_. Choosing None removes the array and its
+  Tonotopy does. The camera stays where it is. Choosing None removes the array and its
   selection; opacities stay until Reset, as with Tonotopy.
 - Selecting a structure while an array is shown shows the structure's details and keeps the array.
-  Clicking the array, or its entry in the panel, brings its details back _(proposed)_.
-- Changing the array clears the selected contact _(proposed)_: contact 5 of one is not contact 5 of
+  Clicking the array, or its entry in the panel, brings its details back.
+- Changing the array clears the selected contact: contact 5 of one is not contact 5 of
   the other.
-- Isolate and Show all act on the cochlea's structures only _(proposed)_, so a single structure
+- Isolate and Show all act on the cochlea's structures only, so a single structure
   can be seen together with the array.
 - Contacts are numbered from the apex: 1 is the deepest. A note says manufacturers differ.
 - The section clips and caps the array like a structure. Contacts on the clipped side cannot be
   picked in the model, but stay in the table. Selecting one there does not turn the section off
-  _(proposed)_.
+  .
 - The left ear mirrors the array at runtime (ADR-0006); angles and frequencies are the same.
 - If the array's file fails to load, the panel says so and offers to try again; the cochlea keeps
-  working _(proposed)_.
+  working.
 - Deep links gain the array and the contact, written only when set (ADR-0004). Existing links keep
   their meaning; unknown arrays and contacts are ignored.
 
@@ -142,7 +142,7 @@ Existing seams only, testing what a user or a consumer of the asset can see:
 
 ## Further Notes
 
-Suggested tickets, each usable on its own:
+Tickets, in order (the last needs only the second):
 
 1. Research note, references, and the lateral-wall array from the generator, with its tests.
 2. The Implant choice, on-demand loading, section, mirroring and links, with the lateral-wall array.

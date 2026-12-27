@@ -104,12 +104,44 @@ Code-split three.js, compress the GLB (meshopt or Draco), and add a Lighthouse C
 
 ## Parametric cochlear implant electrode arrays
 
-Labels: roadmap, implants, needs-triage
+Labels: roadmap, implants, ready-for-agent
 
 Generate illustrative lateral-wall and perimodiolar arrays in OCF. Show the angular insertion
-depth of each contact and its Greenwood frequency.
+depth of each contact and its Greenwood frequency. Spec:
+[electrode-arrays](./specs/electrode-arrays.md) (#11), split into the four tickets below.
 
-**Acceptance:** a spec agreed via `/grill-with-docs` before implementation.
+## Electrode arrays: lateral-wall geometry and sources
+
+Labels: roadmap, implants, geometry, science, ready-for-agent
+
+Record the sources in a research note and the references, then generate the lateral-wall array in
+the OCF as its own asset with its manifest data: 12 contacts at the published angles, in through
+the round window, a short lead outside it. The app does not show it yet.
+
+## Electrode arrays: Implant choice with the lateral-wall array
+
+Labels: roadmap, implants, ux, ready-for-agent
+
+An Implant choice at the top of the structures panel: None (the default) or Lateral wall. Choosing
+the array loads it on demand, shows it in the scala tympani, makes the structures that cover it
+more see-through and opens its details, with the geometry status Illustrative. It works in the
+section, on the left ear and in deep links. The Perimodiolar choice comes with its own ticket.
+
+## Electrode arrays: contact table, angles and place frequencies
+
+Labels: roadmap, implants, ux, accessibility, ready-for-agent
+
+The array's details list every contact, numbered from the apex, with its angular insertion depth and
+place frequency. Pointing at or selecting a contact, in the model or the table, highlights it in
+both and shows its values beside it. Notes explain the numbering, and that the place frequency is
+neither the processor's frequency nor the pitch heard.
+
+## Electrode arrays: perimodiolar array
+
+Labels: roadmap, implants, geometry, science, ready-for-agent
+
+Generate the perimodiolar array, 22 contacts close to the modiolus with the deepest at 381°, and add
+it to the Implant choice. Everything the lateral-wall array does by then works for it too.
 
 ## Visual detail: look prototype on the current structures
 
