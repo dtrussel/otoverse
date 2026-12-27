@@ -224,6 +224,7 @@ first render ≤ 3 s on broadband.
 | Measure                     | Value (2026-12-24)                     | How                                    |
 | --------------------------- | -------------------------------------- | -------------------------------------- |
 | `cochlea.glb`               | 6.09 MB raw, 3.94 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
+| `lateral-wall-array.glb`    | 0.41 MB raw, 0.24 MB gzipped (meshopt) | not loaded by the app yet              |
 | Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)    |
 | Initial JS                  | 0.318 MB raw, 0.099 MB gzipped         | `npm run perf:payload`, enforced in CI |
 | Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build       |

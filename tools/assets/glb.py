@@ -34,7 +34,7 @@ def _pad(data: bytes, pad_byte: bytes = b"\x00") -> bytes:
     return data + pad_byte * ((4 - len(data) % 4) % 4)
 
 
-def write_glb(meshes: list[Mesh], asset_extras: dict | None = None) -> bytes:
+def write_glb(meshes: list[Mesh], asset_extras: dict | None = None, scene: str = "cochlea") -> bytes:
     buffer = bytearray()
     buffer_views: list[dict] = []
     accessors: list[dict] = []
@@ -100,7 +100,7 @@ def write_glb(meshes: list[Mesh], asset_extras: dict | None = None) -> bytes:
     document = {
         "asset": {"version": "2.0", "generator": "otoverse tools/assets"},
         "scene": 0,
-        "scenes": [{"name": "cochlea", "nodes": list(range(len(nodes)))}],
+        "scenes": [{"name": scene, "nodes": list(range(len(nodes)))}],
         "nodes": nodes,
         "meshes": gltf_meshes,
         "materials": materials,

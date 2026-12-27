@@ -605,6 +605,12 @@ def _flat_scala_tympani(spiral: Spiral, t: float) -> list[tuple[float, float]]:
     return profile_points(profile_scala_tympani(spiral, t))
 
 
+def scala_tympani_floor(sec: Section, u: float) -> float:
+    """The height v of the scala tympani's floor at u."""
+    x = min(max(u / sec.w, -1.0), 1.0)
+    return _wall(sec, False, math.acos(math.copysign(abs(x) ** (sec.st_n / 2), x)), 0.0)[1]
+
+
 def scala_tympani_centre(spiral: Spiral, t: float) -> np.ndarray:
     """The middle of the scala tympani at angle t: halfway down its depth at the canal's middle."""
     sec = section(spiral, t)
