@@ -42,4 +42,8 @@ Encode the shareable state in `location.hash` as URL-search-params-style text:
 - The camera pose is not exact: links restore a named view, so they look the same on every
   screen size.
 - Future scenes and features (e.g. the clipping plane, #7) add their own keys. The ear side
-  (`side=left`, #5, ADR-0006) was added like this.
+  (`side=left`, #5, ADR-0006) was added like this, and so was the electrode array
+  (`array=lateral-wall-array`, #42). While its details are open, `sel` holds the array's id; `sel`
+  with an array that the link does not show is ignored. `contact=5` (#43) selects a contact of that
+  array by its number and is read only beside such a `sel`; a number the array does not have is
+  ignored.

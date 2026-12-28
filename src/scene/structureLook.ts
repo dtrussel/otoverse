@@ -1,10 +1,21 @@
 import { Color } from 'three'
 import {
   COCHLEA_STRUCTURES,
-  type CochleaStructureId,
   type StructureContent,
   type Tissue,
 } from '../content/cochleaStructures'
+
+/** The contact selected or pointed at: amber, which no part of the model or the metal is near. */
+export const SINGLED_OUT_COLOR = '#ff9d1e'
+
+/** What a part is made of: a tissue, or a material of an electrode array. */
+export type Substance = Tissue | 'silicone' | 'metal'
+
+/** What the scene needs of a part's content; a structure's content holds all of it. */
+export type PartLook = Pick<
+  StructureContent,
+  'color' | 'cutPattern' | 'cutFaceAs' | 'solidCutFace' | 'tonotopic'
+> & { tissue: Substance }
 
 /**
  * How a resting structure departs from its key colour: the hue is kept, so the model still
@@ -20,11 +31,14 @@ interface Tint {
   lightnessBlend: number
 }
 
-const TINT: Record<Tissue, Tint> = {
+const TINT: Record<Substance, Tint> = {
   bone: { saturationScale: 0.95, targetLightness: 0.84, lightnessBlend: 0.2 },
   fluid: { saturationScale: 0.9, targetLightness: 0.72, lightnessBlend: 0.15 },
   membrane: { saturationScale: 1, targetLightness: 0.62, lightnessBlend: 0.12 },
   'soft-tissue': { saturationScale: 0.7, targetLightness: 0.62, lightnessBlend: 0.25 },
+  // Devices keep their key colour.
+  silicone: { saturationScale: 1, targetLightness: 0, lightnessBlend: 0 },
+  metal: { saturationScale: 1, targetLightness: 0, lightnessBlend: 0 },
 }
 
 /**
@@ -32,7 +46,7 @@ const TINT: Record<Tissue, Tint> = {
  * colour at full strength; resting ones are tinted toward their tissue.
  */
 export function surfaceColor(
-  { color, tissue }: Pick<StructureContent, 'color' | 'tissue'>,
+  { color, tissue }: Pick<PartLook, 'color' | 'tissue'>,
   emphasised: boolean,
 ): string {
   if (emphasised) return color
@@ -46,9 +60,12 @@ export function surfaceColor(
  * The colour of a structure's cut face in the section: at rest, that of the structure its
  * content names in `cutFaceAs` (the modiolus takes the otic capsule's: one bone, no seam).
  */
-export function cutFaceColor(id: CochleaStructureId, emphasised: boolean): string {
-  if (emphasised) return surfaceColor(COCHLEA_STRUCTURES[id], true)
-  return surfaceColor(COCHLEA_STRUCTURES[COCHLEA_STRUCTURES[id].cutFaceAs ?? id], false)
+export function cutFaceColor(
+  look: Pick<PartLook, 'color' | 'tissue' | 'cutFaceAs'>,
+  emphasised: boolean,
+): string {
+  if (emphasised || !look.cutFaceAs) return surfaceColor(look, emphasised)
+  return surfaceColor(COCHLEA_STRUCTURES[look.cutFaceAs], false)
 }
 
 /** Physically based material response per tissue (MeshPhysicalMaterial parameters). */
@@ -59,9 +76,10 @@ export interface TissueMaterial {
   sheen: number
   sheenRoughness: number
   ior: number
+  metalness?: number
 }
 
-export const TISSUE_MATERIAL: Record<Tissue, TissueMaterial> = {
+export const TISSUE_MATERIAL: Record<Substance, TissueMaterial> = {
   // Matte, slightly dusty compact bone: no gloss, so the gentle relief of its surface reads as
   // soft light and shade rather than as sharp highlights on a machined shell.
   bone: {
@@ -98,5 +116,24 @@ export const TISSUE_MATERIAL: Record<Tissue, TissueMaterial> = {
     sheen: 0.8,
     sheenRoughness: 0.45,
     ior: 1.4,
+  },
+  // Smooth, slightly satin.
+  silicone: {
+    roughness: 0.4,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.3,
+    sheen: 0,
+    sheenRoughness: 1,
+    ior: 1.41,
+  },
+  // Not fully metallic: the few lights of the studio would leave a pure metal mostly dark.
+  metal: {
+    roughness: 0.3,
+    metalness: 0.6,
+    clearcoat: 0,
+    clearcoatRoughness: 0,
+    sheen: 0,
+    sheenRoughness: 1,
+    ior: 1.5,
   },
 }

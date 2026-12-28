@@ -341,6 +341,76 @@ export const REFERENCES = {
     url: 'https://doi.org/10.1002/lary.20723',
     verified: 'values-from-full-text',
   },
+  canfarotta2020: {
+    id: 'canfarotta2020',
+    citation:
+      'Canfarotta MW, Dillon MT, Buss E, Pillsbury HC, Brown KD, O’Connell BP. Frequency-to-place mismatch: characterizing variability and the influence on speech perception outcomes in cochlear implant recipients. Ear Hear. 2020;41(5):1349–1361.',
+    url: 'https://doi.org/10.1097/AUD.0000000000000864',
+    verified: 'values-from-full-text',
+  },
+  sola2026: {
+    id: 'sola2026',
+    citation:
+      'Sola AM, Jiam NT, Gilbert M, Helpard L, Limb CJ. High-resolution flat-panel computed tomography analysis of intrascalar position and electrode contact orientation: a feasibility study. Otol Neurotol. 2026;47(3):441–446.',
+    url: 'https://doi.org/10.1097/MAO.0000000000004781',
+    verified: 'values-from-abstract',
+  },
+  berg2021: {
+    id: 'berg2021',
+    citation:
+      'Berg KA, Noble JH, Dawant BM, Dwyer RT, Labadie RF, Gifford RH. Speech recognition as a function of the number of channels for an array with large inter-electrode distances. J Acoust Soc Am. 2021;149(4):2752–2763.',
+    url: 'https://doi.org/10.1121/10.0004244',
+    verified: 'values-from-full-text',
+  },
+  davis2016: {
+    id: 'davis2016',
+    citation:
+      'Davis TJ, Zhang D, Gifford RH, Dawant BM, Labadie RF, Noble JH. Relationship between electrode-to-modiolus distance and current levels for adults with cochlear implants. Otol Neurotol. 2016;37(1):31–37.',
+    url: 'https://doi.org/10.1097/MAO.0000000000000896',
+    verified: 'values-from-full-text',
+  },
+  micuda2024: {
+    id: 'micuda2024',
+    citation:
+      'Micuda A, Li H, Rask-Andersen H, Ladak HM, Agrawal SK. Morphologic analysis of the scala tympani using synchrotron: implications for cochlear implantation. Laryngoscope. 2024;134(6):2889–2897.',
+    url: 'https://doi.org/10.1002/lary.31263',
+    verified: 'values-from-abstract',
+  },
+  landsberger2015: {
+    id: 'landsberger2015',
+    citation:
+      'Landsberger DM, Svrakic M, Roland JT Jr, Svirsky M. The relationship between insertion angles, default frequency allocations, and spiral ganglion place pitch in cochlear implants. Ear Hear. 2015;36(5):e207–e213.',
+    url: 'https://doi.org/10.1097/AUD.0000000000000163',
+    verified: 'values-from-full-text',
+  },
+  walia2024: {
+    id: 'walia2024',
+    citation:
+      'Walia A, Shew MA, Varghese J, Lefler SM, Bhat A, Ortmann AJ, Herzog JA, Buchman CA. Electrocochleography-based tonotopic map: II. Frequency-to-place mismatch impacts speech-perception outcomes in cochlear implant recipients. Ear Hear. 2024;45(6):1406–1417.',
+    url: 'https://doi.org/10.1097/AUD.0000000000001528',
+    verified: 'values-from-full-text',
+  },
+  dhanasingh2021: {
+    id: 'dhanasingh2021',
+    citation:
+      'Dhanasingh A. The rationale for FLEX (cochlear implant) electrode with varying array lengths. World J Otorhinolaryngol Head Neck Surg. 2021;7(1):45–53.',
+    url: 'https://doi.org/10.1016/j.wjorl.2019.12.003',
+    verified: 'values-from-full-text',
+  },
+  sanderson2018: {
+    id: 'sanderson2018',
+    citation:
+      'Sanderson AP, Rogers ETF, Verschuur CA, Newman TA. Exploiting routine clinical measures to inform strategies for better hearing performance in cochlear implant users. Front Neurosci. 2018;12:1048.',
+    url: 'https://doi.org/10.3389/fnins.2018.01048',
+    verified: 'values-from-full-text',
+  },
+  rau2015: {
+    id: 'rau2015',
+    citation:
+      'Rau TS, Lenarz T, Majdani O. Individual optimization of the insertion of a preformed cochlear implant electrode array. Int J Otolaryngol. 2015;2015:724703.',
+    url: 'https://doi.org/10.1155/2015/724703',
+    verified: 'values-from-full-text',
+  },
 } satisfies Record<string, Reference>
 
 export type ReferenceId = keyof typeof REFERENCES

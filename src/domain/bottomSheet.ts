@@ -4,7 +4,7 @@
  */
 export type SheetPanel = 'structures' | 'details'
 
-/** A deep link that selects a structure opens on its details, as the wide layout shows them. */
+/** A deep link that selects something opens on its details, as the wide layout shows them. */
 export function initialPanel(selected: string | null): SheetPanel | null {
   return selected === null ? null : 'details'
 }

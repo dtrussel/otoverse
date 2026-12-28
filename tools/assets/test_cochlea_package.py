@@ -9,7 +9,7 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parent / "cochlea"
 
 # The layers, in order, as documented in generate_cochlea.py and docs/asset-pipeline.md.
-LAYERS = ["params", "spiral", "canal", "meshing", "organ", "core", "capsule", "assemble"]
+LAYERS = ["params", "spiral", "canal", "meshing", "organ", "core", "capsule", "assemble", "array_params", "array"]
 
 
 def sibling_imports(module: str) -> set[str]:

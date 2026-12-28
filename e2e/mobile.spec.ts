@@ -46,9 +46,15 @@ test('works the sheet from the keyboard', async ({ page }) => {
   await expect(structures).toHaveAttribute('aria-expanded', 'true')
   await expect(structures).toBeFocused()
 
-  // The other button of the bar, then the list.
+  // The other button of the bar, then the Implant choice and the list.
   await page.keyboard.press('Tab')
   await expect(sheetButton(page, 'About')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'None', exact: true })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Lateral wall array' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Perimodiolar array' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Fluid spaces' })).toBeFocused()
 

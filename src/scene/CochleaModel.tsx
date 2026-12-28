@@ -1,32 +1,31 @@
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
-import {
-  BufferAttribute,
-  DoubleSide,
-  FrontSide,
-  Mesh,
-  MeshPhysicalMaterial,
-  Plane,
-  Vector3,
-  type Intersection,
-  type Object3D,
-} from 'three'
+import { Plane, Vector3, type Intersection } from 'three'
 import { useExplorer, useExplorerDispatch } from '../app/explorerStore'
-import {
-  COCHLEA_STRUCTURES,
-  isCochleaStructureId,
-  type CochleaStructureId,
-} from '../content/cochleaStructures'
+import { isArrayId, type PartId } from '../content/arrays'
 import { isKeptBySection, sectionPlane } from '../content/section'
 import { DEFAULT_EAR_SIDE, EAR_SIDES, type EarSide } from '../domain/earSide'
 import { formatFrequency } from '../domain/greenwood'
+import { ArrayMask } from './ArrayMask'
+import { ContactTags } from './ContactTags'
 import { FrequencyProbe } from './FrequencyProbe'
+import { HiddenContact } from './HiddenContact'
+import { useArrayScene, useCochleaScene } from './modelScenes'
+import { arrayParts, cochleaParts, type Part } from './parts'
 import { SectionCaps } from './SectionCaps'
-import { surfaceColor, TISSUE_MATERIAL } from './structureLook'
-import { emphasis, hasCutFace, isDrawn, isEmphasised, PICK_MIN_OPACITY } from './structureStyle'
+import { SINGLED_OUT_COLOR, surfaceColor } from './structureLook'
+import {
+  displayOf,
+  emphasis,
+  emphasisOnPart,
+  hasCutFace,
+  isDrawn,
+  isEmphasised,
+  isSingledOut,
+} from './structureStyle'
 import { cutFaceAt } from './sectionPick'
-import { probeFrequency, tonotopicColors } from './tonotopy'
-import { useCochleaScene } from './useCochleaScene'
+import { probeFrequency } from './tonotopy'
+import { visibleHit } from './visibleHit'
 
 /** Requires `gl.localClippingEnabled` (set in Viewer). */
 const SECTIONS = Object.fromEntries(
@@ -37,69 +36,32 @@ const SECTIONS = Object.fromEntries(
 ) as Record<EarSide, [Plane]>
 const NO_CLIP: Plane[] = []
 
-interface StructureMesh {
-  id: CochleaStructureId
-  mesh: Mesh
-  material: MeshPhysicalMaterial
+/** Off the GPU when the parts go; three uploads them again when they return. */
+function useDisposal(parts: readonly Part[], geometries: boolean) {
+  useEffect(
+    () => () => {
+      for (const { mesh, material } of parts) {
+        material.dispose()
+        if (geometries) mesh.geometry.dispose()
+      }
+    },
+    [parts, geometries],
+  )
 }
 
-/** Draw order: inner, opaque structures first, translucent shells last. */
-const RENDER_ORDER: Record<CochleaStructureId, number> = {
-  modiolus: 0,
-  'osseous-spiral-lamina': 1,
-  'basilar-membrane': 1,
-  'spiral-limbus': 1,
-  'organ-of-corti': 1,
-  'spiral-ganglion': 1,
-  'cochlear-nerve': 1,
-  'stria-vascularis': 2,
-  'tectorial-membrane': 2,
-  'round-window': 2,
-  'scala-media': 3,
-  helicotrema: 4,
-  'scala-tympani': 5,
-  'scala-vestibuli': 6,
-  'spiral-ligament': 6,
-  'otic-capsule': 7,
-}
-
-/**
- * Shells that enclose other structures draw their front faces only: the walls of their
- * cavities face the camera behind what they hold, instead of adding a second veil in front.
- * The other translucent shells read better from inside, so they draw both sides.
- */
-const ENCLOSING: ReadonlySet<CochleaStructureId> = new Set(['otic-capsule'])
-
-function prepareMeshes(scene: Object3D): StructureMesh[] {
-  const out: StructureMesh[] = []
-  scene.traverse((obj) => {
-    if (!(obj instanceof Mesh) || !isCochleaStructureId(obj.name)) return
-    const id = obj.name
-    const content = COCHLEA_STRUCTURES[id]
-    const material = new MeshPhysicalMaterial({
-      color: content.color,
-      ...TISSUE_MATERIAL[content.tissue],
-      side: ENCLOSING.has(id) ? FrontSide : DoubleSide,
-    })
-    if (content.tonotopic) {
-      const uv = obj.geometry.getAttribute('uv')
-      const xs = Array.from({ length: uv.count }, (_, i) => uv.getX(i))
-      obj.geometry.setAttribute('color', new BufferAttribute(tonotopicColors(xs), 3))
-    }
-    obj.material = material
-    obj.renderOrder = RENDER_ORDER[id]
-    obj.castShadow = true
-    obj.receiveShadow = true
-    out.push({ id, mesh: obj, material })
-  })
-  return out
-}
-
-/** One ear. Mounted anew for the other side (its `key` in Viewer). */
+/** One ear, with the electrode array shown in it. Mounted anew for the other side (its `key` in Viewer). */
 export function CochleaModel({ side }: { side: EarSide }) {
   const scene = useCochleaScene(side)
-  const structures = useMemo(() => prepareMeshes(scene), [scene])
-  const { display, selected, hovered, showTonotopy, showSection } = useExplorer()
+  const { display, array, selected, contact, hovered, hoveredContact, showTonotopy, showSection } =
+    useExplorer()
+  const arrayScene = useArrayScene(side)
+  const structures = useMemo(() => cochleaParts(scene), [scene])
+  const implant = useMemo(
+    () => (array && arrayScene ? arrayParts(array, arrayScene) : []),
+    [array, arrayScene],
+  )
+  // The array last: its cut face lies within the scala's, and is drawn over it.
+  const parts = useMemo(() => [...structures, ...implant], [structures, implant])
   const dispatch = useExplorerDispatch()
   const clip = SECTIONS[side]
   const [plane] = clip
@@ -108,28 +70,40 @@ export function CochleaModel({ side }: { side: EarSide }) {
   const [probe, setProbe] = useState<{ point: [number, number, number]; text: string } | null>(null)
 
   useEffect(() => {
-    for (const { id, mesh, material } of structures) {
-      const d = display[id]
+    for (const part of parts) {
+      const { id, mesh, material, look } = part
+      const d = displayOf(display, id)
       mesh.visible = isDrawn(d)
-      const transparent = d.opacity < 0.999
+      const opacity = d.opacity * part.opacity
+      const translucent = opacity < 0.999
+      // An array is drawn with the transparent parts: after the shells.
+      const transparent = translucent || isArrayId(id)
       if (material.transparent !== transparent) material.needsUpdate = true
       material.transparent = transparent
-      material.opacity = d.opacity
-      material.depthWrite = !transparent
+      material.opacity = opacity
+      material.depthWrite = !translucent
       // Self-shadowing on translucent shells causes acne; only opaque parts receive.
-      mesh.receiveShadow = !transparent
-      mesh.castShadow = d.opacity > 0.5
-      const content = COCHLEA_STRUCTURES[id]
-      const tonotopic = showTonotopy && content.tonotopic === true
+      mesh.receiveShadow = !translucent
+      mesh.castShadow = opacity > 0.5
+      const tonotopic = showTonotopy && look.tonotopic === true
       if (material.vertexColors !== tonotopic) material.needsUpdate = true
       material.vertexColors = tonotopic
-      const emphasised = isEmphasised(id, { selected, hovered })
-      material.color.set(tonotopic ? '#ffffff' : surfaceColor(content, emphasised))
+      const state = { selected, contact, hovered, hoveredContact }
+      const on = emphasisOnPart(part, state)
+      const singledOut = isSingledOut(part, state)
+      const emphasised = isEmphasised(id, on)
+      material.color.set(
+        tonotopic ? '#ffffff' : singledOut ? SINGLED_OUT_COLOR : surfaceColor(look, emphasised),
+      )
       // A glow would wash out the frequency map, so the tonotopic structures get none.
-      material.emissive.set(content.color)
+      material.emissive.set(singledOut ? SINGLED_OUT_COLOR : look.color)
       material.emissiveIntensity = tonotopic
         ? 0
-        : emphasis(id, { selected, hovered }, { selected: 0.22, hovered: 0.1 })
+        : emphasis(
+            id,
+            on,
+            singledOut ? { selected: 0.5, hovered: 0.25 } : { selected: 0.22, hovered: 0.1 },
+          )
       const clipping = showSection ? clip : NO_CLIP
       if (material.clippingPlanes !== clipping) material.needsUpdate = true
       material.clippingPlanes = clipping
@@ -140,56 +114,69 @@ export function CochleaModel({ side }: { side: EarSide }) {
     gl.shadowMap.needsUpdate = true
     // Materials were mutated outside React: request a frame (frameloop="demand").
     invalidate()
-  }, [structures, display, selected, hovered, showTonotopy, showSection, clip, gl, invalidate])
+  }, [
+    parts,
+    display,
+    selected,
+    contact,
+    hovered,
+    hoveredContact,
+    showTonotopy,
+    showSection,
+    clip,
+    gl,
+    invalidate,
+  ])
 
-  // Off the GPU when the other ear takes over; three uploads it again when it returns.
-  useEffect(
-    () => () => {
-      for (const { mesh, material } of structures) {
-        material.dispose()
-        if (side !== DEFAULT_EAR_SIDE) mesh.geometry.dispose()
-      }
-    },
-    [structures, side],
-  )
+  useDisposal(structures, side !== DEFAULT_EAR_SIDE)
+  useDisposal(implant, true)
 
   /**
-   * The nearest thing the user can see under the pointer. Faint shells are passed through, and
-   * so, while the section is shown, is geometry on the clipped side (raycasting ignores clipping
-   * planes); a solid cut face in front of the rest wins.
+   * What the user can see under the pointer (`visibleHit`). While the section is shown, geometry
+   * on the clipped side is passed through too (raycasting ignores clipping planes), and a solid
+   * cut face in front of the rest wins.
    */
   const pick = (
     e: ThreeEvent<PointerEvent | MouseEvent>,
-  ): { id: CochleaStructureId; hit: Intersection } | null => {
-    let nearest: { id: CochleaStructureId; hit: Intersection } | null = null
-    for (const hit of e.intersections) {
-      const id = hit.object.name
-      if (!isCochleaStructureId(id) || display[id].opacity < PICK_MIN_OPACITY) continue
-      if (showSection && !isKeptBySection(hit.point.toArray(), side)) continue
-      nearest = { id, hit }
-      break
-    }
+  ): { id: PartId; contact: number | null; hit: Intersection } | null => {
+    const nearest = visibleHit(
+      e.intersections.flatMap((hit) => {
+        const part = parts.find((p) => p.mesh === hit.object)
+        if (!part || (showSection && !isKeptBySection(hit.point.toArray(), side))) return []
+        const { id, contact } = part
+        return {
+          id,
+          contact,
+          hit,
+          distance: hit.distance,
+          display: displayOf(display, id),
+          array: isArrayId(id),
+        }
+      }),
+    )
     if (!showSection) return nearest
     // Later caps are drawn over earlier ones on the shared plane: test them first.
-    const capped = structures
-      .filter((s) => hasCutFace(display[s.id], COCHLEA_STRUCTURES[s.id]))
-      .reverse()
+    const capped = parts.filter((p) => hasCutFace(displayOf(display, p.id), p.look)).reverse()
     const cut = cutFaceAt(e.ray, plane, capped)
     if (cut && (!nearest || cut.distance < nearest.hit.distance)) {
-      return { id: cut.id, hit: { distance: cut.distance, point: cut.point, object: cut.mesh } }
+      const contact = capped.find((p) => p.mesh === cut.mesh)?.contact ?? null
+      return {
+        id: cut.id,
+        contact,
+        hit: { distance: cut.distance, point: cut.point, object: cut.mesh },
+      }
     }
     return nearest
   }
 
   return (
     <group>
-      <primitive
-        object={scene}
+      <group
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           // Intersections are sorted by distance; handle them once, at the nearest object.
           if (e.object !== e.intersections[0]?.object) return
           const picked = pick(e)
-          dispatch({ type: 'hover', id: picked?.id ?? null })
+          dispatch({ type: 'hover', id: picked?.id ?? null, contact: picked?.contact ?? null })
           document.body.style.cursor = picked ? 'pointer' : ''
           const uv = picked?.hit.uv
           const hz = showTonotopy && picked && uv ? probeFrequency(picked.id, uv.x) : null
@@ -204,10 +191,17 @@ export function CochleaModel({ side }: { side: EarSide }) {
         }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           if (e.object !== e.intersections[0]?.object) return
-          dispatch({ type: 'select', id: pick(e)?.id ?? null })
+          const picked = pick(e)
+          dispatch({ type: 'select', id: picked?.id ?? null, contact: picked?.contact ?? null })
         }}
-      />
-      {showSection && <SectionCaps structures={structures} plane={plane} />}
+      >
+        <primitive object={scene} />
+        {arrayScene && <primitive key={arrayScene.uuid} object={arrayScene} />}
+      </group>
+      {arrayScene && <ArrayMask structures={structures} clip={showSection ? clip : NO_CLIP} />}
+      <HiddenContact implant={implant} clip={showSection ? clip : NO_CLIP} />
+      {showSection && <SectionCaps parts={parts} plane={plane} />}
+      <ContactTags />
       {showTonotopy && probe && <FrequencyProbe point={probe.point} text={probe.text} />}
     </group>
   )

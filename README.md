@@ -24,6 +24,8 @@ dissect layer by layer and annotate.
 - Information panel with clinical notes, geometry status (research-informed / illustrative)
   and references
 - Tonotopy overlay (Greenwood 1990) with hover read-out of characteristic frequency
+- Cochlear implant electrode arrays, lateral-wall or perimodiolar: generic, illustrative devices in
+  their final position, with the angular insertion depth and place frequency of every contact
 - Mid-modiolar section: clips the model through the modiolar axis to show all three scalae,
   with tissue textures on the cut faces
 - Meshopt-compressed model (about 3.94 MB gzipped), checked against a 10 MB budget in CI
@@ -47,7 +49,7 @@ npm run dev           # http://localhost:5173
 | `npm run check`                     | typecheck, lint, format check, unit tests, asset tests                                           |
 | `npm test`                          | Vitest unit/component tests                                                                      |
 | `npm run test:e2e`                  | Playwright end-to-end (desktop, tablet and mobile). First run: `npx playwright install chromium` |
-| `npm run assets`                    | regenerate `public/models/cochlea.glb` and its manifest                                          |
+| `npm run assets`                    | regenerate the models in `public/models` and their manifests                                     |
 | `npm run build` / `npm run preview` | production build and local preview                                                               |
 | `npm run format`                    | Prettier                                                                                         |
 

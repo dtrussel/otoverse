@@ -5,13 +5,16 @@ content) ships as files that GitHub Pages can serve.
 
 ```
                  offline (Python)                         runtime (browser)
- ┌────────────────────────────────────┐     ┌──────────────────────────────────────────┐
- │ tools/assets/generate_cochlea.py   │     │ src/content   text, refs, views, manifest│
- │  + cochlea/ package (params, canal,│──┬─▶│ src/domain    pure logic (reducer, …)    │
- │  core, capsule…) → parametric mesh │  │  │ src/scene     R3F: model, labels, camera │
- └────────────────────────────────────┘  │  │ src/ui        panels, controls           │
-   public/models/cochlea.glb ◀───────────┤  │ src/app       composition + state        │
-   src/content/generated/*-manifest.json◀┘  └──────────────────────────────────────────┘
+ ┌────────────────────────────────────┐     ┌───────────────────────────────────────────┐
+ │ tools/assets/generate_cochlea.py   │     │ src/content   text, refs, views, manifests│
+ │ tools/assets/generate_arrays.py    │     │ src/domain    pure logic (reducer, …)     │
+ │  + cochlea/ package (params, canal,│──┬─▶│ src/scene     R3F: model, labels, camera  │
+ │  core, capsule, array…)            │  │  │ src/ui        panels, controls            │
+ │  → parametric meshes               │  │  │ src/app       composition + state         │
+ └────────────────────────────────────┘  │  └───────────────────────────────────────────┘
+   public/models/cochlea.glb ◀──────────┤
+   public/models/*-array.glb ◀──────────┤
+   src/content/generated/*-manifest.json◀┘
 ```
 
 ## Layers
@@ -37,7 +40,7 @@ Camera moves are expressed as _requests_ (`viewRequest`, `focusRequest` with a n
 executed by `scene/CameraRig.tsx`, which keeps imperative camera code out of the reducer.
 
 **Deep links** (ADR-0004): the shareable part of the state (named view, selection, display,
-overlays) is mirrored into the URL hash by `app/useDeepLinkSync.ts`, using the pure codec in
+overlays, electrode array) is mirrored into the URL hash by `app/useDeepLinkSync.ts`, using the pure codec in
 `domain/deepLink.ts`. The initial state is decoded from the hash, so a linked view is the
 first frame; later hash changes dispatch `restoreLink`.
 
@@ -49,8 +52,8 @@ first frame; later hash changes dispatch `restoreLink`.
    reads from it: `tissue` (material), `cutPattern` (histological texture of its cut face,
    `content/cutPatterns.ts`), `cutFaceAs` (another structure whose cut face it continues),
    `solidCutFace`, `micro` (labelled only close up) and `tonotopic` (carries the frequency map).
-3. `scene/CochleaModel.tsx` finds meshes by name, assigns materials, applies display state,
-   and routes pointer events to the reducer.
+3. `scene/parts.ts` finds meshes by name and assigns materials; `scene/CochleaModel.tsx` applies
+   display state and routes pointer events to the reducer.
 4. `scene/StructureLabels.tsx` places an HTML label at the manifest anchor.
 
 Adding a structure, every step (the compiler or a test catches each one you miss, except the
@@ -62,7 +65,7 @@ last two):
    the generator test's `EXPECTED`.
 2. Content: the id in `COCHLEA_STRUCTURE_IDS` and an entry in `COCHLEA_STRUCTURES`, with its
    `cutPattern` and any of the optional facts above.
-3. Scene: its draw order in `RENDER_ORDER` (`scene/CochleaModel.tsx`).
+3. Scene: its draw order in `RENDER_ORDER` (`scene/parts.ts`).
 4. If it encloses other structures (like the otic capsule), add it to `ENCLOSING` in the same
    file, so it draws front faces only.
 5. If it is cut by the section, add it to `SECTIONED` in the generator, so it gets a label on
@@ -70,6 +73,52 @@ last two):
 
 Then `npm run assets && npm run check`. `content.test.ts` fails if mesh names and content ids
 drift apart.
+
+## Electrode arrays
+
+An array (spec: [electrode-arrays](./specs/electrode-arrays.md)) is shown in addition to the
+structures, one at a time. It is not a structure: it has an asset and a manifest of its own and no
+Display.
+
+- **Registry.** `content/arrays.ts` lists the arrays there are (`ARRAY_IDS`) and what is said of
+  them (`ARRAYS`); `arrayManifest(id)` gives anchors, contacts and parameters. The Implant choice,
+  the scene and the deep links follow it, so the interface offers exactly what is listed.
+- **Contacts.** The array's details list every contact (`ui/ContactTable.tsx`) with its angle and
+  its place frequency (`content/contacts.ts`: the app's one Greenwood function, at the contact's
+  fraction of the basilar membrane). What holds for every array is said there; which angles are
+  measured is said by each array itself (`angles` in its content). `contact` and `hoveredContact`
+  in the state are numbers, 1 being the deepest, and mean something only beside the array in
+  `selected` and `hovered`: selecting anything else clears the contact. The scene draws a contact
+  singled out in amber, with its values beside it (`scene/ContactTags.tsx`); one that the section
+  cut away keeps its tag, marked as such.
+- **State.** `array` is the one shown, `arrayLoad` how its file is doing (`loading`, `ready`,
+  `failed`). `selected` and `hovered` hold a structure's id or the array's (`PartId`), so details,
+  emphasis, outline and bottom sheet treat both alike. `chooseArray` also caps the opacity of
+  what covers the scala tympani (`arrayAction` in `app/explorerStore.ts`). The scala and the
+  spiral ligament go below 20 %, so the section leaves them open and shows the array running on
+  inside; the scala vestibuli and media stay at 20 % and keep their cut faces. The osseous spiral
+  lamina, the limbus and the stria vascularis go down to 50 %, the most an array shows through. Every
+  array gets the same, so the view does not depend on which one was chosen before.
+- **Loading.** `useArrayLoader` (`scene/modelScenes.ts`, called in `Viewer`) fetches the file when
+  the state says `loading`, and dispatches `arrayLoad` with the outcome. It neither suspends nor
+  throws, so the cochlea stays whatever happens. The panel (`ui/ImplantChoice.tsx`) reports a
+  failure and tries again by setting `loading`; on a phone the sheet turns to it. If the whole scene
+  cannot be shown (`sceneFailed`), only the scene's own message says so.
+- **Parts.** The scene draws `Part`s (`scene/parts.ts`): one mesh per structure, and for an array
+  its body, its wires and each contact, all with the array's id. The body is see-through by itself
+  (`Part.opacity`) and drawn after what is inside it. Clipping, caps, cut-face picking, shadows
+  and mirroring run over the parts, so they need no code of their own for arrays. A contact's part
+  has its number, found by its mesh's name (`meshName` in the manifest).
+- **Drawing.** Up to eight layers of faint shells lie over an array seen from the apex and would
+  veil it almost entirely. It is therefore drawn after them (`ARRAY_RENDER_ORDER`), as if they were
+  clear, while opaque structures still hide it. So do the dense translucent ones (above 50 %): `scene/ArrayMask.tsx` draws their depth once more right before the array.
+  The structures themselves look the same with and without an array. A contact singled out shows
+  faintly through whatever hides it (`scene/HiddenContact.tsx`), unless the section cut it away.
+- **Picking.** A contact is picked through its array's clear silicone. An array is thin and lies inside shells, so it is picked through those up to 50 %
+  opacity (`scene/visibleHit.ts`), which can otherwise be picked themselves.
+
+Adding an array: the generator (`tools/assets/cochlea/array.py`), its manifest in `content/manifests/` and `content/manifest.ts`, its id and an entry in
+`content/arrays.ts`, and `npm run assets && npm run check`.
 
 ## Coordinates
 
@@ -123,10 +172,10 @@ closed; the view bar scrolls sideways.
 - Procedural `Environment` built from `Lightformer`s (no HDR download, works offline), a warm
   shadow-casting key light, a cool rim light and `ContactShadows`. Lights and model stay put
   while the camera moves, so neither shadow is drawn every frame: the key light's shadow map is
-  redrawn when the structures' Display or the section changes (`CochleaModel`), the ground
-  shadow when the structures drawn or the section change (`GroundShadow` in `Viewer`).
+  redrawn when the parts, their Display or the section change (`CochleaModel`), the ground
+  shadow when the structures drawn, the array or the section change (`GroundShadow` in `Viewer`).
 - **Materials** come from each structure's `tissue` (`bone`, `fluid`, `membrane`,
-  `soft-tissue`; `scene/structureLook.ts`): a physically based response per tissue, and a
+  `soft-tissue`, and `silicone` and `metal` for arrays; `scene/structureLook.ts`): a physically based response per tissue, and a
   colour tinted toward the tissue while keeping the key colour's hue. Selected and hovered
   structures show the key colour at full strength, with a faint emissive glow in the same colour.
 - **Post-processing** (`scene/Effects.tsx`, a lazily loaded chunk): ambient occlusion (N8AO),
@@ -140,7 +189,7 @@ closed; the view bar scrolls sideways.
   The outline shows through whatever is in front of the structure. The outline pass can tell
   hidden edges from visible ones, but its depth test takes every mesh for opaque, see-through
   shells and the plane of the ground shadow included, so both get the same colour. The effects
-  wait for the model and take the meshes of the ear shown from it (`scene/useCochleaScene.ts`), so
+  wait for the model and take the meshes of the ear shown from it (`scene/modelScenes.ts`), so
   a structure selected by a link is outlined however late the model loads, and stays outlined when
   the ear is switched.
 - **Software rendering** (SwiftShader, llvmpipe, Microsoft Basic Render Driver: the browser's
@@ -155,7 +204,8 @@ closed; the view bar scrolls sideways.
   a WebGL fence); a flight then draws fewer frames, each where the camera is by then.
 - Translucent shells (`scala-*`) use `depthWrite = false` and a fixed `renderOrder`
   (inner opaque structures first). Only opaque meshes receive shadows to avoid acne.
-- Shells below 20 % opacity let the pointer through, so inner structures stay selectable.
+- Shells below 20 % opacity and hidden structures let the pointer through, so inner structures
+  stay selectable.
 - Tonotopy colours are vertex colours computed once at load from `uv.x` (relative position
   along the partition from the base, written by the generator).
 - **Mid-modiolar section**: structure materials clip with one plane from the manifest
@@ -221,20 +271,23 @@ ESLint and Prettier. Ask before adding a runtime dependency (AGENTS.md).
 Spec #17: GLB ≤ 10 MB gzipped, 60 fps on a recent iPad and on a laptop with an integrated GPU,
 first render ≤ 3 s on broadband.
 
-| Measure                     | Value (2026-12-24)                     | How                                    |
-| --------------------------- | -------------------------------------- | -------------------------------------- |
-| `cochlea.glb`               | 6.09 MB raw, 3.94 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI |
-| Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)    |
-| Initial JS                  | 0.318 MB raw, 0.099 MB gzipped         | `npm run perf:payload`, enforced in CI |
-| Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build       |
-| Scene chunk (lazy)          | 1.144 MB raw, 0.307 MB gzipped         | `npm run build`                        |
-| Effects chunk (lazy)        | 0.400 MB raw, 0.188 MB gzipped         | `npm run build`                        |
-| Shell first paint, slow 4G  | 1.85 s (3.51 s before code-splitting)  | Lighthouse, enforced in CI, see below  |
-| Frame rate, target hardware | **pending**: not measured yet          | manual, see below                      |
-| First render on broadband   | **pending**: not measured yet          | manual, see below                      |
+| Measure                     | Value (2026-12-24)                     | How                                     |
+| --------------------------- | -------------------------------------- | --------------------------------------- |
+| `cochlea.glb`               | 6.09 MB raw, 3.94 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI  |
+| `lateral-wall-array.glb`    | 0.83 MB raw, 0.54 MB gzipped (meshopt) | fetched when chosen (`implant.spec.ts`) |
+| `perimodiolar-array.glb`    | 0.47 MB raw, 0.27 MB gzipped (meshopt) | fetched when chosen                     |
+| Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)     |
+| Initial JS                  | 0.311 MB raw, 0.098 MB gzipped         | `npm run perf:payload`, enforced in CI  |
+| Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build        |
+| Scene chunk (lazy)          | 1.126 MB raw, 0.300 MB gzipped         | `npm run build`                         |
+| Effects chunk (lazy)        | 0.400 MB raw, 0.188 MB gzipped         | `npm run build`                         |
+| Shell first paint, slow 4G  | 1.85 s (3.51 s before code-splitting)  | Lighthouse, enforced in CI, see below   |
+| Frame rate, target hardware | **pending**: not measured yet          | manual, see below                       |
+| First render on broadband   | **pending**: not measured yet          | manual, see below                       |
 
 Sizes are decimal megabytes (10⁶ bytes), gzip level 9. The GLB was measured at generator version
-0.15.2, the JavaScript and the first paint on 2026-12-24.
+0.15.2, the initial JavaScript and the scene chunk on 2026-12-27, the effects chunk and
+the first paint on 2026-12-24.
 
 **Code splitting.** `App` loads `scene/Viewer` (three.js, R3F, drei and everything in `scene/`
 that uses them) with a dynamic import, so the page and its panels show, and work, before the 3D
@@ -243,10 +296,14 @@ scene, and an `alert` with a reload button if the code, the model or WebGL fails
 keep working. Nothing in `ui/`, `content/`, `domain/` or `app/` may import three.js, directly or
 through a scene module (the tonotopy colours are therefore in `content/tonotopyScale.ts`).
 
+**Manifests.** The generated manifests hold a note on the provenance of every parameter, which the
+app never shows. `content/manifests/` re-exports only the keys it uses, so the bundler drops the
+rest (about 9.7 kB gzipped); the tests read the full files (`src/test/manifests.ts`).
+
 **Gates in CI** (dev dependency: `@lhci/cli`, which runs Lighthouse several times and asserts on
 the median):
 
-- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 99.4 kB measured, 11 %
+- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 98.1 kB measured, 11 %
   headroom). `tools/perf/initial_payload.mjs` counts the scripts `index.html` loads or preloads
   and everything they import statically. A static import of three.js anywhere in the shell, or a
   preload of the scene chunk, breaks it.

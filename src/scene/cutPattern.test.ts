@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { COCHLEA_STRUCTURES, type CochleaStructureId } from '../content/cochleaStructures'
-import { cutPattern } from './cutPattern'
 
+const cutPattern = (id: CochleaStructureId) => COCHLEA_STRUCTURES[id].cutPattern
 const ids = Object.keys(COCHLEA_STRUCTURES) as CochleaStructureId[]
 
 describe('cut-face pattern', () => {

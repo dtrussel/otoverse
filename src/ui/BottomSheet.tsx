@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useExplorer } from '../app/explorerStore'
-import { COCHLEA_STRUCTURES } from '../content/cochleaStructures'
+import { partContent } from '../content/arrays'
 import { initialPanel, panelAfterSelection, togglePanel } from '../domain/bottomSheet'
 import type { SheetPanel } from '../domain/bottomSheet'
 import { ChevronIcon, InfoIcon, LayersIcon } from './icons'
@@ -56,13 +56,21 @@ function PanelButton({
  * content back to that button.
  */
 export function BottomSheet() {
-  const { selected, selections } = useExplorer()
+  const { selected, selections, array, arrayLoad } = useExplorer()
+  const part = selected && partContent(selected)
   const [open, setOpen] = useState(() => initialPanel(selected))
   // Choosing the selected structure again counts too: its details may have been closed since.
   const [last, setLast] = useState({ selected, selections })
   if (selected !== last.selected || selections !== last.selections) {
     setLast({ selected, selections })
     setOpen(panelAfterSelection(open, selected))
+  }
+  // The structure list says that the array failed to load, and offers to try again.
+  const failed = array !== null && arrayLoad === 'failed'
+  const [hadFailed, setHadFailed] = useState(false)
+  if (failed !== hadFailed) {
+    setHadFailed(failed)
+    if (failed) setOpen('structures')
   }
 
   // Escape also clears the selection (useKeyboardShortcuts), but not from within a slider.
@@ -110,18 +118,15 @@ export function BottomSheet() {
           panel="details"
           open={open === 'details'}
           onToggle={toggle('details')}
-          label={selected ? `Details: ${COCHLEA_STRUCTURES[selected].name}` : undefined}
+          label={part ? `Details: ${part.name}` : undefined}
           ref={(el) => {
             buttons.current.details = el
           }}
         >
-          {selected ? (
+          {part ? (
             <>
-              <span
-                className="size-2.5 shrink-0 rounded-full"
-                style={{ background: COCHLEA_STRUCTURES[selected].color }}
-              />
-              <span className="truncate">{COCHLEA_STRUCTURES[selected].name}</span>
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: part.color }} />
+              <span className="truncate">{part.name}</span>
             </>
           ) : (
             <>

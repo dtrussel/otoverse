@@ -22,6 +22,6 @@ The atlas should show either ear (#5). The generated model is a right ear
 
 - No second 6 MB download, generator run or set of generator tests, and the two sides cannot
   drift apart.
-- Code that takes a position from the manifest must pass it through `onSide` (`structureOnSide`,
+- Code that takes a position from the manifest must pass it through `onSide` (`placeOnSide`,
   `labelAnchor`, `sectionPlane`, `cameraPose`).
 - Differences between the ears of one person cannot be shown this way.
