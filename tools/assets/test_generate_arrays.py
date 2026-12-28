@@ -53,6 +53,17 @@ def distance_to_surface(point, triangles):
     return float(np.where(over, np.minimum(to_plane, edges), edges).min())
 
 
+def least_distance(points, triangles):
+    """From any of the points to the closest point of a triangle mesh (n x 3 x 3)."""
+    lo, hi = triangles.min(axis=1), triangles.max(axis=1)
+    least = distance_to_surface(points[0], triangles)
+    for p in points:
+        near = np.all((lo < p + least) & (hi > p - least), axis=1)
+        if near.any():
+            least = min(least, distance_to_surface(p, triangles[near]))
+    return least
+
+
 class ArrayFixture(unittest.TestCase):
     array_id: str
 
@@ -436,6 +447,14 @@ class PerimodiolarPlaceTest(PlaceChecks, PerimodiolarFixture):
         pos, tri = self.cochlea["modiolus"]
         away = [distance_to_surface(c, pos[tri]) for c in self.contacts()]
         self.assertAlmostEqual(float(np.mean(away)), 0.471, delta=0.035)
+
+    def test_keeps_the_documented_distance_to_what_it_lies_beside(self):
+        # The surface of the body and the contacts; docs/science/cochlea-model.md states these.
+        names = [self.manifest["meshName"], *(c["meshName"] for c in self.manifest["contacts"])]
+        points = np.vstack([self.mesh(name)[0] for name in names])
+        for name, mm in (("modiolus", 0.11), ("osseous-spiral-lamina", 0.01), ("basilar-membrane", 0.12)):
+            pos, tri = self.cochlea[name]
+            self.assertAlmostEqual(least_distance(points, pos[tri]), mm, delta=0.005, msg=name)
 
     def test_hugs_the_modiolus_from_the_basal_turn_on(self):
         s = model_spiral()

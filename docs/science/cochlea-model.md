@@ -113,8 +113,9 @@ read.
 | Reticular lamina slope (°)                     | 10   | 13.7  | 19.3  | 27.4  | 28.4  | 27.1  | sourced      | Top of the organ over the hair cells (Giese et al. 2024, Table 4)                           |
 | Organ of Corti width / height                  | 2.1  | 2.4   | 2.5   | 2.6   | 2.6   | 2.6   | sourced      | X-ray microscopy, one specimen (Jang et al. 2026, Table 2), at Greenwood positions          |
 
-The values marked _sourced_ were checked against the papers' abstracts or bibliographic records
-(see [references](./references.md)), not the full texts.
+The values marked _sourced_ were checked against the papers' full texts where these could be read, and
+otherwise against abstracts or papers citing them. [References](./references.md) records how each one was
+verified, and lists [what rests on less than the full text](./references.md#full-text-not-read).
 
 ## Geometric model
 
@@ -398,7 +399,7 @@ Against the source, and the model:
 | --------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------ |
 | Middle of a contact to the closest point of the drawn modiolus, mean of 22              | 0.50 mm (0.40–0.67)   | 0.471 mm from a contact to the closest point of the modiolar wall, precurved arrays (Davis 2016) |
 | The same contacts, radially to the scala's modiolar wall at its widest, mean            | 0.53 mm               | not measured this way                                                                            |
-| Array's surface to the drawn modiolus / osseous spiral lamina / basilar membrane, least | 0.13 / 0.03 / 0.14 mm | –                                                                                                |
+| Array's surface to the drawn modiolus / osseous spiral lamina / basilar membrane, least | 0.11 / 0.01 / 0.12 mm | –                                                                                                |
 | Length between the end contacts, along the array                                        | 14.67 mm              | none found                                                                                       |
 
 - At its published thickness the array cannot lie quite as near to the modiolus in the model as the
