@@ -29,6 +29,26 @@ async function placeOfContact(page: Page, n: number) {
   return { x: x + width / 2, y: y + height }
 }
 
+/** How many pixels round a contact with a tag have the amber of the contact singled out. */
+async function amberPixels(page: Page, n: number) {
+  const { x, y, width, height } = await settledBox(page, tag(page, n))
+  const [left, top] = [x + width / 2 - 20, y + height - 20]
+  const shot = await page.screenshot({ clip: { x: left, y: top, width: 40, height: 40 } })
+  return page.evaluate(async (png) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${png}`
+    await image.decode()
+    const canvas = new OffscreenCanvas(image.width, image.height)
+    const context = canvas.getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const { data } = context.getImageData(0, 0, image.width, image.height)
+    let amber = 0
+    // Tissue and bone are paler: their red lies closer to their blue.
+    for (let i = 0; i < data.length; i += 4) if (data[i]! - data[i + 2]! > 90) amber++
+    return amber
+  }, shot.toString('base64'))
+}
+
 async function openExplorer(page: Page, path = '/') {
   await page.goto(path)
   await expect(label(page, 'Modiolus')).toBeVisible()
@@ -282,3 +302,23 @@ test('ignores a contact the array does not have', async ({ page }) => {
   await expect(details(page)).toBeVisible()
   await expect(page).toHaveURL(/array=lateral-wall-array$/)
 })
+
+for (const side of ['right', 'left'] as const) {
+  test(`shows a selected contact through the bone in front of it on the ${side} ear, unless cut away`, async ({
+    page,
+  }) => {
+    test.slow()
+    const ear = side === 'left' ? '&side=left' : ''
+    const link = (section: string) =>
+      `/#v=1&sel=lateral-wall-array&labels=0${section}${ear}&array=lateral-wall-array&contact=9`
+    await page.goto(link(''))
+    await expect(tag(page, 9)).toBeVisible()
+    await closeSheet(page)
+    // Behind the modiolus from here.
+    await expect.poll(() => amberPixels(page, 9)).toBeGreaterThan(20)
+
+    await page.goto(link('&sec=1'))
+    await expect(tag(page, 9)).toContainText('Cut away by the section')
+    await expect.poll(() => amberPixels(page, 9)).toBe(0)
+  })
+}

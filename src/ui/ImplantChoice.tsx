@@ -7,10 +7,11 @@ import { ARRAY_IDS, ARRAYS } from '../content/arrays'
  * so these are buttons rather than radio buttons. Also says how loading its file goes.
  */
 export function ImplantChoice() {
-  const { array, arrayLoad } = useExplorer()
+  const { array, arrayLoad, sceneFailed } = useExplorer()
   const dispatch = useExplorerDispatch()
   const shown = useRef<HTMLButtonElement>(null)
-  const failed = array !== null && arrayLoad === 'failed'
+  // Without a scene there is nothing to load it into; the scene's own message says so.
+  const load = array === null || sceneFailed ? null : arrayLoad
 
   return (
     <div className="mb-1 border-b border-white/10 px-2 pt-1 pb-2">
@@ -40,11 +41,9 @@ export function ImplantChoice() {
       </div>
       {/* Always rendered: live regions must exist before their content changes. */}
       <p role="status" className="text-xs text-ink-300">
-        {array !== null && arrayLoad === 'loading' && (
-          <span className="block pt-1.5">Loading the array…</span>
-        )}
+        {load === 'loading' && <span className="block pt-1.5">Loading the array…</span>}
       </p>
-      {failed && (
+      {array !== null && load === 'failed' && (
         <div role="alert" className="mt-2 rounded-xl bg-white/5 p-3">
           <p className="text-xs leading-relaxed text-ink-300">
             The array could not be loaded. Check your connection; the cochlea keeps working.

@@ -5,13 +5,16 @@ content) ships as files that GitHub Pages can serve.
 
 ```
                  offline (Python)                         runtime (browser)
- ┌────────────────────────────────────┐     ┌──────────────────────────────────────────┐
- │ tools/assets/generate_cochlea.py   │     │ src/content   text, refs, views, manifest│
- │  + cochlea/ package (params, canal,│──┬─▶│ src/domain    pure logic (reducer, …)    │
- │  core, capsule…) → parametric mesh │  │  │ src/scene     R3F: model, labels, camera │
- └────────────────────────────────────┘  │  │ src/ui        panels, controls           │
-   public/models/cochlea.glb ◀───────────┤  │ src/app       composition + state        │
-   src/content/generated/*-manifest.json◀┘  └──────────────────────────────────────────┘
+ ┌────────────────────────────────────┐     ┌───────────────────────────────────────────┐
+ │ tools/assets/generate_cochlea.py   │     │ src/content   text, refs, views, manifests│
+ │ tools/assets/generate_arrays.py    │     │ src/domain    pure logic (reducer, …)     │
+ │  + cochlea/ package (params, canal,│──┬─▶│ src/scene     R3F: model, labels, camera  │
+ │  core, capsule, array…)            │  │  │ src/ui        panels, controls            │
+ │  → parametric meshes               │  │  │ src/app       composition + state         │
+ └────────────────────────────────────┘  │  └───────────────────────────────────────────┘
+   public/models/cochlea.glb ◀──────────┤
+   public/models/*-array.glb ◀──────────┤
+   src/content/generated/*-manifest.json◀┘
 ```
 
 ## Layers
@@ -93,13 +96,14 @@ Display.
   emphasis, outline and bottom sheet treat both alike. `chooseArray` also caps the opacity of
   what covers the scala tympani (`arrayAction` in `app/explorerStore.ts`). The scala and the
   spiral ligament go below 20 %, so the section leaves them open and shows the array running on
-  inside; the scala vestibuli and media stay at 20 % and keep their cut faces. An array names what
-  else covers it (`coveredBy` in its content): the perimodiolar one lies under the osseous spiral
-  lamina and the limbus, which go down to 50 %.
+  inside; the scala vestibuli and media stay at 20 % and keep their cut faces. The osseous spiral
+  lamina, the limbus and the stria vascularis go down to 50 %, the most an array shows through. Every
+  array gets the same, so the view does not depend on which one was chosen before.
 - **Loading.** `useArrayLoader` (`scene/modelScenes.ts`, called in `Viewer`) fetches the file when
   the state says `loading`, and dispatches `arrayLoad` with the outcome. It neither suspends nor
   throws, so the cochlea stays whatever happens. The panel (`ui/ImplantChoice.tsx`) reports a
-  failure and tries again by setting `loading`; on a phone the sheet turns to it.
+  failure and tries again by setting `loading`; on a phone the sheet turns to it. If the whole scene
+  cannot be shown (`sceneFailed`), only the scene's own message says so.
 - **Parts.** The scene draws `Part`s (`scene/parts.ts`): one mesh per structure, and for an array
   its body, its wires and each contact, all with the array's id. The body is see-through by itself
   (`Part.opacity`) and drawn after what is inside it. Clipping, caps, cut-face picking, shadows
@@ -107,14 +111,13 @@ Display.
   has its number, found by its mesh's name (`meshName` in the manifest).
 - **Drawing.** Up to eight layers of faint shells lie over an array seen from the apex and would
   veil it almost entirely. It is therefore drawn after them (`ARRAY_RENDER_ORDER`), as if they were
-  clear, while opaque structures still hide it. So do the dense translucent ones (above 50 %, the
-  stria vascularis): `scene/ArrayMask.tsx` draws their depth once more right before the array.
-  The structures themselves look the same with and without an array.
+  clear, while opaque structures still hide it. So do the dense translucent ones (above 50 %): `scene/ArrayMask.tsx` draws their depth once more right before the array.
+  The structures themselves look the same with and without an array. A contact singled out shows
+  faintly through whatever hides it (`scene/HiddenContact.tsx`), unless the section cut it away.
 - **Picking.** A contact is picked through its array's clear silicone. An array is thin and lies inside shells, so it is picked through those up to 50 %
   opacity (`scene/visibleHit.ts`), which can otherwise be picked themselves.
 
-Adding an array: the generator (`tools/assets/cochlea/array.py`) and its compress step in the
-`assets` script, its manifest in `content/manifests/` and `content/manifest.ts`, its id and an entry in
+Adding an array: the generator (`tools/assets/cochlea/array.py`), its manifest in `content/manifests/` and `content/manifest.ts`, its id and an entry in
 `content/arrays.ts`, and `npm run assets && npm run check`.
 
 ## Coordinates
@@ -274,7 +277,7 @@ first render ≤ 3 s on broadband.
 | `lateral-wall-array.glb`    | 0.83 MB raw, 0.54 MB gzipped (meshopt) | fetched when chosen (`implant.spec.ts`) |
 | `perimodiolar-array.glb`    | 0.47 MB raw, 0.27 MB gzipped (meshopt) | fetched when chosen                     |
 | Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)     |
-| Initial JS                  | 0.307 MB raw, 0.097 MB gzipped         | `npm run perf:payload`, enforced in CI  |
+| Initial JS                  | 0.311 MB raw, 0.098 MB gzipped         | `npm run perf:payload`, enforced in CI  |
 | Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build        |
 | Scene chunk (lazy)          | 1.126 MB raw, 0.300 MB gzipped         | `npm run build`                         |
 | Effects chunk (lazy)        | 0.400 MB raw, 0.188 MB gzipped         | `npm run build`                         |
@@ -300,7 +303,7 @@ rest (about 9.7 kB gzipped); the tests read the full files (`src/test/manifests.
 **Gates in CI** (dev dependency: `@lhci/cli`, which runs Lighthouse several times and asserts on
 the median):
 
-- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 96.8 kB measured, 12 %
+- **Initial JS ≤ 110 kB gzipped** (`npm run perf:payload` after a build; 98.1 kB measured, 11 %
   headroom). `tools/perf/initial_payload.mjs` counts the scripts `index.html` loads or preloads
   and everything they import statically. A static import of three.js anywhere in the shell, or a
   preload of the scene chunk, breaks it.

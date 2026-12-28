@@ -2,14 +2,18 @@ import {
   Component,
   Suspense,
   useCallback,
+  useEffect,
   useState,
   type ComponentType,
   type ReactNode,
 } from 'react'
 import type { Insets, Layout } from '../domain/layout'
 import type { SceneProps } from '../scene/sceneProps'
+import { useExplorerDispatch } from './explorerStore'
 
 function SceneError({ insets }: { insets: Insets | null }) {
+  const dispatch = useExplorerDispatch()
+  useEffect(() => dispatch({ type: 'sceneFailed' }), [dispatch])
   return (
     // Above the panels: on a narrow screen they could cover the button.
     <div

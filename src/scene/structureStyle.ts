@@ -31,7 +31,7 @@ export const hasCutFace = (d: StructureDisplay, { solidCutFace }: { solidCutFace
   isDrawn(d) && (solidCutFace === true || isProminent(d))
 
 /** Up to this opacity, a shell shows an array behind it. */
-const SEE_THROUGH_OPACITY = 0.5
+export const SEE_THROUGH_OPACITY = 0.5
 
 /**
  * Whether a structure hides an array that lies behind it. Several faint shells in front of each

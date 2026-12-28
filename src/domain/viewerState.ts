@@ -36,6 +36,8 @@ export interface ViewerState<Id extends string = string, ArrayId extends string 
   array: ArrayId | null
   /** Says nothing while no array is shown. */
   arrayLoad: ArrayLoad
+  /** The 3D scene could not be shown: nothing loads an array then. Lasts until a reload. */
+  sceneFailed: boolean
   showLabels: boolean
   showTonotopy: boolean
   /** Clips the model with the mid-modiolar plane (the classic cross-section). */
@@ -71,6 +73,7 @@ export type ViewerAction<Id extends string = string, ArrayId extends string = ne
   | { type: 'chooseArray'; array: ArrayId | null; reveal?: Reveal<Id> }
   /** How loading an array went; ignored when another one is shown by then. */
   | { type: 'arrayLoad'; array: ArrayId; status: ArrayLoad }
+  | { type: 'sceneFailed' }
   /** `view` is requested when the section turns on, to frame the cut face. */
   | { type: 'toggleSection'; view?: ViewId }
   | { type: 'setSide'; side: EarSide }
@@ -95,6 +98,7 @@ export function createViewerState<Id extends string, ArrayId extends string = ne
     arrays,
     array: null,
     arrayLoad: 'loading',
+    sceneFailed: false,
     showLabels: true,
     showTonotopy: false,
     showSection: false,
@@ -232,6 +236,8 @@ export function viewerReducer<Id extends string, ArrayId extends string = never>
     }
     case 'arrayLoad':
       return action.array === state.array ? { ...state, arrayLoad: action.status } : state
+    case 'sceneFailed':
+      return { ...state, sceneFailed: true }
     case 'toggleSection': {
       const showSection = !state.showSection
       if (!showSection || !action.view) return { ...state, showSection }
