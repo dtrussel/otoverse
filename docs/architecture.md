@@ -86,7 +86,7 @@ Display.
   measured is said by each array itself (`angles` in its content). `contact` and `hoveredContact`
   in the state are numbers, 1 being the deepest, and mean something only beside the array in
   `selected` and `hovered`: selecting anything else clears the contact. The scene draws a contact
-  singled out in white, with its values beside it (`scene/ContactTags.tsx`); one that the section
+  singled out in amber, with its values beside it (`scene/ContactTags.tsx`); one that the section
   cut away keeps its tag, marked as such.
 - **State.** `array` is the one shown, `arrayLoad` how its file is doing (`loading`, `ready`,
   `failed`). `selected` and `hovered` hold a structure's id or the array's (`PartId`), so details,
@@ -101,7 +101,8 @@ Display.
   throws, so the cochlea stays whatever happens. The panel (`ui/ImplantChoice.tsx`) reports a
   failure and tries again by setting `loading`; on a phone the sheet turns to it.
 - **Parts.** The scene draws `Part`s (`scene/parts.ts`): one mesh per structure, and for an array
-  its body and each contact, all with the array's id. Clipping, caps, cut-face picking, shadows
+  its body, its wires and each contact, all with the array's id. The body is see-through by itself
+  (`Part.opacity`) and drawn after what is inside it. Clipping, caps, cut-face picking, shadows
   and mirroring run over the parts, so they need no code of their own for arrays. A contact's part
   has its number, found by its mesh's name (`meshName` in the manifest).
 - **Drawing.** Up to eight layers of faint shells lie over an array seen from the apex and would
@@ -109,7 +110,7 @@ Display.
   clear, while opaque structures still hide it. So do the dense translucent ones (above 50 %, the
   stria vascularis): `scene/ArrayMask.tsx` draws their depth once more right before the array.
   The structures themselves look the same with and without an array.
-- **Picking.** An array is thin and lies inside shells, so it is picked through those up to 50 %
+- **Picking.** A contact is picked through its array's clear silicone. An array is thin and lies inside shells, so it is picked through those up to 50 %
   opacity (`scene/visibleHit.ts`), which can otherwise be picked themselves.
 
 Adding an array: the generator (`tools/assets/cochlea/array.py`) and its compress step in the
@@ -270,8 +271,8 @@ first render ≤ 3 s on broadband.
 | Measure                     | Value (2026-12-24)                     | How                                     |
 | --------------------------- | -------------------------------------- | --------------------------------------- |
 | `cochlea.glb`               | 6.09 MB raw, 3.94 MB gzipped (meshopt) | `test_compress_glb.py`, enforced in CI  |
-| `lateral-wall-array.glb`    | 0.41 MB raw, 0.24 MB gzipped (meshopt) | fetched when chosen (`implant.spec.ts`) |
-| `perimodiolar-array.glb`    | 0.42 MB raw, 0.23 MB gzipped (meshopt) | fetched when chosen                     |
+| `lateral-wall-array.glb`    | 0.83 MB raw, 0.54 MB gzipped (meshopt) | fetched when chosen (`implant.spec.ts`) |
+| `perimodiolar-array.glb`    | 0.47 MB raw, 0.27 MB gzipped (meshopt) | fetched when chosen                     |
 | Before compression          | 12.26 MB raw, 6.32 MB gzipped          | generator output (manifest `asset`)     |
 | Initial JS                  | 0.307 MB raw, 0.097 MB gzipped         | `npm run perf:payload`, enforced in CI  |
 | Before code-splitting       | 1.456 MB raw, 0.404 MB gzipped         | same script on the earlier build        |

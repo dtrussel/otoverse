@@ -44,6 +44,8 @@ export interface ManifestContact {
   position: Vec3
   /** Where it lies along the basilar membrane, from the base (`frequencyFromBase`). */
   basilarMembraneFraction: number
+  /** Middle of its plate, or of the one facing the modiolus if it is a pair. */
+  platePosition: Vec3
 }
 
 /** An electrode array: an asset of its own, in the cochlea's frame. */

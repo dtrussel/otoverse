@@ -58,14 +58,16 @@ entry in `docs/science/references.md`, and a research note records the full tabl
 | Mean distance from contact to modiolus: 0.47 mm (precurved), 1.15 mm (straight), 137 ears                                   | Davis et al. 2016 (PMID 26649603, PMC4675044)                | abstract  | Perimodiolar course; plausibility check of the other   |
 | Active lengths of 23.1–26.4 mm for FLEX28 and STANDARD arrays                                                               | Berg et al. 2021 (PMID 33940865, PMC8062138)                 | abstract  | Plausibility check of the lateral-wall array's length  |
 
-**Not found, so `illustrative`:** the thickness and taper of either array, the size of the
-contacts, the angles of the other 21 perimodiolar contacts, the height of the arrays in the scala
+**Changed on 2026-12-28**, at the owner's wish: the arrays look like real ones, with sourced cross-sections, single, paired
+and half-band contacts, wires, clear silicone and platinum. The sources are in the
+[research note](../science/research/electrode-arrays.md#shape). Where this spec says otherwise, that holds.
+
+**Not found, so `illustrative`:** the angles of the other 21 perimodiolar contacts, the height of the arrays in the scala
 tympani, and the lead.
 
 **Limits to state in the documentation.** The angles are means over ears of different sizes, so no
 single ear has them all. The studies define 0° on images of patients, close to but not identical
-with our round window centre. The two perimodiolar facts come from different devices (22 contacts
-from a slim one, 381° from Contour Advance), so the array is a composite.
+with our round window centre. The perimodiolar count and depth are of one device (Rau 2015, Landsberger 2015).
 
 **Checked against the model.** Between 21° and 558°, a line 0.5 mm inside the lateral wall is
 23.7 mm long. The model's place frequencies lie within about 7 % of those Canfarotta et al. derive

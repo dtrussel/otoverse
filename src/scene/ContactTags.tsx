@@ -24,7 +24,7 @@ export function ContactTags() {
   return [...new Set([contact, pointed])].map((number) => {
     const shown = number === null ? undefined : arrayContact(array, number)
     if (!shown) return null
-    const position = onSide(shown.position, side)
+    const position = onSide(shown.platePosition, side)
     const cutAway = showSection && !isKeptBySection(position, side)
     const { angle, frequency } = contactValues(shown)
     return (

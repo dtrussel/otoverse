@@ -390,6 +390,27 @@ export const REFERENCES = {
     url: 'https://doi.org/10.1097/AUD.0000000000001528',
     verified: 'values-from-full-text',
   },
+  dhanasingh2021: {
+    id: 'dhanasingh2021',
+    citation:
+      'Dhanasingh A. The rationale for FLEX (cochlear implant) electrode with varying array lengths. World J Otorhinolaryngol Head Neck Surg. 2021;7(1):45–53.',
+    url: 'https://doi.org/10.1016/j.wjorl.2019.12.003',
+    verified: 'values-from-full-text',
+  },
+  sanderson2018: {
+    id: 'sanderson2018',
+    citation:
+      'Sanderson AP, Rogers ETF, Verschuur CA, Newman TA. Exploiting routine clinical measures to inform strategies for better hearing performance in cochlear implant users. Front Neurosci. 2018;12:1048.',
+    url: 'https://doi.org/10.3389/fnins.2018.01048',
+    verified: 'values-from-full-text',
+  },
+  rau2015: {
+    id: 'rau2015',
+    citation:
+      'Rau TS, Lenarz T, Majdani O. Individual optimization of the insertion of a preformed cochlear implant electrode array. Int J Otolaryngol. 2015;2015:724703.',
+    url: 'https://doi.org/10.1155/2015/724703',
+    verified: 'values-from-full-text',
+  },
 } satisfies Record<string, Reference>
 
 export type ReferenceId = keyof typeof REFERENCES

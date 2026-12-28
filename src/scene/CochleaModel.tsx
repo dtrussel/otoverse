@@ -73,16 +73,17 @@ export function CochleaModel({ side }: { side: EarSide }) {
       const { id, mesh, material, look } = part
       const d = displayOf(display, id)
       mesh.visible = isDrawn(d)
-      const translucent = d.opacity < 0.999
-      // Not see-through itself, but drawn with the transparent parts: after the shells.
+      const opacity = d.opacity * part.opacity
+      const translucent = opacity < 0.999
+      // An array is drawn with the transparent parts: after the shells.
       const transparent = translucent || isArrayId(id)
       if (material.transparent !== transparent) material.needsUpdate = true
       material.transparent = transparent
-      material.opacity = d.opacity
+      material.opacity = opacity
       material.depthWrite = !translucent
       // Self-shadowing on translucent shells causes acne; only opaque parts receive.
       mesh.receiveShadow = !translucent
-      mesh.castShadow = d.opacity > 0.5
+      mesh.castShadow = opacity > 0.5
       const tonotopic = showTonotopy && look.tonotopic === true
       if (material.vertexColors !== tonotopic) material.needsUpdate = true
       material.vertexColors = tonotopic
@@ -142,7 +143,14 @@ export function CochleaModel({ side }: { side: EarSide }) {
         const part = parts.find((p) => p.mesh === hit.object)
         if (!part || (showSection && !isKeptBySection(hit.point.toArray(), side))) return []
         const { id, contact } = part
-        return { id, contact, hit, display: displayOf(display, id), array: isArrayId(id) }
+        return {
+          id,
+          contact,
+          hit,
+          distance: hit.distance,
+          display: displayOf(display, id),
+          array: isArrayId(id),
+        }
       }),
     )
     if (!showSection) return nearest

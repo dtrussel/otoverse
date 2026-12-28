@@ -2,17 +2,17 @@
 
 Date: 2026-12-27. Purpose: the geometry of the two generic cochlear implant electrode arrays
 ([spec](../../specs/electrode-arrays.md), #11). Conventions follow [references.md](../references.md).
-The lateral-wall array uses the sources below since #41, the perimodiolar one since #44.
+The lateral-wall array uses the sources below since #41, the perimodiolar one since #44. Size, contacts and wires
+were added on 2026-12-28, at the owner's wish for arrays that look like real ones.
 
 ## Summary
 
 - **Lateral-wall array.** The mean angle of each of 12 contacts is published for 48 ears, and the
   array's distance from the lateral wall at 90° and 360°. Both are `sourced`.
-- **Perimodiolar array.** Published: the angle of its deepest contact, the number of contacts and
-  the mean distance from contact to modiolus. We take the first two from different devices, so the
-  array is a composite. (One study does give both ends of one 22-contact device, see below.)
-- **Not found**, so `illustrative`: thickness and taper of either array, the size of the contacts,
-  the angles of the perimodiolar contacts between the end ones, the arrays' height in the scala tympani, and the
+- **Perimodiolar array.** Published: the angle of its deepest contact, and for the same device the number
+  and shape of the contacts and its diameter; and the mean distance from contact to modiolus of
+  precurved arrays.
+- **Not found**, so `illustrative`: the length of the perimodiolar contacts, the angles of the perimodiolar contacts between the end ones, the arrays' height in the scala tympani, and the
   lead.
 - **Access.** PubMed, PMC and Crossref only; publishers' and manufacturers' sites were not reachable.
 
@@ -87,8 +87,8 @@ Found in #44 in the full text of Walia et al. 2024: 50 ears with one slim perimo
 | Most basal  | 22.9°  | 14.4° | 3–49°    |
 
 The spec was agreed on the abstract, which has only the 22 contacts, and settles on 381° for the deepest one.
-The model keeps that. With these values both ends could be `sourced` from one device, and the array
-would no longer be a composite: a decision for the owner.
+The model keeps that: Rau et al. 2015 give the shape of the device it was measured with, also with 22
+contacts, so number, shape and depth are of one device. Walia's array is a slimmer one.
 
 ## Place in the scala tympani
 
@@ -119,6 +119,21 @@ The paper's own means per manufacturer, 0.511 mm (1349 contacts) and 0.601 mm, d
 | A slim perimodiolar array | 22 contacts                                                                  | Walia et al. 2024  | full text |
 | Room                      | A 0.4 mm array fits the smallest of 35 scalae tympani up to 720°             | Micuda et al. 2024 | abstract  |
 
+## Shape
+
+| Fact                                                                                            | Value                                                                                                   | Source                   | Read as                                       |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------- |
+| 28 mm lateral-wall array, width × height at 1.2 / 7.5 / 11.7 / 16.1 / 22.2 / 28 mm from the tip | 0.49 × 0.36, 0.56 × 0.41, 0.60 × 0.54, 0.66 × 0.69, 0.74 × 0.76, 0.8 × 0.8 mm                           | Dhanasingh 2021, Fig. 4B | full text; the distances read off the drawing |
+| Its contacts                                                                                    | 12: the 5 apical ones single, the 7 basal ones paired on opposite sides (19 plates); oval               | Dhanasingh 2021          | full text                                     |
+| Its section near the tip                                                                        | rounded on the side of the contacts, flat on the other                                                  | Dhanasingh 2021, Fig. 4B | full text                                     |
+| Its wires                                                                                       | wavy, on drawings and X-rays                                                                            | Dhanasingh 2021          | full text                                     |
+| Effective surface of an electrode, same maker                                                   | 0.13–0.14 mm²                                                                                           | Sanderson et al. 2018    | full text                                     |
+| Contour Advance                                                                                 | 22 half-banded platinum contacts, each with a 25 µm platinum wire; 0.8 mm tapering to 0.5 mm at the tip | Rau et al. 2015          | full text                                     |
+
+An oval of 0.55 × 0.32 mm has 0.138 mm²: that is how the drawn plates get their size. The author of
+Dhanasingh 2021 works for the maker of the array. Its licence (CC BY-NC-ND) allows no adaptations, so no figure is copied or
+traced; only the stated sizes and arrangement are used. Manufacturers' own pages were not reachable.
+
 ## What the model makes of it
 
 The comparison of the drawn arrays with these values is in
@@ -139,5 +154,8 @@ Canfarotta's table, which follow another map (that of the spiral ganglion).
 | micuda2024      | Micuda A, Li H, Rask-Andersen H, Ladak HM, Agrawal SK. Laryngoscope 2024;134(6):2889–2897. doi:10.1002/lary.31263. PMID 38189807                                                |
 | landsberger2015 | Landsberger DM, Svrakic M, Roland JT Jr, Svirsky M. Ear Hear 2015;36(5):e207–e213. doi:10.1097/AUD.0000000000000163. PMID 25860624, PMC4549170                                  |
 | walia2024       | Walia A, Shew MA, Varghese J, Lefler SM, Bhat A, Ortmann AJ, Herzog JA, Buchman CA. Ear Hear 2024;45(6):1406–1417. doi:10.1097/AUD.0000000000001528. PMID 38880958, PMC11493529 |
+| dhanasingh2021  | Dhanasingh A. World J Otorhinolaryngol Head Neck Surg 2021;7(1):45–53. doi:10.1016/j.wjorl.2019.12.003. PMID 33474544, PMC7801259                                               |
+| sanderson2018   | Sanderson AP, Rogers ETF, Verschuur CA, Newman TA. Front Neurosci 2018;12:1048. doi:10.3389/fnins.2018.01048. PMID 30697145, PMC6340939                                         |
+| rau2015         | Rau TS, Lenarz T, Majdani O. Int J Otolaryngol 2015;2015:724703. doi:10.1155/2015/724703. PMID 26448764, PMC4581552                                                             |
 
 The other studies in Landsberger's table were read there only, not in their own papers.

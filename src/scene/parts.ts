@@ -21,7 +21,7 @@ import { tonotopicColors } from './tonotopy'
 
 /**
  * A mesh of the scene, and what it belongs to. A structure is one part; an array is several of
- * the same id, its body and each contact.
+ * the same id: its body, the wires in it and each contact.
  */
 export interface Part {
   id: PartId
@@ -30,6 +30,8 @@ export interface Part {
   mesh: Mesh
   material: MeshPhysicalMaterial
   look: PartLook
+  /** Of the material itself, on top of the opacity set for the structure. */
+  opacity: number
 }
 
 /** Draw order: inner, opaque structures first, translucent shells last. */
@@ -54,6 +56,14 @@ const RENDER_ORDER: Record<CochleaStructureId, number> = {
 /** After the see-through shells around it, which would veil it (`hidesArray`, ArrayMask). */
 export const ARRAY_RENDER_ORDER = 8
 
+/** The mesh of an array's wires (WIRES in tools/assets/cochlea/array.py). */
+const WIRES = 'wires'
+/** Darker than the contacts, so the thin lines show against pale bone. */
+const WIRE_COLOR = '#69717d'
+
+/** The silicone of an array: clear, so the wires and the contacts on its far side show. */
+const SILICONE_OPACITY = 0.65
+
 /**
  * Shells that enclose other structures draw their front faces only: the walls of their
  * cavities face the camera behind what they hold, instead of adding a second veil in front.
@@ -69,7 +79,8 @@ function part(
     renderOrder,
     contact = null,
     enclosing = false,
-  }: { renderOrder: number; contact?: number | null; enclosing?: boolean },
+    opacity = 1,
+  }: { renderOrder: number; contact?: number | null; enclosing?: boolean; opacity?: number },
 ): Part {
   const material = new MeshPhysicalMaterial({
     color: look.color,
@@ -80,7 +91,7 @@ function part(
   mesh.renderOrder = renderOrder
   mesh.castShadow = true
   mesh.receiveShadow = true
-  return { id, contact, mesh, material, look }
+  return { id, contact, mesh, material, look, opacity }
 }
 
 /** Gives the meshes of the cochlea their materials. */
@@ -103,10 +114,17 @@ export function arrayParts(id: ArrayId, scene: Object3D): Part[] {
   const { contacts } = arrayManifest(id)
   return meshesIn(scene).map((mesh) => {
     const contact = contacts.find((c) => c.meshName === mesh.name)?.number ?? null
-    const look: PartLook =
-      contact !== null
-        ? { color: CONTACT_COLOR, tissue: 'metal', cutPattern: PLAIN }
-        : { color: ARRAYS[id].color, tissue: 'silicone', cutPattern: PLAIN }
-    return part(id, mesh, look, { renderOrder: ARRAY_RENDER_ORDER, contact })
+    if (contact !== null || mesh.name === WIRES) {
+      const look: PartLook = {
+        color: contact === null ? WIRE_COLOR : CONTACT_COLOR,
+        tissue: 'metal',
+        cutPattern: PLAIN,
+      }
+      return part(id, mesh, look, { renderOrder: ARRAY_RENDER_ORDER, contact })
+    }
+    const look: PartLook = { color: ARRAYS[id].color, tissue: 'silicone', cutPattern: PLAIN }
+    // After what is inside it, and one wall only: two would be twice as dense.
+    const renderOrder = ARRAY_RENDER_ORDER + 1
+    return part(id, mesh, look, { renderOrder, enclosing: true, opacity: SILICONE_OPACITY })
   })
 }

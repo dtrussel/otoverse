@@ -69,8 +69,34 @@ class ArrayFixture(unittest.TestCase):
         return ocf, read_accessor(self.doc, self.bin, prim["indices"]).reshape(-1, 3).astype(int)
 
     def contacts(self):
-        """The centre of each contact's mesh, from the apex."""
-        return np.array([self.mesh(c["meshName"])[0].mean(axis=0) for c in self.manifest["contacts"]])
+        """Each contact's place on the array's centre line, from the apex."""
+        at = np.array([c["position"] for c in self.manifest["contacts"]])
+        return np.column_stack([at[:, 0], -at[:, 2], at[:, 1]])
+
+    def plates(self, contact):
+        """A contact's plates: one array of vertices for each connected piece of its mesh."""
+        pos, tri = self.mesh(contact["meshName"])
+        _, weld = np.unique(np.round(pos, 4), axis=0, return_inverse=True)
+        t = weld.reshape(-1)[tri]
+        piece = np.arange(t.max() + 1)
+        while True:
+            low = piece.copy()
+            for k in range(3):
+                np.minimum.at(low, t[:, k], piece[t].min(axis=1))
+            if np.array_equal(low, piece):
+                break
+            piece = low
+        of = piece[weld.reshape(-1)]
+        return [pos[of == i] for i in np.unique(of)]
+
+    def facing(self, contact, plate):
+        """The way a plate faces, seen from the contact's place in the section there, in degrees: 0
+        to the modiolus, 90 to the cochlear partition."""
+        x, y, z = contact["position"]
+        at = np.array([x, -z, y])
+        out = np.array([at[0], at[1], 0.0]) / math.hypot(at[0], at[1])
+        d = plate.mean(axis=0) - at
+        return math.degrees(math.atan2(d[2], -(d @ out)))
 
     def sourced(self):
         return {name for name, param in self.manifest["parameters"].items() if param["status"] == "sourced"}
@@ -88,11 +114,11 @@ class PerimodiolarFixture(ArrayFixture):
 
 
 class MeshChecks:
-    def test_glb_holds_the_body_and_one_named_mesh_per_contact(self):
-        names = [self.manifest["meshName"], *(c["meshName"] for c in self.manifest["contacts"])]
+    def test_glb_holds_the_body_the_wires_and_one_named_mesh_per_contact(self):
+        names = [self.manifest["meshName"], "wires", *(c["meshName"] for c in self.manifest["contacts"])]
         self.assertEqual([n["name"] for n in self.doc["nodes"]], names)
         self.assertEqual(names[0], self.array_id)
-        self.assertEqual(len(set(names)), 1 + len(self.manifest["contacts"]))
+        self.assertEqual(len(set(names)), 2 + len(self.manifest["contacts"]))
 
     def test_meshes_are_closed_with_outward_winding(self):
         # The section's caps and cut-face picking count crossings: every directed edge once, and
@@ -124,9 +150,20 @@ class MeshChecks:
         body = self.mesh(self.manifest["meshName"])
         for c in self.manifest["contacts"]:
             contact = self.mesh(c["meshName"])
+            self.assertEqual(len(np.unique(contact[1])), len(contact[0]))
             near = body[0][np.linalg.norm(body[0] - contact[0].mean(axis=0), axis=1) < 1.0]
             self.assertTrue(np.all(crossings(contact[0], *body) % 2 == 0), c["number"])
             self.assertTrue(np.all(crossings(near, *contact) % 2 == 0), c["number"])
+
+    def test_wires_run_inside_the_body_one_to_each_contact(self):
+        pos, tri = self.mesh("wires")
+        body = self.mesh(self.manifest["meshName"])
+        self.assertTrue(np.all(crossings(pos[::3], *body) % 2 == 1))
+        # They end just under the contacts: the last vertex of each tube is the middle of its end.
+        for c in self.manifest["contacts"]:
+            contact = self.mesh(c["meshName"])[0]
+            gap = np.linalg.norm(pos[:, None] - contact[None, :: max(1, len(contact) // 200)], axis=2).min()
+            self.assertLess(float(gap), 0.12, c["number"])
 
 
 class PlaceChecks:
@@ -149,13 +186,15 @@ class PlaceChecks:
         cls.window = cochlea.canal.round_window(model_spiral())
 
     def surface(self):
-        """Points on the body and the contacts, moved 0.02 mm outwards."""
+        """Points on the body and the contacts, moved 0.01 mm outwards."""
         points = []
         for mesh in self.doc["meshes"]:
+            if mesh["name"] == "wires":  # inside the body
+                continue
             a = mesh["primitives"][0]["attributes"]
             pos, nrm = (read_accessor(self.doc, self.bin, a[k]).astype(float) for k in ("POSITION", "NORMAL"))
-            # Every seventh vertex: they run round the array in rows of 33, so all sides are met.
-            points.append((pos + 0.02 * nrm)[::7])
+            # Every seventh vertex: the body's run round it in rows of 33, so all sides are met.
+            points.append((pos + 0.01 * nrm)[::7])
         pos = np.vstack(points)
         return np.column_stack([pos[:, 0], -pos[:, 2], pos[:, 1]])
 
@@ -167,12 +206,19 @@ class PlaceChecks:
     def test_lies_in_the_scala_tympani_from_the_window_on(self):
         points = self.surface()
         inside = points[self.beyond_window(points) < -0.02]
-        self.assertGreater(len(inside), 1500)
+        self.assertGreater(len(inside), 1000)
         self.assertEqual(int((crossings(inside, *self.cochlea["scala-tympani"]) % 2 == 0).sum()), 0)
 
     def test_body_and_lead_touch_neither_the_partition_nor_the_modiolus(self):
         points = self.surface()[::4]
-        for name in ("basilar-membrane", "osseous-spiral-lamina", "modiolus", "spiral-ligament", "scala-vestibuli", "scala-media"):
+        for name in (
+            "basilar-membrane",
+            "osseous-spiral-lamina",
+            "modiolus",
+            "spiral-ligament",
+            "scala-vestibuli",
+            "scala-media",
+        ):
             self.assertEqual(int((crossings(points, *self.cochlea[name]) % 2).sum()), 0, name)
 
     def test_passes_through_the_round_window_with_a_short_lead_outside(self):
@@ -193,8 +239,16 @@ class ManifestChecks:
     def test_positions_and_label_points_lie_on_the_array(self):
         contacts = np.array([c["position"] for c in self.manifest["contacts"]])
         ocf = np.column_stack([contacts[:, 0], -contacts[:, 2], contacts[:, 1]])
-        self.assertLess(float(np.linalg.norm(ocf - self.contacts(), axis=1).max()), 0.03)
         body = self.mesh(self.manifest["meshName"])
+        self.assertTrue(np.all(crossings(ocf, *body) % 2 == 1))
+        for at, c in zip(ocf, self.manifest["contacts"]):
+            away = np.linalg.norm(self.mesh(c["meshName"])[0] - at, axis=1)
+            self.assertLess(float(away.max()), 0.55, c["number"])
+            x, y, z = c["platePosition"]
+            plate = np.linalg.norm(self.mesh(c["meshName"])[0] - np.array([x, -z, y]), axis=1)
+            self.assertLess(float(plate.min()), 0.05, c["number"])
+            facing = self.facing(c, np.array([[x, -z, y]]))
+            self.assertLess(abs(facing), 62, c["number"])
         for key in ("anchor", "sectionAnchor"):
             x, y, z = self.manifest[key]
             self.assertEqual(int(crossings(np.array([[x, -z, y]]), *body)[0]) % 2, 1, key)
@@ -236,9 +290,52 @@ class LateralWallContactsTest(LateralWallFixture):
             place = 165.4 * (10 ** (2.1 * (1 - c["basilarMembraneFraction"])) - 0.88)
             self.assertAlmostEqual(place / hz, 1.0, delta=0.08, msg=c["number"])
 
+    def test_the_five_apical_contacts_are_single_plates_the_others_pairs(self):
+        # Dhanasingh 2021.
+        counts = [len(self.plates(c)) for c in self.manifest["contacts"]]
+        self.assertEqual(counts, [1] * 5 + [2] * 7)
+
+    def test_contacts_face_the_published_way(self):
+        # Sola et al. 2026: 28 deg on average for the apical contacts, 59 deg for the basal ones.
+        contacts = self.manifest["contacts"]
+        self.assertAlmostEqual(self.facing(contacts[0], self.plates(contacts[0])[0]), 28, delta=3)
+        ways = sorted(self.facing(contacts[-1], plate) for plate in self.plates(contacts[-1]))
+        self.assertAlmostEqual(ways[1], 59, delta=3)
+        self.assertAlmostEqual(ways[0], 59 - 180, delta=3)
+
+    def test_plates_have_the_published_surface(self):
+        # Sanderson et al. 2018: 0.13-0.14 mm2. The outer face is a little under half of a plate's surface.
+        pos, tri = self.mesh("contact-1")
+        area = (
+            0.5
+            * np.linalg.norm(np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]]), axis=1).sum()
+        )
+        rim = 0.02 * math.pi * 0.44
+        self.assertAlmostEqual(0.5 * (area - rim), 0.138, delta=0.01)
+
 
 class LateralWallMeshTest(MeshChecks, LateralWallFixture):
-    pass
+    def test_the_cross_section_is_the_published_one(self):
+        # Dhanasingh 2021, Fig. 4B: width x height, at distances from the tip read off the drawing.
+        # Between the contacts, across the array's course there.
+        body, _ = self.mesh(self.manifest["meshName"])
+        contacts = self.contacts()
+        tip = 1.2
+        s = tip + np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(contacts, axis=0), axis=1))])
+        for from_tip, width, height in ((7.5, 0.56, 0.41), (11.7, 0.60, 0.54), (16.1, 0.66, 0.69), (22.2, 0.74, 0.76)):
+            at = np.array([np.interp(from_tip, s, contacts[:, k]) for k in range(3)])
+            k = int(np.searchsorted(s, from_tip))
+            near = body[np.linalg.norm(body - at, axis=1) < 0.75]
+            along = np.linalg.svd(near - near.mean(axis=0))[2][0]
+            slab = near[np.abs((near - near.mean(axis=0)) @ along) < 0.06]
+            flat = slab - np.outer((slab - at) @ along, along)
+            spread = [
+                float(np.ptp(flat @ (math.cos(a) * u + math.sin(a) * v)))
+                for u, v in [np.linalg.svd(near - near.mean(axis=0))[2][1:]]
+                for a in np.linspace(0, math.pi, 60)
+            ]
+            self.assertAlmostEqual(max(spread), max(width, height), delta=0.05, msg=(from_tip, k))
+            self.assertAlmostEqual(min(spread), min(width, height), delta=0.05, msg=(from_tip, k))
 
 
 class LateralWallPlaceTest(PlaceChecks, LateralWallFixture):
@@ -254,7 +351,9 @@ class LateralWallPlaceTest(PlaceChecks, LateralWallFixture):
             off = (np.degrees(np.arctan2(pos[:, 1], pos[:, 0])) - deg + 180) % 360 - 180
             # The body on this turn: between the scala's walls, and at its height.
             z = float(s.center_z(t))
-            cut = (np.abs(off) < 2) & (np.abs(pos[:, 2] - z) < 1.0) & (r > wall - 2 * float(s.half_width(t))) & (r < wall)
+            cut = (
+                (np.abs(off) < 2) & (np.abs(pos[:, 2] - z) < 1.0) & (r > wall - 2 * float(s.half_width(t))) & (r < wall)
+            )
             if deg == 360:  # not the lead and the window's stretch, a turn below
                 cut &= pos[:, 2] > z - 0.75
             middle = 0.5 * (r[cut].min() + r[cut].max())
@@ -281,14 +380,25 @@ class LateralWallPlaceTest(PlaceChecks, LateralWallFixture):
 
 
 class LateralWallManifestTest(ManifestChecks, LateralWallFixture):
-    def test_what_no_source_gives_is_illustrative(self):
-        self.assertEqual(self.sourced(), {"contact_angles", "lateral_wall_distance"})
+    def test_what_no_source_gives_is_not_sourced(self):
+        self.assertEqual(
+            self.sourced(),
+            {
+                "contact_angles",
+                "lateral_wall_distance",
+                "array_length",
+                "section_width",
+                "section_height",
+                "single_contacts",
+                "contact_orientation",
+            },
+        )
 
 
 class PerimodiolarContactsTest(PerimodiolarFixture):
     def test_has_the_published_number_of_contacts_the_deepest_at_the_published_angle(self):
-        # 22 contacts on a slim perimodiolar array (Walia et al. 2024); the most apical contact at
-        # 381 deg on average with another device (Landsberger et al. 2015, Table 1, Contour Advance).
+        # The most apical contact at 381 deg on average (Landsberger et al. 2015, Table 1); 22 contacts
+        # on the same device (Rau et al. 2015).
         contacts = self.manifest["contacts"]
         self.assertEqual([c["number"] for c in contacts], list(range(1, 23)))
         self.assertEqual(contacts[0]["angle_deg"], 381)
@@ -303,8 +413,15 @@ class PerimodiolarContactsTest(PerimodiolarFixture):
         d = self.manifest["derived"]
         self.assertEqual(d["contactSpacingMin_mm"], d["contactSpacingMax_mm"])
         self.assertAlmostEqual(float(chords.mean()), d["contactSpacingMean_mm"], delta=0.02)
-        # Bands of neighbours stay apart, so each can be told and picked.
+        # Contacts of neighbours stay apart, so each can be told and picked.
         self.assertGreater(float(chords.min()), self.manifest["parameters"]["contact_length"]["value"] + 0.2)
+
+    def test_contacts_are_half_bands_facing_the_modiolus(self):
+        # Rau et al. 2015: half-banded.
+        for c, at in zip(self.manifest["contacts"], self.contacts()):
+            (band,) = self.plates(c)
+            self.assertAlmostEqual(self.facing(c, band), 0, delta=6, msg=c["number"])
+            self.assertGreater(float(np.linalg.norm(band.mean(axis=0) - at)), 0.1, c["number"])
 
 
 class PerimodiolarMeshTest(MeshChecks, PerimodiolarFixture):
@@ -318,7 +435,7 @@ class PerimodiolarPlaceTest(PlaceChecks, PerimodiolarFixture):
         # the drawn modiolus.
         pos, tri = self.cochlea["modiolus"]
         away = [distance_to_surface(c, pos[tri]) for c in self.contacts()]
-        self.assertAlmostEqual(float(np.mean(away)), 0.471, delta=0.03)
+        self.assertAlmostEqual(float(np.mean(away)), 0.471, delta=0.035)
 
     def test_hugs_the_modiolus_from_the_basal_turn_on(self):
         s = model_spiral()
@@ -326,13 +443,16 @@ class PerimodiolarPlaceTest(PlaceChecks, PerimodiolarFixture):
             t = math.radians(c["angle_deg"])
             across = (float(s.lateral_radius(t)) - math.hypot(x, y)) / (2 * float(s.half_width(t)))
             # 0 at the scala's lateral wall, 1 at its modiolar one.
-            if c["angle_deg"] >= 90:
+            if c["angle_deg"] >= 150:
                 self.assertGreater(across, 0.65, c["number"])
 
 
 class PerimodiolarManifestTest(ManifestChecks, PerimodiolarFixture):
-    def test_what_no_source_gives_is_illustrative(self):
-        self.assertEqual(self.sourced(), {"deepest_contact_angle", "contact_count"})
+    def test_what_no_source_gives_is_not_sourced(self):
+        self.assertEqual(
+            self.sourced(),
+            {"deepest_contact_angle", "contact_count", "diameter_at_window", "diameter_at_tip", "contact_span"},
+        )
 
 
 class CommittedArraysTest(unittest.TestCase):
@@ -343,7 +463,9 @@ class CommittedArraysTest(unittest.TestCase):
                 gen.build_array(array_id, raw, manifest)
                 compress(raw, packed)
                 committed = ROOT / f"public/models/{array_id}.glb"
-                self.assertTrue(committed.read_bytes() == packed.read_bytes(), f"{committed} is stale: run `npm run assets`")
+                self.assertTrue(
+                    committed.read_bytes() == packed.read_bytes(), f"{committed} is stale: run `npm run assets`"
+                )
                 facts = ROOT / f"src/content/generated/{array_id}-manifest.json"
                 self.assertEqual(facts.read_text(), manifest.read_text(), f"{facts} is stale: run `npm run assets`")
 

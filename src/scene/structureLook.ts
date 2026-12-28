@@ -5,8 +5,8 @@ import {
   type Tissue,
 } from '../content/cochleaStructures'
 
-/** The contact selected or pointed at: white, like the selected row of its table. */
-export const SINGLED_OUT_COLOR = '#ffffff'
+/** The contact selected or pointed at: amber, which no part of the model or the metal is near. */
+export const SINGLED_OUT_COLOR = '#ff9d1e'
 
 /** What a part is made of: a tissue, or a material of an electrode array. */
 export type Substance = Tissue | 'silicone' | 'metal'

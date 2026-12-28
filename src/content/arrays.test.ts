@@ -54,11 +54,10 @@ describe('electrode array content', () => {
     }
   })
 
-  it('says of the perimodiolar array which one angle is measured, and that it is a composite', () => {
+  it('says of the perimodiolar array which one angle is measured', () => {
     const { note } = ARRAYS['perimodiolar-array'].geometry
-    expect(note).toMatch(/only the angle of its deepest contact is measured/i)
+    expect(note).toMatch(/only that of its deepest contact is measured/i)
     expect(note).toMatch(/other 21 .*spaced evenly by us/i)
-    expect(note).toMatch(/two different devices/i)
   })
 
   it('does not rank the arrays', () => {

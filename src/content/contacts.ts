@@ -2,8 +2,8 @@ import { formatFrequency, frequencyFromBase } from '../domain/greenwood'
 import type { ManifestContact } from './manifest'
 import type { ReferenceId } from './references'
 
-/** Colour of the contacts on the model: gold on every array. */
-export const CONTACT_COLOR = '#f0c04a'
+/** Colour of the contacts on the model: platinum, on every array. */
+export const CONTACT_COLOR = '#d9dce0'
 
 /** Angular insertion depth and place frequency of a contact, as shown to users. */
 export const contactValues = ({ angle_deg, basilarMembraneFraction }: ManifestContact) => ({
