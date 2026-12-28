@@ -29,8 +29,6 @@ export interface ArrayContent {
   narration: string
   /** Which angles of its contacts are measured, and which are spaced by us. */
   angles: string
-  /** Structures that cover it besides those round the scala tympani: choosing it fades them. */
-  coveredBy?: CochleaStructureId[]
   geometry: { status: GeometryStatus; note: string }
   references: ReferenceId[]
 }
@@ -77,7 +75,6 @@ export const ARRAYS: Record<ArrayId, ArrayContent> = {
       'A perimodiolar electrode array lies in the scala tympani: it enters through the round window and follows the modiolus for a little over one turn.',
     angles:
       'Only the deepest angle, 381°, is measured: a mean of 44 ears (Landsberger 2015). The other 21 contacts are spaced evenly by us, so their angles and place frequencies are illustrative.',
-    coveredBy: ['osseous-spiral-lamina', 'spiral-limbus'],
     geometry: {
       status: 'illustrative',
       note: 'A generic array in one fixed position, not a drawing of a product. The number of contacts, their half-band shape and the taper from 0.8 to 0.5 mm are published for one device (Rau 2015), and the depth was measured with the same one (Landsberger 2015). Of the angles, only that of its deepest contact is measured, a mean of 44 ears; studies of the same device give means from 348° to 469°. The other 21 contacts are spaced evenly by us, so their angles are not measurements. Its course is ours too, chosen so that its contacts lie on average about as far from the modiolus as published for precurved arrays: 0.50 mm against 0.47 mm (Davis 2016). Also drawn by choice: the length of the contacts, that they face the modiolus exactly, its height in the scala tympani, the lead, and the thickness and place of the wires, which are finer in reality. The round window membrane is drawn whole, without the opening the array passes through.',

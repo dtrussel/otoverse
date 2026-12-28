@@ -387,7 +387,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'Angles in the consensus cochlear coordinate system are measured from its centre (0°). The basilar membrane runs on about 2.4 mm beyond it, into the basal hook.',
     ],
     clinical:
-      'Round window insertion is a common, minimally traumatic route for cochlear implant electrodes.',
+      'Round window insertion is a common, minimally traumatic route for cochlear implant electrode arrays.',
     geometry: {
       status: 'illustrative',
       note: 'Only its centre and the size of its tilt are sourced: centred at 0° (Verbist 2010) and tilted 28° to the scala tympani, the measured mean (Anschuetz 2019). Which way it tilts was not found in text and is illustrative. Its outline is a flat ellipse (illustrative) with the measured proportions (Agrawal 2026); its size, about 1.81 × 1.35 mm, is fitted to the modelled scala tympani, smaller than the measured mean diameters. Its saddle shape, the crista fenestrae and the round window niche are not modelled.',
@@ -417,7 +417,7 @@ export const COCHLEA_STRUCTURES: Record<CochleaStructureId, StructureContent> = 
       'About 96 % of its neurons (type I) carry signals from the inner hair cells. Their peripheral processes run out through the osseous spiral lamina and enter the organ of Corti through the habenula perforata.',
     ],
     clinical:
-      "A cochlear implant's electrodes, in the scala tympani, stimulate these neurons directly, and can still be stimulated after the hair cells are lost. The neurons themselves are gradually lost with age (about 100 a year in one human study).",
+      "A cochlear implant's contacts, in the scala tympani, stimulate these neurons directly, and can still be stimulated after the hair cells are lost. The neurons themselves are gradually lost with age (about 100 a year in one human study).",
     geometry: {
       status: 'illustrative',
       note: 'Its angular extent follows human measurements (Li 2021; Danielian 2020). Its distance from the canal and its thickness are illustrative: no human measurement of Rosenthal’s canal’s cross-section was found. Apically it tapers to a coil about 0.2 mm across (one specimen, Li 2025).',

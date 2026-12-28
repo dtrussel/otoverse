@@ -129,8 +129,8 @@ generated scala tympani. Their manifest is not part of the cochlea's: neither ar
   published angles, distances and length.
 
 To add an array: a parameter table in `cochlea/array_params.py`, a function in `cochlea/array.py`
-that gives its centre line in the section at each angle, an entry in `ARRAYS`, and a compress step
-in the `assets` script of `package.json`. Its contacts lie at the angles in `contact_angles`, or, if only
+that gives its centre line in the section at each angle, and an entry in `ARRAYS`. The `assets` script
+compresses every `public/models/*-array.glb`. Its contacts lie at the angles in `contact_angles`, or, if only
 the end ones are known, evenly spaced between them (`deepest_contact_angle`, `most_basal_contact_angle`,
 `contact_count`).
 

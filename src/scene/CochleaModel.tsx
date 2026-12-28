@@ -9,6 +9,7 @@ import { formatFrequency } from '../domain/greenwood'
 import { ArrayMask } from './ArrayMask'
 import { ContactTags } from './ContactTags'
 import { FrequencyProbe } from './FrequencyProbe'
+import { HiddenContact } from './HiddenContact'
 import { useArrayScene, useCochleaScene } from './modelScenes'
 import { arrayParts, cochleaParts, type Part } from './parts'
 import { SectionCaps } from './SectionCaps'
@@ -198,6 +199,7 @@ export function CochleaModel({ side }: { side: EarSide }) {
         {arrayScene && <primitive key={arrayScene.uuid} object={arrayScene} />}
       </group>
       {arrayScene && <ArrayMask structures={structures} clip={showSection ? clip : NO_CLIP} />}
+      <HiddenContact implant={implant} clip={showSection ? clip : NO_CLIP} />
       {showSection && <SectionCaps parts={parts} plane={plane} />}
       <ContactTags />
       {showTonotopy && probe && <FrequencyProbe point={probe.point} text={probe.text} />}

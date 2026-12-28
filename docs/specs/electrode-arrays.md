@@ -75,20 +75,23 @@ from the spiral ganglion map (280 against 296 Hz at 558°).
 
 ## Implementation Decisions
 
+Points marked _(clarified)_ were made precise during implementation.
+
 **Geometry**
 
 - Two generic arrays, no product names in the interface. References name the devices measured.
 - The Python generator builds them offline in the OCF (ADR-0001), from tagged parameters. One
   fixed insertion each; no depth slider.
-- 12 contacts on the lateral-wall array, 22 on the perimodiolar one, evenly spaced along the array
-  between its deepest contact and its most basal one, whose angle is illustrative.
+- 12 contacts on the lateral-wall array, at the published angles, and 22 on the perimodiolar one. Only
+  the latter are evenly spaced along the array, between the deepest contact and the most basal one,
+  whose angle is illustrative _(clarified)_.
 - The array passes through the round window, with a short lead ending just outside. The window is
   shown as it is, without an opening.
 - Both arrays lie wholly inside the scala tympani from the window on, and touch neither the
   partition nor the modiolus. If a sourced distance does not fit the model's scala, the array stays
   inside and the deviation is documented.
-- Each array has its own asset file and manifest data, loaded when it is first chosen. The
-  cochlea's GLB stays byte-identical. The place frequency is computed in the app from each contact's
+- Each array has its own asset file, loaded when it is first chosen, and its own manifest data, which
+  is part of the initial bundle _(clarified)_. The cochlea's GLB stays byte-identical. The place frequency is computed in the app from each contact's
   position along the basilar membrane, which the manifest holds, so there is one Greenwood function.
 
 **Behaviour**
@@ -97,6 +100,9 @@ from the spiral ganglion map (280 against 296 Hz at 558°).
 - Choosing an array opens its details and makes the structures that cover it more see-through, as
   Tonotopy does. The camera stays where it is. Choosing None removes the array and its
   selection; opacities stay until Reset, as with Tonotopy.
+- On a phone, choosing keeps the list open, so that the arrays can be tried in a row; the details are
+  one tap away _(clarified)_.
+- A selected contact that something hides shows faintly through it _(clarified)_.
 - Selecting a structure while an array is shown shows the structure's details and keeps the array.
   Clicking the array, or its entry in the panel, brings its details back.
 - Changing the array clears the selected contact: contact 5 of one is not contact 5 of
@@ -105,8 +111,7 @@ from the spiral ganglion map (280 against 296 Hz at 558°).
   can be seen together with the array.
 - Contacts are numbered from the apex: 1 is the deepest. A note says manufacturers differ.
 - The section clips and caps the array like a structure. Contacts on the clipped side cannot be
-  picked in the model, but stay in the table. Selecting one there does not turn the section off
-  .
+  picked in the model, but stay in the table. Selecting one there does not turn the section off.
 - The left ear mirrors the array at runtime (ADR-0006); angles and frequencies are the same.
 - If the array's file fails to load, the panel says so and offers to try again; the cochlea keeps
   working.

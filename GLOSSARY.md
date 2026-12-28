@@ -10,12 +10,12 @@ project-specific meanings.
 - **Scene**: a set of structures shown together with its own views (first scene: the cochlea).
 - **Manifest**: generated JSON next to an asset. It holds anchors, bounds, parameters with
   provenance, derived metrics and the asset hash.
-- **Anchor**: the point where a structure's label is attached, in scene coordinates. A
+- **Anchor**: the point where a part's label is attached, in scene coordinates. A
   _section anchor_ is used instead while the section is shown; it lies on the cut face.
 - **Display**: the per-structure visibility and opacity state.
 - **View**: a predefined camera position and target (Overview, Apical, …).
 - **Deep link**: a URL whose hash encodes the shareable explorer state (view, selection,
-  display, overlays). Only differences from the defaults are written. See ADR-0004.
+  display, overlays, ear side, array, contact). Only differences from the defaults are written. See ADR-0004.
 - **OCF (Otoverse Cochlear Frame)**: the millimetre frame aligned to the modiolus. See ADR-0002.
 - **Ear side**: right (the default, as generated) or left (its mirror image). See ADR-0006.
 - **Parameter status**: `sourced`, `qualitative` or `illustrative`. Describes where a
