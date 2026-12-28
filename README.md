@@ -24,6 +24,8 @@ dissect layer by layer and annotate.
 - Information panel with clinical notes, geometry status (research-informed / illustrative)
   and references
 - Tonotopy overlay (Greenwood 1990) with hover read-out of characteristic frequency
+- Cochlear implant electrode arrays, lateral-wall or perimodiolar: generic, illustrative devices in
+  their final position, with the angular insertion depth and place frequency of every contact
 - Mid-modiolar section: clips the model through the modiolar axis to show all three scalae,
   with tissue textures on the cut faces
 - Meshopt-compressed model (about 3.94 MB gzipped), checked against a 10 MB budget in CI

@@ -49,8 +49,8 @@ More anatomical detail and a more impressive render for the cochlea scene. Spec:
 
 Spec for the arrays: [electrode-arrays](./specs/electrode-arrays.md).
 
-11. Parametric electrode arrays (#11) (lateral wall and perimodiolar, illustrative), angular insertion
-    depth readout in OCF.
+11. ✅ **Parametric electrode arrays** (#11) (lateral wall and perimodiolar, illustrative), with the
+    angular insertion depth in OCF and the place frequency of every contact.
 12. Insertion animation along the scala tympani, with the electrode-to-frequency (Greenwood) map.
 
 ## M5: Beyond the cochlea
